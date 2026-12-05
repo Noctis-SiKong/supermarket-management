@@ -42,9 +42,9 @@ if not defined JAVA_EXE (
 echo [info] Using Java: %JAVA_HOME%
 
 if not exist "data\snapshot.json" (
-  if exist "demo\preset_snapshot_20261022.json" (
+  if exist "p1-sample-data\preset_snapshot_20261022.json" (
     if not exist "data" mkdir "data"
-    copy /y "demo\preset_snapshot_20261022.json" "data\snapshot.json" >nul
+    copy /y "p1-sample-data\preset_snapshot_20261022.json" "data\snapshot.json" >nul
     echo [info] Seeded the demo accounts into data\snapshot.json
   )
 )

@@ -7,10 +7,10 @@
 | Item | Content |
 |---|---|
 | Version/Date | 0.7, 2026-10-20, Asia/Shanghai; HEAD baseline + rebuild under this round's quota authorization |
-| This file | [current ERD copy](./Project_ERD.md); repository-relative path `docs/Project_ERD.md` |
+| This file | [current ERD copy](Project_ERD.md); repository-relative path `docs/p1/Project_ERD.md` |
 | Status | v0.7 is frozen as the requirements baseline (2026-10-20, effective with this commit); approval and pending status are governed solely by Spec §17, and D1/D2 have been explicitly approved by the user; no code / formal division of labour |
 | Repository root | the top-level directory containing `README.md`, `.gitignore` and `docs/`; the local checkout is `Project1`, and no further `Project1` is nested inside the repository |
-| Functional baseline | [current Spec copy](./Project_Spec.md) and [PRD](./Project_PRD.md), both v0.7; the jointly maintained mainline is the repository docs/ |
+| Functional baseline | [current Spec copy](Project_Spec.md) and [PRD](Project_PRD.md), both v0.7; the jointly maintained mainline is the repository docs/ |
 | Current artefacts | this working document, held as the English repository copy (the corresponding Chinese is kept outside the repository, Spec §17.6), and four Mermaid sub-views of the same model; D1/D2 are approved; technical designs such as root resolution / general attachment failure still await audit after delivery, and the specific division of labour is deferred; the final report is submitted in English; no SQL, business or test code yet |
 | Existing files/backups | no target existed when the historical ERD was created; this round retains the existing ERD. Historical versions are recorded by Git, and this document does not define backup locations outside the repository; no backups are placed in docs |
 
@@ -20,8 +20,8 @@
 |---|---|---|
 | C: `Projects1and2.pdf` | full-text extraction of 15 pages; the reader page numbers match the printed 1–15 on every page. p3 §1.1/1.2, p4–6 §1.3/1.4 and marking, p7–10 P2, p11–13 general/submission, p14–15 appendices | p4–5 require a Java CUI, OOP/SOLID, collections and File I/O, and standard Maven/Gradle; a relational database or an ERD deliverable is not required for P1; p3 requires use-case/class diagrams and at least two genuine design iterations, and an ERD cannot replace these diagrams |
 | T: `Assignment1_Report_Template_CJLU2026.docx` | the OOXML body / all 13 tables plus footers and footnotes/endnotes (where present) were read; cited by section/field, with no claim that the printed pagination has been verified by rendering | §2.2 table ID/Requirement/Description-acceptance/Priority; §3.2 scope constraints, §3.3 Figure 2 initial class diagram, §3.4 review table, §3.5 Figure 3 final class diagram, §3.6 evolution table; §2.6/3.7 reflection must be written and signed by the student in person; appendix A/B log/contribution |
-| S: `docs/Project_Spec.md` | read in full, 710 lines; focus on §4 FR-01–15, §5 permissions, §7.1/7.3/7.4, §8 BR-01–29, §9/9.1 ERD-C01–10, §10/11/13/14/15/16 | the confirmed scope/amount algorithms are the requirements basis; FR-14 and BR-23 cancellation records are not valid functions |
-| P: `docs/Project_PRD.md` | read in full, 302 lines; focus on §3, PRD-03–09/12/13/15, §5.1/5.2, §6/7, §8/12 | §5.2 references S §9.1, and the after-sales formulas/snapshots are consistent with S; tracking only, with no separate business issue status table |
+| S: `docs/p1/Project_Spec.md` | read in full, 710 lines; focus on §4 FR-01–15, §5 permissions, §7.1/7.3/7.4, §8 BR-01–29, §9/9.1 ERD-C01–10, §10/11/13/14/15/16 | the confirmed scope/amount algorithms are the requirements basis; FR-14 and BR-23 cancellation records are not valid functions |
+| P: `docs/p1/Project_PRD.md` | read in full, 302 lines; focus on §3, PRD-03–09/12/13/15, §5.1/5.2, §6/7, §8/12 | §5.2 references S §9.1, and the after-sales formulas/snapshots are consistent with S; tracking only, with no separate business issue status table |
 | U: user messages this round | §III–VIII and the nicknames of the two members | Chinese logical model only; P1 has no product date/batch; the P2 reserved wording differs from S/P, see §8 R1, and S/P are not modified |
 
 The four sources were read successfully. The PDF text extractor reported several object-offset repairs, but continuous content was extracted from all 15 pages, so the key clauses are readable in this round; the extractor warnings were not treated as missing material, nor is any claim made that the visual layout of the PDF was checked. No external industry process is cited.
@@ -37,7 +37,7 @@ Entity names, field names, the common header/line, audit events and forward/reve
 ### Path Conventions and Copy Identity
 
 <!-- PATH-COPY-BEGIN -->
-Path convention: this file resides in the repository `docs/`; Markdown links resolve relative to the directory containing this file, and the code-style `docs/evidence/...`, `docs/design/...`, `docs/decisions...` are all **repository-relative paths**. No further `Project1` is nested under the repository root; historical versions are recorded by Git, and no copies outside the repository are maintained.
+Path convention: this file resides in the repository `docs/p1/`; Markdown links resolve relative to the directory containing this file, and the code-style `docs/evidence/...`, `docs/design/...`, `docs/decisions...` are all **repository-relative paths**. No further `Project1` is nested under the repository root; historical versions are recorded by Git, and no copies outside the repository are maintained.
 <!-- PATH-COPY-END -->
 
 Document history is recorded by Git, and this document does not define backup locations outside the repository. Runtime snapshot backups are based on `DATA_ROOT`. The current `docs/evidence/`, `docs/design/`, `docs/decisions/` and `docs/decisions.md` have not yet been created, are all planned paths, and cannot serve as completed evidence.
@@ -58,7 +58,7 @@ The following four are **sub-views of the same logical model**, and an entity wi
 
 ### Common Documents and Audit Trail
 
-Diagram source: [01_common.mmd](./erd/01_common.mmd). A Chinese design source, not the English report.
+Diagram source: [01_common.mmd](erd/01_common.mmd). A Chinese design source, not the English report.
 
 ```mermaid
 erDiagram
@@ -123,7 +123,7 @@ erDiagram
 
 ### Receipt Review, Attachments and Inventory
 
-Diagram source: [02_receipt_stock.mmd](./erd/02_receipt_stock.mmd). A Chinese design source, not the English report.
+Diagram source: [02_receipt_stock.mmd](erd/02_receipt_stock.mmd). A Chinese design source, not the English report.
 
 ```mermaid
 erDiagram
@@ -207,7 +207,7 @@ erDiagram
 
 ### Sales and Promotion Snapshots
 
-Source: [03_sale_promotion.mmd](./erd/03_sale_promotion.mmd). Chinese design source diagram, not the English-version report.
+Source: [03_sale_promotion.mmd](erd/03_sale_promotion.mmd). Chinese design source diagram, not the English-version report.
 
 ```mermaid
 erDiagram
@@ -262,7 +262,7 @@ erDiagram
 
 ### After-sales Dual Quotas and Reversing Money Entries
 
-Source: [04_aftersale.mmd](./erd/04_aftersale.mmd). Chinese design source diagram, not the English-version report.
+Source: [04_aftersale.mmd](erd/04_aftersale.mmd). Chinese design source diagram, not the English-version report.
 
 ```mermaid
 erDiagram
@@ -763,7 +763,7 @@ Startup/recovery validates PK/UK, FK existence and type, document status, snapsh
 
 DATA_ROOT is fixed as the repository root data/, attachments are named by independent ID and are ≤5,000,000 bytes; content is judged manually, and the system only performs file saving and technical checks, with no OCR/automatic ticket validation/content review. The technical design remaining before implementation is root resolution/sub-layout, extensions/duplicate names and general failure handling, based on Spec §17 SYNC-03/04. These are existing items pending design; they add no FR, BR or business acceptance requirement; the question and its status reference only Spec §10.1/§17.
 
-The attachment `relative_path` stores `attachments/<file name>` only relative to DATA_ROOT and uses `/`; it is not relative to the repository, the working directory, the JAR or this Markdown. Path traversal/absolute references/real paths outside the root must be rejected; Chinese characters and spaces are handled as-is, and silently overwriting a verified copy is prohibited. The DATA_ROOT location is fixed as the repository root data/; general attachment failure handling/root resolution/sub-layout remain Spec §17 technical design; missing/reference/hash anomalies in a D2 full recovery must block writing, uniformly referencing [Spec §10.1](./Project_Spec.md#101-runtime-path-contract-and-pending-design) PATH-D01/02; the business approval policy for generated file names, duplicate names or missing attachments cannot be inferred from the diagram's PK/UK. Document history is recorded by Git, whereas the previous-version backup of a runtime snapshot is a pending runtime layout under DATA_ROOT; the two are kept separate.
+The attachment `relative_path` stores `attachments/<file name>` only relative to DATA_ROOT and uses `/`; it is not relative to the repository, the working directory, the JAR or this Markdown. Path traversal/absolute references/real paths outside the root must be rejected; Chinese characters and spaces are handled as-is, and silently overwriting a verified copy is prohibited. The DATA_ROOT location is fixed as the repository root data/; general attachment failure handling/root resolution/sub-layout remain Spec §17 technical design; missing/reference/hash anomalies in a D2 full recovery must block writing, uniformly referencing [Spec §10.1](Project_Spec.md#101-runtime-path-contract-and-pending-design) PATH-D01/02; the business approval policy for generated file names, duplicate names or missing attachments cannot be inferred from the diagram's PK/UK. Document history is recorded by Git, whereas the previous-version backup of a runtime snapshot is a pending runtime layout under DATA_ROOT; the two are kept separate.
 
 ### 6.7 D2 Commit Order and Recovery in One Snapshot
 

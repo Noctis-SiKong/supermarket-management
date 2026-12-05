@@ -64,9 +64,9 @@ fi
 
 echo "[info] Using Java: $java_home_found"
 
-if [ ! -f "data/snapshot.json" ] && [ -f "demo/preset_snapshot_20261022.json" ]; then
+if [ ! -f "data/snapshot.json" ] && [ -f "p1-sample-data/preset_snapshot_20261022.json" ]; then
     mkdir -p data
-    cp "demo/preset_snapshot_20261022.json" "data/snapshot.json"
+    cp "p1-sample-data/preset_snapshot_20261022.json" "data/snapshot.json"
     echo "[info] Seeded the demo accounts into data/snapshot.json"
 fi
 

@@ -2,3 +2,10 @@
 *.command text eol=lf
 *.cmd text eol=crlf
 *.mmd text eol=lf
+
+# Preserve the exact bytes registered in the P2 design index on all platforms.
+docs/p2/Project_Spec.md -text
+docs/p2/Project_PRD.md -text
+docs/p2/Project_ERD.md -text
+docs/p2/Shared_Boundaries_and_Interface_Spec.md -text
+docs/p2/evidence/audit-test.log -text

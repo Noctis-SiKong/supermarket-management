@@ -1,4 +1,6 @@
-# Demo preset
+# P1 console sample data
+
+This directory supplies the inherited P1 console application. P2 creates its own Derby demonstration data on first launch, as specified in the [P2 baseline](../docs/p2/Project_Spec.md).
 
 `preset_snapshot_20261022.json` is a valid `data/snapshot.json` produced by the
 real application (accounts, products, opening balance, one approved receipt and

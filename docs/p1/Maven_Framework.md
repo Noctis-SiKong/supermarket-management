@@ -6,7 +6,7 @@
 
 - `pom.xml`：单一Maven项目、Java release 17、构建/报告UTF-8、JUnit 4.13.2、Jackson databind 2.21.2；编译器、资源、测试和JAR插件固定版本。Enforcer拒绝低于JDK17的构建（JDK17及以上均可）。
 - `mvnw`、`mvnw.cmd`、`.mvn/wrapper/maven-wrapper.properties`：官方Maven Wrapper 3.3.4，Maven 3.9.11，分发文件SHA-256校验；无需系统安装Maven。脚本来自官方only-script分发，不包含Wrapper JAR。
-- `src/main/java/`：标准业务源码位置，当时只用`.gitkeep`保留空目录；包所有权见[交接包§2.2](./process/Handoff_Package_For_B.md#22-代码包与公共类型边界)，领域类与接口待设计，不在底座阶段批量创建空类/空接口。
+- `src/main/java/`：标准业务源码位置，当时只用`.gitkeep`保留空目录；包所有权见[交接包§2.2](process/Handoff_Package_For_B.md#22-代码包与公共类型边界)，领域类与接口待设计，不在底座阶段批量创建空类/空接口。
 - `src/test/java/nz/ac/aut/pdc/build/FrameworkSmokeTest.java`：仅验证JDK17执行、JUnit发现和Jackson中文UTF-8往返；不实现存储、认证或库存等业务。
 - `target/`：构建输出，已有忽略规则，不提交；没有创建data/或业务JSON。
 
@@ -41,7 +41,7 @@ Linux/macOS计划用法为`sh ./mvnw --batch-mode --no-transfer-progress clean v
 
 ## 来源
 
-选型依据：Spec §10 TC-07、BR-24，PRD-10；本次用户明确授权开发agent实现A侧Maven框架。技术来源：[Apache Maven Wrapper](https://maven.apache.org/tools/wrapper/index.html)、[Maven 3.9.11发布说明](https://maven.apache.org/docs/3.9.11/release-notes.html)、[Jackson 2.21.2发布说明](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.21.2)，核查日期2026-10-20。课程材料未复制入仓库。
+选型依据：Spec §10 TC-07、BR-24，PRD-10；本次用户明确授权开发agent实现A侧Maven框架。技术来源：Apache Maven Wrapper 使用说明、Apache Maven 3.9.11 发布说明、FasterXML Jackson 2.21.2 发布说明，核查日期2026-10-20。课程材料未复制入仓库。
 
 ## 2026-10-21 单体装配补记
 
