@@ -1,0 +1,110 @@
+package nz.ac.aut.pdc.p2;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
+import java.nio.file.*;
+import java.util.*;
+import javax.imageio.ImageIO;
+import org.junit.*;
+import org.junit.rules.TemporaryFolder;
+import static org.junit.Assert.*;
+
+public class InventoryWorkflowTest {
+    @Rule public TemporaryFolder folder=new TemporaryFolder();
+    Store store; Store.Session mgr,a,b,admin;Inventory inv;Receipt receipts;
+    Path db;
+    @Before public void setup() throws Exception {
+        db=folder.getRoot().toPath().resolve("store"); open();
+    }
+    private void open(){
+        store=Store.open(db);mgr=store.login("manager.demo","DemoManager26");admin=store.login("admin.demo","DemoAdmin26");
+        a=store.login("clerk.a","DemoClerkA26");b=store.login("clerk.b","DemoClerkB26");
+        inv=new Inventory(store);receipts=new Receipt(store);
+    }
+    @After public void close(){if(store!=null)store.close();}
+    String product(String code,int w){
+        inv.saveProduct(mgr,Store.key(),new Inventory.ProductEdit(code,"青禾抹布","件",new BigDecimal("4.00"),"",0));
+        if(w>0)inv.opening(mgr,Store.key(),Store.id("OPEN"),new Inventory.StockForm(code,"W",w,"开店交接清单"));return code;
+    }
+    void stock(String b,long w,long s){var p=inv.products(mgr,b).get(0);assertEquals(w,p.warehouse());assertEquals(s,p.shelf());}
+    static byte[] png(int color) throws Exception {
+        var im=new BufferedImage(10,10,BufferedImage.TYPE_INT_RGB);im.setRGB(0,0,color);
+        var buf=new ByteArrayOutputStream();assertTrue(ImageIO.write(im,"png",buf));return buf.toByteArray();
+    }
+    static Receipt.Form form(String code,int qty,String note,List<Receipt.Slot> slots){
+        return new Receipt.Form(List.of(new Receipt.Line("LINE-CLOTH",code,qty)),note,slots);
+    }
+    @Test public void returnedClerkSavesOriginalBytesAndApprovalReplaysAfterReopen() throws Exception {
+        String code=product("82000902",5),id="RCV-CLOTH";Path source=folder.getRoot().toPath().resolve("cloth.png");
+        byte[] original=png(0xaa0000),replacement=png(0xbb00);Files.write(source,original);
+        var first=ReceiptImage.select(source);var image1=Receipt.Slot.selected("CLOTH-IMG",1,first);
+        Files.write(source,replacement); // Source changes before the selected buffer is posted.
+        receipts.save(mgr,Store.key(),id,0,null,form(code,3,"",List.of(image1)),Map.of(image1.id(),first));
+        assertArrayEquals(original,receipts.readImage(mgr,id,1,1));receipts.submit(mgr,Store.key(),id,1,null);
+        receipts.returnForCorrection(mgr,Store.key(),id,2,"请核实到货数量","clerk.a");
+        String round=receipts.open(a,id).round();
+        assertThrows(SecurityException.class,()->receipts.open(b,id));
+        assertThrows(SecurityException.class,()->receipts.readImage(b,id,2,1));
+        var second=ReceiptImage.select(source);var image2=Receipt.Slot.selected(image1.id(),2,second);
+        receipts.save(a,Store.key(),id,3,round,form(code,2,"已逐件复点，实到 2 件",List.of(image2)),Map.of(image2.id(),second));
+        store.close();open(); // GUI cancel restores the same view from the original path.
+        assertEquals(2,receipts.open(a,id).form().lines().get(0).quantity());
+        assertArrayEquals(replacement,receipts.readImage(a,id,4,1));assertArrayEquals(original,receipts.readImage(mgr,id,2,1));
+        receipts.submit(a,Store.key(),id,4,round);stock(code,5,0);
+        assertThrows(SecurityException.class,()->receipts.readImage(a,id,4,1));
+        assertThrows(SecurityException.class,()->receipts.approve(a,Store.key(),id,5,"OK"));
+        String approval=Store.key();String result=receipts.approve(mgr,approval,id,5,"已核实");
+        assertEquals(result,receipts.approve(mgr,approval,id,5,"已核实"));stock(code,7,0);
+        assertArrayEquals(replacement,receipts.readImage(mgr,id,5,1));
+        assertEquals(1L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM STOCK_ENTRY WHERE RECEIPT_REVIEW_ID IS NOT NULL")));
+        assertEquals(2L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM ATTACHMENT WHERE RECEIPT_ID=?",id)));
+    }
+    @Test public void explanationOnlyCorrectionApprovesWithoutImagesAndTransferConservesStock(){
+        String code=product("82000902",5),id="RCV-RECOUNT";
+        receipts.save(mgr,Store.key(),id,0,null,form(code,3,"",List.of()),Map.of());
+        receipts.submit(mgr,Store.key(),id,1,null);
+        receipts.returnForCorrection(admin,Store.key(),id,2,"请核实到货数量",null);
+        var correction=receipts.open(mgr,id);receipts.save(mgr,Store.key(),id,3,correction.round(),form(code,3,"已逐件复点，实到 3 件",List.of()),Map.of());
+        receipts.submit(mgr,Store.key(),id,4,correction.round());receipts.approve(mgr,Store.key(),id,5,"已核实");stock(code,8,0);
+        inv.confirmTransfer(a,Store.key(),Store.id("XFER"),new Inventory.StockForm(code,"W",2));stock(code,6,2);
+        assertThrows(IllegalArgumentException.class,()->inv.previewTransfer(a,new Inventory.StockForm(code,"W",7)));stock(code,6,2);
+    }
+    @Test public void failedSubmissionPreservesPreviousDraftAndFailedSecondImageRollsBackEntireBatch() throws Exception {
+        String code=product("82000902",5),id="RCV-FAULT";var img=new ReceiptImage("cloth.png",png(44));
+        var slot=Receipt.Slot.selected("I-1",1,img);
+        receipts.save(mgr,Store.key(),id,0,null,form(code,3,"",List.of(slot)),Map.of(slot.id(),img));
+        String key=Store.key();store.faults(p->{if(p.equals("BEFORE_BUSINESS_COMMIT"))throw new IllegalStateException("Injected failure");});
+        assertThrows(IllegalStateException.class,()->receipts.submit(mgr,key,id,1,null));store.faults(null);
+        assertEquals("DRAFT",receipts.open(mgr,id).status());assertArrayEquals(img.bytes(),receipts.readImage(mgr,id,1,1));
+        var good=Receipt.Slot.selected("I-2",1,img);var bad=new Receipt.Slot("I-3",1,img.format(),img.length(),"invalid");
+        assertThrows(IllegalArgumentException.class,()->receipts.save(mgr,Store.key(),id,1,null,form(code,3,"",List.of(slot,good,bad)),Map.of("I-2",img,"I-3",img)));
+        assertEquals(1L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM ATTACHMENT WHERE RECEIPT_ID=?",id)));stock(code,5,0);
+        receipts.submit(mgr,key,id,1,null);assertEquals("PENDING_REVIEW",receipts.open(mgr,id).status());
+    }
+    @Test public void multiProductReversalChecksEveryLegAndReleasesOnlyPairedTransfers() {
+        String one=product("82000911",0),two=product("82000912",0),id="RCV-AB",transfer="TRANS-B";
+        var lines=List.of(new Receipt.Line("LA",one,5),new Receipt.Line("LB",two,5));
+        receipts.save(mgr,Store.key(),id,0,null,new Receipt.Form(lines,"",List.of()),Map.of());receipts.submit(mgr,Store.key(),id,1,null);receipts.approve(mgr,Store.key(),id,2,"Checked");
+        inv.confirmTransfer(a,Store.key(),transfer,new Inventory.StockForm(two,"W",2));
+        store.close();open();Reversal rev=new Reversal(store);
+        assertTrue(rev.preview(mgr,id).blockers().stream().anyMatch(s->s.contains(transfer)));
+        assertThrows(IllegalArgumentException.class,()->rev.confirm(mgr,Store.key(),"BAD",id,3,"Wrong delivery"));stock(one,5,0);stock(two,3,2);
+        rev.confirm(admin,Store.key(),"REV-T",transfer,1,"Returned to W");stock(two,5,0);
+        assertThrows(SecurityException.class,()->rev.confirm(a,Store.key(),"REFUSED",id,3,"Wrong delivery"));
+        assertTrue(rev.preview(mgr,id).blockers().isEmpty());rev.confirm(mgr,Store.key(),"REV-R",id,3,"Wrong delivery");stock(one,0,0);stock(two,0,0);
+        assertEquals(4L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM STOCK_ENTRY WHERE REVERSE_OF_ID IS NOT NULL")));
+    }
+    @Test public void staleProductAndLossCorrectionKeepOriginalFacts() {
+        String code=product("82000902",5);var old=inv.products(admin,code).get(0);
+        inv.saveProduct(mgr,Store.key(),new Inventory.ProductEdit(code,old.name(),old.unit(),new BigDecimal("5"),"",old.version()));
+        assertThrows(IllegalArgumentException.class,()->inv.saveProduct(admin,Store.key(),new Inventory.ProductEdit(code,"新名称","件",old.price(),"",old.version())));
+        assertEquals("青禾抹布",inv.products(admin,code).get(0).name());
+        var loss=new Loss(store);loss.record(mgr,Store.key(),"LOSS-1",new Loss.Form(code,"W",2,"Torn","Pending",true));stock(code,3,0);
+        loss.dispose(mgr,Store.key(),"LOSS-1",1,"Recycled");stock(code,3,0);
+        loss.correct(admin,Store.key(),"CORR-1",new Loss.Correction("LOSS-1",2,"W",1,"Recount","Recycled"));stock(code,4,0);
+        assertEquals(1,loss.open(admin,"LOSS-1").quantity());
+        assertEquals(2L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT QUANTITY FROM DOC_LINE WHERE DOCUMENT_ID='LOSS-1'")));
+    }
+}
+

@@ -1,0 +1,97 @@
+package nz.ac.aut.pdc.p2;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import static nz.ac.aut.pdc.p2.InventoryDao.*;
+
+/** Catalog, opening entries and transfers. The GUI submits a stable target and request key. */
+public final class Inventory {
+    public record Product(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version,long warehouse,long shelf) {}
+    public record ProductEdit(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version) {}
+    public record StockForm(String barcode,String position,int quantity,String source) {
+        public StockForm(String barcode,String position,int quantity){this(barcode,position,quantity,"");}
+    }
+    public record StockPreview(Product product,long warehouseAfter,long shelfAfter) {}
+    private final Store store;
+    public Inventory(Store store) { this.store=store; }
+
+    public List<Product> products(Store.Session session,String query) {
+        String search=query==null?"":query.trim();
+        return store.read(session,(c,a)->{
+            List<Product> found=new ArrayList<>();
+            for(var r:Sql.rows(c,"SELECT * FROM PRODUCT WHERE LOCATE(?,BARCODE)>0 OR LOCATE(LOWER(?),LOWER(NAME))>0 OR ?='' ORDER BY BARCODE",search,search,search))
+                found.add(product(c,r));
+            return List.copyOf(found);
+        });
+    }
+    static Product product(Connection c,String barcode) throws Exception {
+        var r=Sql.one(c,"SELECT * FROM PRODUCT WHERE BARCODE=?",barcode);
+        require(!r.isEmpty(),"Unknown product: "+barcode,"未找到商品 "+barcode);
+        return product(c,r);
+    }
+    private static Product product(Connection c,Map<String,Object> r) throws Exception {
+        String b=str(r,"BARCODE");
+        return new Product(b,str(r,"NAME"),str(r,"UNIT"),(BigDecimal)r.get("SELLING_PRICE"),str(r,"ZERO_PRICE_NOTE"),
+                number(r,"CONFIG_VERSION"),Sql.balance(c,b,"W"),Sql.balance(c,b,"S"));
+    }
+    public String saveProduct(Store.Session session,String key,ProductEdit p) {
+        require(p.barcode()!=null && p.barcode().matches("[0-9]{8,14}"),"Enter an 8–14 digit barcode","条码须为 8 至 14 位数字");
+        text(p.name(),"Enter a product name","请输入商品名称");
+        text(p.unit(),"Enter a package unit","请输入包装单位");
+        require(p.price()!=null && p.price().signum()>=0 && p.price().compareTo(new BigDecimal("999999.99"))<=0 && p.price().stripTrailingZeros().scale()<=2,
+                "Price must be 0–999999.99 with at most two decimal places","价格须为 0 至 999999.99，最多两位小数");
+        if(p.price().signum()==0) text(p.zeroNote(),"Explain the zero price or gift","请填写赠品或零价说明");
+        return store.write(session,key,"PRODUCT_SAVE",p.barcode(),p,tx->{
+            role(tx.actor(),"MANAGER","ADMIN");
+            if(p.version()==0) {
+                require(Sql.one(tx.c(),"SELECT BARCODE FROM PRODUCT WHERE BARCODE=?",p.barcode()).isEmpty(),"Barcode already exists","条码已存在");
+                Sql.update(tx.c(),"INSERT INTO PRODUCT (BARCODE,CONFIG_VERSION,NAME,UNIT,SELLING_PRICE,ZERO_PRICE_NOTE) VALUES (?,1,?,?,?,?)",
+                        p.barcode(),p.name(),p.unit(),p.price(),p.zeroNote());
+            } else {
+                require(product(tx.c(),p.barcode()).version()==p.version(),"Product details have changed. View the current values","商品资料已更新，请查看当前值");
+                Sql.update(tx.c(),"UPDATE PRODUCT SET CONFIG_VERSION=CONFIG_VERSION+1,NAME=?,UNIT=?,SELLING_PRICE=?,ZERO_PRICE_NOTE=? WHERE BARCODE=?",
+                        p.name(),p.unit(),p.price(),p.zeroNote(),p.barcode());
+            }
+            return Store.json(Map.of("barcode",p.barcode(),"version",p.version()+1));
+        });
+    }
+    public StockPreview previewOpening(Store.Session session,StockForm form) {
+        return store.read(session,(c,a)->{role(a,"MANAGER","ADMIN");return preview(c,form,false);});
+    }
+    public StockPreview previewTransfer(Store.Session session,StockForm form) {
+        return store.read(session,(c,a)->{role(a,"MANAGER","CLERK");return preview(c,form,true);});
+    }
+    private static StockPreview preview(Connection c,StockForm f,boolean transfer) throws Exception {
+        units(f.quantity()); position(f.position());
+        Product p=product(c,f.barcode());
+        if(transfer) {
+            require(f.position().equals("W"),"Transfer starts in W","上架须从在仓转出");
+            stock(p.barcode(),"W",f.quantity(),p.warehouse());
+            return new StockPreview(p,p.warehouse()-f.quantity(),p.shelf()+f.quantity());
+        }
+        text(f.source(),"Enter the opening stock source","请输入期初来源");
+        return new StockPreview(p,p.warehouse()+("W".equals(f.position())?f.quantity():0),p.shelf()+("S".equals(f.position())?f.quantity():0));
+    }
+    public String opening(Store.Session s,String key,String id,StockForm f) {return post(s,key,id,f,false);}
+    public String confirmTransfer(Store.Session s,String key,String id,StockForm f) {return post(s,key,id,f,true);}
+    private String post(Store.Session s,String key,String id,StockForm f,boolean transfer) {
+        String kind=transfer?"TRANSFER":"OPENING";
+        return store.write(s,key,kind,id,f,tx->{
+            role(tx.actor(),"MANAGER",transfer?"CLERK":"ADMIN");
+            var plan=preview(tx.c(),f,transfer);
+            doc(tx.c(),tx.time(),id,kind,"CONFIRMED",tx.actor().id(),transfer?null:f.source(),null,true);
+            String lineId=Store.id("L");
+            line(tx.c(),lineId,id,kind,f.barcode(),f.quantity(),null);
+            if(transfer) {
+                movement(tx,lineId,"W",-f.quantity(),lineId+"-W",null,lineId,null);
+                movement(tx,lineId,"S",f.quantity(),lineId+"-S",null,lineId,null);
+            } else movement(tx,lineId,f.position(),f.quantity(),lineId+"-OPEN",null,null,null);
+            String result=Store.json(Map.of("document",id,"line",lineId,"warehouse",plan.warehouseAfter(),"shelf",plan.shelfAfter()));
+            event(tx.c(),tx.time(),id,1,kind,tx.actor().id(),result); return result;
+        });
+    }
+}
+
