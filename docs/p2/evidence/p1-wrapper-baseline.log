@@ -1,0 +1,149 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< nz.ac.aut.pdc:supermarket-management >----------------
+[INFO] Building Supermarket Management P1 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (require-jdk17) @ supermarket-management ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ supermarket-management ---
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ supermarket-management ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 128 source files with javac [debug release 17] to target\classes
+[INFO] /D:/AUT/PDC/04-�γ���ҵ/Project_1/Project/src/main/java/nz/ac/aut/pdc/supermarket/i18n/Texts.java: D:\AUT\PDC\04-�γ���ҵ\Project_1\Project\src\main\java\nz\ac\aut\pdc\supermarket\i18n\Texts.javaʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /D:/AUT/PDC/04-�γ���ҵ/Project_1/Project/src/main/java/nz/ac/aut/pdc/supermarket/i18n/Texts.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ supermarket-management ---
+[INFO] skip non existing resourceDirectory D:\AUT\PDC\04-�γ���ҵ\Project_1\Project\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ supermarket-management ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 65 source files with javac [debug release 17] to target\test-classes
+[INFO] /D:/AUT/PDC/04-�γ���ҵ/Project_1/Project/src/test/java/nz/ac/aut/pdc/supermarket/app/LanguageRuntimeTest.java: D:\AUT\PDC\04-�γ���ҵ\Project_1\Project\src\test\java\nz\ac\aut\pdc\supermarket\app\LanguageRuntimeTest.javaʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /D:/AUT/PDC/04-�γ���ҵ/Project_1/Project/src/test/java/nz/ac/aut/pdc/supermarket/app/LanguageRuntimeTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ supermarket-management ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junit4.JUnit4Provider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running nz.ac.aut.pdc.build.FrameworkSmokeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.266 s -- in nz.ac.aut.pdc.build.FrameworkSmokeTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.AttachmentTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.359 s -- in nz.ac.aut.pdc.infrastructure.AttachmentTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.DraftDeletionTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.567 s -- in nz.ac.aut.pdc.infrastructure.DraftDeletionTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.ReconstructingValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.187 s -- in nz.ac.aut.pdc.infrastructure.ReconstructingValidatorTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.StoreTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.290 s -- in nz.ac.aut.pdc.infrastructure.StoreTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.SubmissionTimeTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.576 s -- in nz.ac.aut.pdc.infrastructure.SubmissionTimeTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleChangeSetAssemblerTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleChangeSetAssemblerTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleCommitValidatorTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.125 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleCommitValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftDeletionValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftDeletionValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.279 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleIntegrityValidatorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleIntegrityValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleServiceTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.080 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleSubmissionServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleSubmissionServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.QualityPairValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.QualityPairValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.QuotaCalculatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.QuotaCalculatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.QuotaViewBuilderTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.QuotaViewBuilderTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.SettlementCalculatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.SettlementCalculatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.SharedAftersaleReadTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.SharedAftersaleReadTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.AOperationsTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.871 s -- in nz.ac.aut.pdc.supermarket.app.AOperationsTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.ApplicationTest
+P1: java -jar <jar> [--lang en|zh] [--project-root <repository>] [--accounts <local-hash-json> | --init-accounts] [--check]
+Real authentication, stock and CUI. No automatic business goods. Language can also be switched with language at login or the main menu.
+STARTUP_BLOCKED: Unknown startup option.
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.162 s -- in nz.ac.aut.pdc.supermarket.app.ApplicationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.FullRuntimeTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.714 s -- in nz.ac.aut.pdc.supermarket.app.FullRuntimeTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.LanguageRuntimeTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.832 s -- in nz.ac.aut.pdc.supermarket.app.LanguageRuntimeTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.LocalAuthServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in nz.ac.aut.pdc.supermarket.auth.LocalAuthServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.SharedAuthJsonStoreTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in nz.ac.aut.pdc.supermarket.auth.SharedAuthJsonStoreTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.SharedCredentialStoreTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.auth.SharedCredentialStoreTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.SharedIdentityResolverTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.auth.SharedIdentityResolverTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.BApplicationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in nz.ac.aut.pdc.supermarket.cui.BApplicationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.CuiAppTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in nz.ac.aut.pdc.supermarket.cui.CuiAppTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.InputValidatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.cui.InputValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.ReversalIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.106 s -- in nz.ac.aut.pdc.supermarket.cui.ReversalIntegrationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.SharedIdGeneratorTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.cui.SharedIdGeneratorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.SharedOperationsIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.119 s -- in nz.ac.aut.pdc.supermarket.cui.SharedOperationsIntegrationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.SharedProductCatalogTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.cui.SharedProductCatalogTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.StockOperationsIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.182 s -- in nz.ac.aut.pdc.supermarket.cui.StockOperationsIntegrationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.i18n.TextCoverageTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in nz.ac.aut.pdc.supermarket.i18n.TextCoverageTest
+[INFO] Running nz.ac.aut.pdc.supermarket.i18n.TextsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in nz.ac.aut.pdc.supermarket.i18n.TextsTest
+[INFO] Running nz.ac.aut.pdc.supermarket.query.QueryServiceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.053 s -- in nz.ac.aut.pdc.supermarket.query.QueryServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.DependencyCheckerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.reversal.DependencyCheckerTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.ReversalCommitValidatorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.reversal.ReversalCommitValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.ReversalReceiptDependencyTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.reversal.ReversalReceiptDependencyTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.ReversalServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.106 s -- in nz.ac.aut.pdc.supermarket.reversal.ReversalServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.sales.OriginalSaleAccessTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.490 s -- in nz.ac.aut.pdc.supermarket.sales.OriginalSaleAccessTest
+[INFO] Running nz.ac.aut.pdc.supermarket.sales.PricingTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.sales.PricingTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.LossRecordTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.LossRecordTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.LossServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.LossServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.ReplenishmentServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.ReplenishmentServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.SharedStockAdapterTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.SharedStockAdapterTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.StockOperationValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.stock.StockOperationValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.StockServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.stock.StockServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.StockValidatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.StockValidatorTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 219, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  28.099 s
+[INFO] Finished at: 2026-12-05T20:06:41+08:00
+[INFO] ------------------------------------------------------------------------
