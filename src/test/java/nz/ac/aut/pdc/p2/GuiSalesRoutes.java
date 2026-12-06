@@ -120,6 +120,10 @@ public final class GuiSalesRoutes {
         d.click("after.process");add(!refundFirst,refundFirst?2:1);add(refundFirst,refundFirst?1:2);
         d.click("after.save");d.click("after.preview");d.check(d.read("after.settlement").contains("6.67"),"Net refund 6.67");
         d.check(cell("after.items",refundFirst?1:0,5).equals("3.33"),"Exchange credit 3.33 regardless of entered order");
+        d.check(d.edt(()->{
+            var table=d.table("after.items");
+            return table.getRowCount()==3 && table.getVisibleRect().height>=3*table.getRowHeight();
+        }),"The checkout-size window shows both surrendered lines and the replacement in the preview");
         d.shot(d.stage+"-preview");long seq=ordinal();
         d.click("after.confirm");d.check(d.read("after.settlement").contains("Completed"),"After-sale completed in GUI "+id);
         d.check(ordinal()==seq+1,"Completed exactly once D2 "+seq+" -> "+ordinal());
