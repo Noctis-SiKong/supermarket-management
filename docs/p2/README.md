@@ -34,7 +34,7 @@ The hashes below preserve four distinct sets of Chinese bytes. The review origin
 
 The [P1 baseline](../p1/README.md) at `ca0aa0a` defines the inherited business. Consult the [P1 implementation log](../p1/P1_Implementation_Log.md) and [P1 interface contracts](../p1/Shared_Boundaries_and_Interface_Spec.md) for original commit-specific evidence. The [archived P1 test log](evidence/audit-test.log) reports 219 tests in the P1 build, with zero failures, errors or skips. Its SHA-256 is `7ab077d0ac227ba3c3487ebc279d6de028f9e2acbd364b6596a15dc018706358`.
 
-The four P2 design documents are frozen and available for implementation. The inherited application is the P1 console implementation. P2 Derby tests, the seven GUI acceptance scenarios and human visual review await execution.
+The four frozen documents capture the requirements as approved. The [P2 delivery record](Delivery.md) links the Swing and Derby implementation, the two measured business routes, the seven GUI scenarios and the subsequent human visual review.
 
 ### Submission planning
 
