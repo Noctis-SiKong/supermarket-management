@@ -1,0 +1,60 @@
+Source SHA bd81d11d5d756e5031d9eb4b0cb4a142788c94b7
+Packaged JAR SHA-256 73DFE8101699D7471C88CF7523370F2563A2549B69D157851CA3C55988945922
+Clean export D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project
+Surefire reports D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\surefire-reports
+Desktop stages D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\evidence
+Embedded fixture paths D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05/databases
+Kept abnormal file libraries D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\p2-runs
+Evidence ZIP SHA-256 A02104DC9BD1CA8DB0D332DC843F3571F60E064ECB934816FEEAF3704D6E78B0
+Windows verification command: .\scripts\verify-p2.ps1 -Offline -Gui
+Maven 3.9.11, Microsoft OpenJDK 17.0.8, Derby 10.16.1.1, FlatLaf 3.7.2
+Frozen internal files SHA-256
+4A707E9C06B21F2C08B2E8BDA5F93FAC27F2BE075266D8894A403C71048F71FF  Project_Spec.md
+C2F2E77F529263C49DE1B9DAE4522363AF1FB256F6396107BF7EE9AA3AE16B12  Project_PRD.md
+0F342876444DF6671BC12F932CDBD90DA5D475DE11094B82B528A93F02B8D3CA  Project_ERD.md
+15D8712C5E803D62EB764E4A62949B131728FCE70F66E3F15E9192F5C16138BD  Shared_Boundaries_and_Interface_Spec.md
+
+Application, tests and evidence commits through this clean build:
+c62f9da test(p2): record wrapper regression at the frozen P1 starting point
+00d53c1 feat(inventory): persist versioned receipt rounds, originals and paired inventory effects
+094f37e feat(storage): bootstrap the Derby store and reconcile protected transactional writes
+31cede1 test(storage): exercise process recovery, the working day and competing financial requests
+8c44c4b feat(p2): post priced sales and audited voucher settlements in Derby
+7f52d67 feat(delivery): launch the packaged Swing workspace and verify two real desktop processes
+1f44ac6 test(p2): exercise voucher scope, cash crash recovery and Derby contention
+9bd2ef8 fix(recovery): name Derby scan columns before checking each original target
+e65d79f test(vouchers): verify disclosure and cancellation serialize on real connections
+28d576d fix(evidence): preserve the original Windows wrapper log bytes
+e3688b1 feat(inventory): connect bilingual workbench and recover each receipt step
+55d49f5 feat(p2): connect bilingual Swing workspaces to the Derby store
+dff22d6 test(p2): drive delivered Swing screens across independent Derby restarts
+10ecb37 fix(startup): validate recovered stages and preserve structurally incomplete databases
+cc50394 fix(finance): authorize the draft owner before reserving a financial request
+d9666d3 feat(history): show remaining line entitlement and trace settlement allocations
+4bd3459 test(delivery): reuse the verified executable for packaged GUI acceptance
+8f787ac fix(p2): verify receipt-time quotas and replacement facts on reconciliation
+63b6696 fix(recovery): verify successor ownership before disclosing a replacement key
+3ce2d0b test(inventory): verify round expiry and fully paired financial reversals
+94361d8 test(inventory): record Swing acceptance, reopened receipts and Derby assertions
+99f95cd test(p2): retain desktop offer and voucher acceptance evidence
+2001921 fix(checkout): restore the original basket and retire reconciled payment forms
+fefb250 fix(receiving): scope personal drafts and correction queues to their operator
+5dab3de test(concurrency): contest the final unit and eight yuan of entitlement
+9146568 feat(storage): upgrade existing stores with bilingual descriptions and readable receipt numbers
+68ccf54 feat(sales): freeze bilingual product labels without changing financial intent matching
+d9a8c39 fix(desktop): apply cashier review to payment, language controls and readable receipts
+c3822f0 docs(review): retain cashier feedback, original screens and revised bilingual receipt
+0afba82 test(sales): retain bilingual desktop review and genuine v1 upgrade evidence
+f4e3d57 feat(inventory): localize catalog labels and clarify receipt and reversal details
+fd4a470 feat(desktop): style the shared store workspace for readable modern Swing screens
+322edc4 feat(checkout): group payment and receipt in a responsive sales desk
+4824f88 feat(receiving): group quantities, stock and originals in an adaptive receipt
+ffa8231 Make promotion editing and payment reconciliation responsive
+ddcd171 fix(desktop): keep the language and account controls visible on narrow windows
+a33b256 docs(review): preserve revised checkout captures and third round of human feedback
+dedd0f1 Check that all mixed after-sales lines are visible before settlement
+83335e0 docs(review): record acceptance of the two-column checkout
+9cd2118 fix(receiving): keep the selected narrow receipt fully visible
+09656e2 test(inventory): retain bilingual and responsive receipt acceptance evidence
+a803796 fix(aftersales): show all settlement lines with an explicit return to editing
+bd81d11 fix(checkout): keep failed database quotes out of the payable total and staff messages
