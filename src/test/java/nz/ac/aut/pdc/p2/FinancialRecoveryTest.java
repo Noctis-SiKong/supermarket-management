@@ -48,6 +48,9 @@ public class FinancialRecoveryTest {
         var changed=form("交回收处登记处理");post(changed,k2,k1);
         var old=finance.reconcile(otherA,kind,target,k1);
         assertEquals("SUPERSEDED",old.state());assertEquals(k2,old.replacement());
+        var scan=finance.scan(otherA);
+        assertEquals(2,scan.size());
+        assertTrue(scan.stream().allMatch(v->target.equals(v.target()) && kind.equals(v.kind()) && v.key()!=null));
         assertThrows(IllegalStateException.class,()->after.retry(a,pending.input(),k1));
         var posted=finance.reconcile(otherA,kind,target,k2);
         assertEquals("POSTED",posted.state());assertTrue(posted.summary().contains("交回收处登记处理"));

@@ -15,11 +15,12 @@ public final class Finance {
     }
 
     public List<Check> scan(Store.Session s) {
-        var targets=store.read(s,(c,a)->Sql.rows(c,
+        var targets=store.read(s,(c,a)->Sql.rows(c,"SELECT t.kind,t.target_id,t.request_key FROM ("+
                 "SELECT kind,target_id,request_key FROM op_intent WHERE actor_id=? AND kind IN ('SALE_CONFIRM','AFTERSALE_CONFIRM') "
                 +"UNION ALL SELECT 'AFTERSALE_CONFIRM',d.document_id,CAST(NULL AS CHAR(36)) FROM document d "
                 +"WHERE d.created_by=? AND d.kind='AFTERSALE' AND d.status='DRAFT' AND NOT EXISTS "
-                +"(SELECT 1 FROM op_intent i WHERE i.target_id=d.document_id AND i.kind='AFTERSALE_CONFIRM' AND i.actor_id=?)",a.id(),a.id(),a.id()));
+                +"(SELECT 1 FROM op_intent i WHERE i.target_id=d.document_id AND i.kind='AFTERSALE_CONFIRM' AND i.actor_id=?)) "
+                +"AS t(kind,target_id,request_key) ORDER BY t.target_id,t.request_key",a.id(),a.id(),a.id()));
         var checks=new ArrayList<Check>();
         for(var t:targets) checks.add(reconcile(s,(String)t.get("KIND"),(String)t.get("TARGET_ID"),(String)t.get("REQUEST_KEY")));
         return List.copyOf(checks);
