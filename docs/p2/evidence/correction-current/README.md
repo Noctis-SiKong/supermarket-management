@@ -72,9 +72,11 @@ Use `run.cmd` to open the application. To repeat the corrections alone on fresh 
 
 ## Separate human reviews
 
-| Review task | Current candidate status |
+On 7 December 2026 the reviewer accepted the overall workflow for both tasks on Windows JAR `DB8E782ABDB6D8AF00AE59137A24BFE27AAF5ECA553A7870930508E1A819FBD2`. In translation, the reviewer's verdict covering both tasks was “I found no problems in the overall workflow during the manual review.”
+
+| Review task | Recorded outcome |
 | --- | --- |
-| Choose the receipt, locate the branded item, read arriving quantity, warehouse and shelf amounts and return to the item | Awaiting independent human review. Record review date, JAR digest, unaided observations, actual readings, prompts and hesitation. |
-| Compare short and long previews at fixed width, then navigate, zoom and fit the originals in the same viewer | Awaiting independent human review. Record review date, JAR digest and exact remarks on whitespace, distortion, size and button positions. |
+| Choose the receipt, locate the branded item, read arriving quantity, warehouse and shelf amounts and return to the item | Closed with overall acceptance. The reviewer found the receipt number hard to recognise and noticed a number before selecting a receipt. The review record omits individual spoken quantities and units. |
+| Compare short and long previews at fixed width, then navigate, zoom and fit the originals in the same viewer | Closed with overall acceptance. The reviewer could see the ticket and said the **View original** button appeared to float out of alignment. The record omits the spoken paging sequence, text read at higher zoom and step-by-step account of restoring the whole image. Button alignment remains a follow-up. |
 
 A closed copy of the candidate's review store and a blind task guide were prepared locally. The raw archive contains the copy verification under `review/`. The previously accepted A checkout and the approval button positions continue to apply. The wide button pair is centered under the image card. At narrow width the pair sits left-aligned on the next row beneath the inputs. Desktop execution for this delivery was on Windows.
