@@ -83,10 +83,10 @@ public final class ReceiptManyLinesProbe {
         g.check(pending.status().equals("PENDING_REVIEW")&&pending.form().lines().size()==DRINKS.size(),"24 distinct drinks submitted");
         long before=ordinal();
         g.check(g.read("receipt.lineCount").contains("24"),"Wide receipt shows total 24: "+g.read("receipt.lineCount"));
-        checkSelected(0);checkVisibleRows(7);g.shot("receipt-24-wide-zh");
+        checkSelected(0);checkVisibleRows(7);checkBalancesVisible("0","0");g.shot("receipt-24-wide-zh");
 
         find(code(LAST),false);checkSelected(LAST);
-        checkBalancesVisible();
+        checkBalancesVisible("7","2");
         g.check(g.read("receipt.lineCount").contains("24"),"Last visible range: "+g.read("receipt.lineCount"));
         selectedScreenshot("receipt-24-last-zh");
         find("茶",true);checkSelected(20);
@@ -100,7 +100,7 @@ public final class ReceiptManyLinesProbe {
         g.check(g.read("receipt.imageState").equals("待审核"),"Pending review remains visible while reading the original");
         g.check(g.edt(()->((JLabel)g.component("receipt.image")).getIcon()!=null),"Narrow image tab displays the stored delivery note");
         g.tab("receipt.narrow",0);checkSelected(LAST);
-        checkVisibleRows(5);checkBalancesVisible();selectedScreenshot("receipt-24-narrow-zh");
+        checkVisibleRows(5);checkBalancesVisible("7","2");selectedScreenshot("receipt-24-narrow-zh");
         g.click("language.en");checkSelected(LAST);
         g.check(cell(LAST,0).equals("Jasmine tea"),"Language switch retains the selected product in English");
         find("Jasmine tea",true);checkSelected(LAST);
@@ -139,9 +139,9 @@ public final class ReceiptManyLinesProbe {
         else g.click("receipt.nextMatch");
     }
     private Object cell(int row,int col) throws Exception {return g.edt(()->g.table("receipt.lines").getValueAt(row,col));}
-    private void checkBalancesVisible() throws Exception {
+    private void checkBalancesVisible(String warehouse,String shelf) throws Exception {
         for(String key:List.of("receipt.warehouse","receipt.shelf")){
-            String expected=key.equals("receipt.warehouse")?"7":"2";
+            String expected=key.equals("receipt.warehouse")?warehouse:shelf;
             boolean visible=g.edt(()->{
                 JLabel label=(JLabel)g.component(key);
                 Rectangle bounds=new Rectangle(0,0,label.getWidth(),label.getHeight());
