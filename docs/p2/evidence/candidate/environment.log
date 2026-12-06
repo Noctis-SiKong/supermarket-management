@@ -1,5 +1,5 @@
-Candidate 74dac244bb6ede9ff629a63e6fa83148d61aa0c8
-Worktree D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project
+Candidate aa7cbcf8fe8d7227816f3e4aa6038996c8eabb77
+Worktree D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-aa7cbcf8\project
 Clean on entry, no target or store
 Command .\scripts\verify-p2.ps1 -Offline -Gui
 MAVEN_ARGS=-Dmaven.repo.local=D:/AUT/PDC/04-课程作业/Project_1/_build/p2-maven-cache

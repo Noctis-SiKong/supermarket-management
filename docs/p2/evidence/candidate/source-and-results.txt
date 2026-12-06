@@ -1,13 +1,13 @@
-Candidate 74dac244bb6ede9ff629a63e6fa83148d61aa0c8
-Clean project D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project
-Candidate executable D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\supermarket-management-2.0.0-jar-with-dependencies.jar
-Executable SHA-256 54624575269958379799C0A3186544BBD016524D6BA8335C610DCECE908050B2
-Acceptance archive SHA-256 8AE24698F56AEB19B6281EC475CB7F3335D95B97447902055110CC7D77BF42DC
+Candidate aa7cbcf8fe8d7227816f3e4aa6038996c8eabb77
+Clean project D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-aa7cbcf8\project
+Candidate executable D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-aa7cbcf8\project\target\supermarket-management-2.0.0-jar-with-dependencies.jar
+Executable SHA-256 E5242B0643D95AD9344A6A9AF4654900298A24F0882EC5510D9A430F4F88323C
+Acceptance archive SHA-256 9D654AC060C3B55B0965556953F5578E71C2F0A11B82119F66075C76A0A810E6
 Original audit archive SHA-256 199A0C7296E4F3B28277031843481D64871C233769A1935C86C51B4D9767128D
-61 stages, 40 independent GUI stores, 93 captured GUI images
+61 stages, 40 independent GUI stores, 97 captured GUI images
 P1/P2 cases {'P1': 219, 'P2': 46}
-Source-level assertion sites vs 1c2f0e6 {'JUnit assertion call sites +': 88, 'GuiDriver.check call sites +': 74, 'JUnit assertion call sites -': 1, 'GuiDriver.check call sites -': 1}
-Executed named GUI checks in stages with normal completion 579
+Source-level assertion sites vs 1c2f0e6 {'JUnit assertion call sites +': 88, 'GuiDriver.check call sites +': 75, 'JUnit assertion call sites -': 1, 'GuiDriver.check call sites -': 1}
+Executed named GUI checks in stages with normal completion 580
 New audit probe named checks 206
-Raw JUnit XML with JVM properties remains at D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\surefire-reports
-Abnormal database paths: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\p2-runs\missing-table-10349324745253628287\store, D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\p2-runs\unrecognized-11552791097846800757\store
+Raw JUnit XML with JVM properties remains at D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-aa7cbcf8\project\target\surefire-reports
+Abnormal database paths: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-aa7cbcf8\project\target\p2-runs\missing-table-15474707285105943471\store, D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-aa7cbcf8\project\target\p2-runs\unrecognized-2298268972699152006\store
