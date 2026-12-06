@@ -60,8 +60,18 @@ public final class ReceiptWorkspaceProbe {
     }
 
     private static void lineCount(GuiDriver g, boolean chinese, int total, String prefix) throws Exception {
+        if (total == 1) {
+            g.check(g.edt(() -> GuiDriver.find(g.ui, "receipt.lineCount") == null),
+                    "The single-line receipt hides the range indicator");
+            return;
+        }
+        g.edt(() -> {
+            JLabel count = (JLabel) g.component("receipt.lineCount");
+            // Scroll the receipt page to include the last table rows, the count and the card's bottom edge.
+            count.scrollRectToVisible(new Rectangle(0, -60, count.getWidth(), 60 + count.getHeight() + 10));
+            return null;
+        });
         checkLineCount(g, chinese, total, false);
-        if (total == 1) return;
         JScrollPane scroll = g.edt(() -> (JScrollPane) SwingUtilities.getAncestorOfClass(
                 JScrollPane.class, g.table("receipt.lines")));
         int initial = g.edt(() -> scroll.getVerticalScrollBar().getValue());
@@ -73,13 +83,13 @@ public final class ReceiptWorkspaceProbe {
         checkLineCount(g, chinese, total, true);
         g.shot(prefix + "-scrolled");
         g.edt(() -> { scroll.getVerticalScrollBar().setValue(initial); return null; });
+        top(g);
     }
 
     private static void checkLineCount(GuiDriver g, boolean chinese, int total, boolean scrolled) throws Exception {
         g.edt(() -> {
             JTable lines = g.table("receipt.lines");
             JLabel count = (JLabel) g.component("receipt.lineCount");
-            JComponent state = (JComponent) g.component("receipt.state");
             Rectangle viewport = ((JViewport) lines.getParent()).getViewRect();
             int first = 0, last = 0;
             for (int row = 0; row < total; row++) {
@@ -88,18 +98,28 @@ public final class ReceiptWorkspaceProbe {
                     last = row + 1;
                 }
             }
-            String expected = total == 1 ? (chinese ? "共 1 行" : "1 line")
-                    : (chinese ? "第 " + first + "–" + last + " 行，共 " + total + " 行"
-                            : "Lines " + first + "–" + last + " of " + total);
+            String expected = chinese ? "第 " + first + "–" + last + " 行，共 " + total + " 行"
+                    : "Lines " + first + "–" + last + " of " + total;
             g.check(first > 0 && (scrolled ? first > 1 : first == 1)
                     && expected.equals(count.getText()) && matchingLabels(g.ui, expected) == 1,
                     "Single receipt line indicator matches table viewport: " + expected + ", displayed " + count.getText());
-            Rectangle badge = SwingUtilities.convertRectangle(state.getParent(), state.getBounds(), g.ui);
-            Rectangle indicator = SwingUtilities.convertRectangle(count.getParent(), count.getBounds(), g.ui);
-            int gap = indicator.y - (badge.y + badge.height);
-            g.check(count.getVisibleRect().equals(new Rectangle(count.getSize())) && gap >= 0 && gap <= badge.height
-                            && Math.abs(indicator.getMaxX() - badge.getMaxX()) <= 1,
-                    "Visible line count directly below the pending badge: badge " + badge + ", count " + indicator);
+            var page = (ReceiptPage) SwingUtilities.getAncestorOfClass(ReceiptPage.class, lines);
+            var tableScroll = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, lines);
+            Rectangle tableBounds = SwingUtilities.convertRectangle(tableScroll, new Rectangle(tableScroll.getSize()), page.linePanel);
+            Rectangle indicator = SwingUtilities.convertRectangle(count, new Rectangle(count.getSize()), page.linePanel);
+            Insets in = count.getInsets();
+            Rectangle area = new Rectangle(in.left, in.top, count.getWidth() - in.left - in.right,
+                    count.getHeight() - in.top - in.bottom);
+            Rectangle text = new Rectangle();
+            String drawn = SwingUtilities.layoutCompoundLabel(count, count.getFontMetrics(count.getFont()), expected, null,
+                    count.getVerticalAlignment(), count.getHorizontalAlignment(), count.getVerticalTextPosition(),
+                    count.getHorizontalTextPosition(), area, new Rectangle(), text, 0);
+            int above = indicator.y + text.y - (tableBounds.y + tableBounds.height);
+            int below = page.linePanel.getHeight() - (indicator.y + text.y + text.height);
+            g.check(drawn.equals(expected) && count.getVisibleRect().contains(text)
+                            && indicator.x + text.x + text.width == tableBounds.x + tableBounds.width,
+                    "The full range text is visible at the right edge of the receipt table");
+            g.check(above == 2 && below == 8, "Table to range text: " + above + " px; text to card bottom: " + below + " px");
             return null;
         });
     }
