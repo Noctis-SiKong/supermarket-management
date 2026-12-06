@@ -17,11 +17,12 @@ public final class Inventory {
         }
         public String displayName(boolean chinese){return Inventory.displayName(barcode,name,chinese?zhName:enName,chinese);}
         public String displayUnit(boolean chinese){return Inventory.displayUnit(unit,chinese?zhUnit:enUnit,chinese);}
-        public String displayQuantity(int quantity,boolean chinese){
+        public String quantityUnit(long quantity,boolean chinese){
             String shown=displayUnit(chinese);
             if(!chinese&&quantity!=1)shown=switch(shown){case "box"->"boxes";case "pack","piece","unit","carton","can","bag","bottle"->shown+"s";default->shown;};
-            return quantity+(chinese?"":" ")+shown;
+            return shown;
         }
+        public String displayQuantity(int quantity,boolean chinese){return quantity+(chinese?"":" ")+quantityUnit(quantity,chinese);}
     }
     public static String displayName(String barcode,String name,String text,boolean chinese){
         if(text!=null&&!text.isBlank())return text;
@@ -66,7 +67,10 @@ public final class Inventory {
         String search=query==null?"":query.trim();
         return store.read(session,(c,a)->{
             List<Product> found=new ArrayList<>();
-            for(var r:Sql.rows(c,"SELECT P.* FROM PRODUCT P WHERE LOCATE(?,P.BARCODE)>0 OR LOCATE(LOWER(?),LOWER(P.NAME))>0 OR EXISTS (SELECT 1 FROM PRODUCT_TEXT T WHERE T.BARCODE=P.BARCODE AND LOCATE(LOWER(?),LOWER(T.NAME))>0) OR CAST(? AS VARCHAR(256))='' ORDER BY P.BARCODE",search,search,search,search))
+            var rows=search.matches("[0-9]{8,14}")
+                    ?Sql.rows(c,"SELECT * FROM PRODUCT WHERE BARCODE=?",search)
+                    :Sql.rows(c,"SELECT P.* FROM PRODUCT P WHERE LOCATE(?,P.BARCODE)>0 OR LOCATE(LOWER(?),LOWER(P.NAME))>0 OR EXISTS (SELECT 1 FROM PRODUCT_TEXT T WHERE T.BARCODE=P.BARCODE AND LOCATE(LOWER(?),LOWER(T.NAME))>0) OR CAST(? AS VARCHAR(256))='' ORDER BY P.BARCODE",search,search,search,search);
+            for(var r:rows)
                 found.add(product(c,r));
             return List.copyOf(found);
         });
