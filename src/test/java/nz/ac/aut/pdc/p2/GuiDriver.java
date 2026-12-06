@@ -41,7 +41,10 @@ public final class GuiDriver {
             driver.log("PASS "+driver.stage);
         }catch(Throwable failure){
             failure.printStackTrace();
-            try{if(driver.ui!=null){driver.log("FAIL "+failure+" | status "+driver.read("status"));driver.shot(driver.stage+"-failure");}}catch(Exception ignored){}
+            try{if(driver.ui!=null){
+                String status=driver.edt(()->find(driver.ui,"status") instanceof JLabel label?label.getText():"");
+                driver.log("FAIL "+failure+" | status "+status);driver.shot(driver.stage+"-failure");
+            }}catch(Exception ignored){}
             result=1;
         }finally{
             if(driver.ui!=null){try{driver.edt(()->{driver.ui.dispatchEvent(new WindowEvent(driver.ui,WindowEvent.WINDOW_CLOSING));return null;});}
@@ -111,8 +114,9 @@ public final class GuiDriver {
         BufferedImage image=edt(()->{
             ui.validate();BufferedImage result=new BufferedImage(ui.getWidth(),ui.getHeight(),BufferedImage.TYPE_INT_RGB);
             Graphics2D g=result.createGraphics();try{
+                g.setColor(ui.getBackground());g.fillRect(0,0,result.getWidth(),result.getHeight());
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);ui.printAll(g);}finally{g.dispose();}return result;
+                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);ui.paint(g);}finally{g.dispose();}return result;
         });
         ImageIO.write(image,"png",output.resolve(name+".png").toFile());
         edt(()->{audit(ui);return null;});
