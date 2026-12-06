@@ -1,0 +1,11 @@
+Stage narrow | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\oil-ui-demo\run-final\narrow-store | JVM 49068
+  Signed in as clerk.a
+  Amount due is CNY 8.00
+  The two-pack basket line is fully visible
+  Payment confirmation is visible without scrolling
+  Checked visible labels and rendered table/combo values in checkout-narrow-en.png
+  Amount due is CNY 8.00
+  The two-pack basket line is fully visible
+  Payment confirmation is visible without scrolling
+  Checked visible labels and rendered table/combo values in checkout-narrow-zh.png
+PASS narrow

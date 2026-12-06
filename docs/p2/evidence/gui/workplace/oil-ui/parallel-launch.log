@@ -1,0 +1,6 @@
+Time 2026-12-06 13:16:00 +08:00
+Two desktop windows open concurrently
+A PID 71100 | Supermarket · Store workspace | "C:\Users\11040\AppData\Roaming\.minecraft\runtime\java-runtime-gamma-snapshot\bin\java.exe"  -Dfile.encoding=UTF-8 -jar "target\supermarket-management-2.0.0-jar-with-dependencies.jar" --db target/oil-ui-demo/official-compare-b62808dd4a4d4cb3a45015bece26861c
+B PID 61752 | Supermarket · Store workspace | "C:\Users\11040\AppData\Roaming\.minecraft\runtime\java-runtime-gamma-snapshot\bin\java.exe"  -Dfile.encoding=UTF-8 -jar "D:\AUT\PDC\04-课程作业\Project_1\Project\target\oil-ui-demo\oil-preview.jar" --db "D:\AUT\PDC\04-课程作业\Project_1\Project\target\oil-ui-demo\play-store"
+PASS both windows closed normally; each package used its own file-backed store.
+PASS missing package in Chinese path with spaces and exclamation mark, exit 1, README instructions displayed; no store created.

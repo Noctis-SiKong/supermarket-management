@@ -1,0 +1,149 @@
+diff --git a/src/main/java/nz/ac/aut/pdc/p2/CheckoutPage.java b/src/main/java/nz/ac/aut/pdc/p2/CheckoutPage.java
+--- a/src/main/java/nz/ac/aut/pdc/p2/CheckoutPage.java
++++ b/src/main/java/nz/ac/aut/pdc/p2/CheckoutPage.java
+@@ -27,7 +27,8 @@
+ 
+ 
+     private final JPanel workspace=new JPanel(new GridBagLayout());
+-    private final JPanel left=new JPanel(new GridBagLayout()),summary=card(new GridBagLayout());
++    private final JPanel summary=card(new GridBagLayout());
++    private JPanel basketCard, display, breakdown, actions;
+     private final JPanel receipt=new JPanel(new GridBagLayout());
+     private final JLabel basketTitle=new JLabel(),countText=new JLabel(),totalCaption=new JLabel();
+     private final JLabel subtotal=new JLabel(),saving=new JLabel();
+@@ -36,19 +37,23 @@
+ 
+     CheckoutPage(Desktop ui) {
+         super(ui, "Checkout", "收银台");
+-        workspace.setOpaque(false);left.setOpaque(false);
++        workspace.setOpaque(false);
+         products.setMaximumRowCount(10);
+         products.setRenderer(new DefaultListCellRenderer() {
+             @Override public Component getListCellRendererComponent(JList<?> list,Object value,int index,boolean selected,boolean focus) {
+                 JLabel label=(JLabel)super.getListCellRendererComponent(list,value,index,selected,focus);
+-                if(value instanceof Inventory.Product p)label.setText(p.displayName(CheckoutPage.this.ui.isChinese())+"   ·   "+p.barcode());
++                if(value instanceof Inventory.Product p){
++                    String title=p.displayName(CheckoutPage.this.ui.isChinese());
++                    label.setText(index<0?title:title+"   ·   "+p.barcode());
++                    label.setToolTipText(p.barcode());
++                }
+                 return label;
+             }
+         });
+         add=action("sale.add","Add to basket","加入购物篮",this::addItem);
+         JButton find=action("sale.find","Find","查找",this::loadProducts);
+         for(JComponent c:List.of(search,products,qty,find,add)){
+-            int width=c==find||c==add?135:c==qty?74:c==products?206:172;
++            int width=c==find||c==add?142:c==qty?46:c==products?142:140;
+             c.setPreferredSize(new Dimension(width,38));
+         }
+         JPanel picker=new JPanel(new GridBagLayout());picker.setOpaque(false);
+@@ -77,7 +82,8 @@
+                 label.setBorder(BorderFactory.createEmptyBorder(0,7,0,4));return label;
+             }
+         });
+-        int[] widths={178,62,74,65,72,75};
++        int[] widths={163,78,78,70,74,76};
++        lines.getColumnModel().getColumn(1).setMinWidth(80);
+         for(int col=0;col<widths.length;col++)lines.getColumnModel().getColumn(col).setPreferredWidth(widths[col]);
+         lines.getColumnModel().getColumn(0).setCellRenderer(new javax.swing.table.DefaultTableCellRenderer(){
+             @Override public Component getTableCellRendererComponent(JTable t,Object v,boolean select,boolean focus,int row,int col){
+@@ -106,23 +112,36 @@
+         receiptText.add(receiptLabel);receiptText.add(doc);
+         JLabel badge=new JLabel(new Mark());badge.setBorder(BorderFactory.createEmptyBorder(0,0,0,14));
+         grid(receipt,badge,0,0,1,0,0,0);grid(receipt,receiptText,1,0,1,1,0,0);
+-        grid(left,controls,0,0,1,1,0,14);grid(left,cart,0,1,1,1,0,0);
+-
+-        totalCaption.setForeground(MUTED);
+-        amount.setFont(amount.getFont().deriveFont(Font.BOLD,48f));amount.setForeground(INK);
+-        state.setFont(state.getFont().deriveFont(Font.BOLD,14f));state.setForeground(GREEN);
+-        JPanel statusLine=new JPanel(new FlowLayout(FlowLayout.LEADING,0,0));statusLine.setOpaque(false);statusLine.add(state);
+-        grid(summary,statusLine,0,0,1,1,0,20);
+-        grid(summary,totalCaption,0,1,1,1,0,3);grid(summary,amount,0,2,1,1,0,18);
+-        JSeparator rule=new JSeparator();rule.setForeground(RULE);grid(summary,receipt,0,3,1,1,0,16);grid(summary,rule,0,4,1,1,0,15);
+-        grid(summary,pair(ui.label("Item subtotal","商品小计"),subtotal),0,5,1,1,0,8);
+-        grid(summary,pair(ui.label("Discount","优惠金额"),saving),0,6,1,1,0,8);
+-        offers.setForeground(MUTED);grid(summary,offers,0,7,1,1,0,20);
++        basketCard=cart;
++        // An amount display groups the result and the action staff can take for it.
++        Color mellow=new Color(0xC4DBCD);
++        summary.setBackground(new Color(0x143E35));summary.setBorder(BorderFactory.createEmptyBorder(17,22,17,22));
++        display=stack();breakdown=stack();actions=stack();
++        totalCaption.setForeground(mellow);totalCaption.setFont(totalCaption.getFont().deriveFont(Font.BOLD,15f));
++        amount.setFont(amount.getFont().deriveFont(Font.BOLD,48f));amount.setForeground(Color.WHITE);
++        state.setFont(state.getFont().deriveFont(Font.BOLD,13f));
++        JPanel statusRow=new JPanel(new FlowLayout(FlowLayout.LEADING,0,0));statusRow.setOpaque(false);statusRow.add(state);
++        statusRow.setAlignmentX(LEFT_ALIGNMENT);statusRow.setMaximumSize(new Dimension(250,30));display.add(statusRow);
++        display.add(Box.createVerticalStrut(7));display.add(totalCaption);display.add(amount);
++        receiptLabel.setForeground(mellow);doc.setForeground(Color.WHITE);
++        receipt.setAlignmentX(LEFT_ALIGNMENT);receipt.setMaximumSize(new Dimension(290,58));display.add(receipt);
++        JPanel base=pair(ui.label("Item subtotal","商品小计"),subtotal),discount=pair(ui.label("Discount","优惠金额"),saving);
++        for(JPanel row:List.of(base,discount)){
++            for(Component text:row.getComponents())text.setForeground(mellow);
++            row.setMaximumSize(new Dimension(270,24));row.setAlignmentX(LEFT_ALIGNMENT);
++            breakdown.add(row);breakdown.add(Box.createVerticalStrut(6));
++        }
++        offers.setAlignmentX(LEFT_ALIGNMENT);offers.setForeground(mellow);breakdown.add(offers);
+         commit=action("sale.confirm","Confirm payment and finish sale","确认收款并完成销售",this::post);
+-        primary(commit);commit.setPreferredSize(new Dimension(295,46));
+-        cancel=action("sale.cancel","Cancel sale","取消本单",this::cancelOrNew);cancel.setPreferredSize(new Dimension(285,38));
+-        grid(summary,commit,0,8,1,1,0,6);grid(summary,cancel,0,9,1,1,0,0);
+-        summary.setMinimumSize(new Dimension(300,1));
++        commit.putClientProperty("FlatLaf.style","arc: 14; borderWidth: 0; hoverBackground: #ffe9ab; pressedBackground: #e7be62");
++        commit.setFont(commit.getFont().deriveFont(Font.BOLD,15f));commit.setBackground(new Color(0xF7D783));commit.setForeground(new Color(0x1E312A));
++        cancel=action("sale.cancel","Cancel sale","取消本单",this::cancelOrNew);
++        cancel.putClientProperty("FlatLaf.style","arc: 14; borderWidth: 0; hoverBackground: #345e4e");
++        cancel.setForeground(Color.WHITE);cancel.setBackground(new Color(0x265247));
++        for(JButton button:List.of(commit,cancel)){
++            button.setMaximumSize(new Dimension(360,44));button.setAlignmentX(LEFT_ALIGNMENT);
++            actions.add(button);actions.add(Box.createVerticalStrut(4));
++        }
+         JPanel flow=new JPanel(new BorderLayout());flow.setOpaque(false);flow.add(workspace,BorderLayout.NORTH);
+         JScrollPane pageScroll=new JScrollPane(flow);pageScroll.setBorder(BorderFactory.createEmptyBorder());
+         pageScroll.setOpaque(false);pageScroll.getViewport().setOpaque(false);
+@@ -135,18 +154,26 @@
+         ui.language(this::render);reset(null,null);
+     }
+ 
+-    /** A responsive basket and payment summary keep the total close to its confirmation action. */
+     private void arrange(){
+-        boolean narrow=getWidth()>0&&getWidth()<910;workspace.removeAll();
+-        GridBagConstraints c=new GridBagConstraints();c.gridx=0;c.gridy=0;c.weightx=1;c.fill=GridBagConstraints.HORIZONTAL;
+-        c.anchor=GridBagConstraints.NORTHWEST;workspace.add(left,c);
+-        c=new GridBagConstraints();c.gridx=narrow?0:1;c.gridy=narrow?1:0;c.weightx=narrow?1:0;
+-        c.insets=new Insets(narrow?12:0,narrow?0:16,0,0);c.fill=GridBagConstraints.HORIZONTAL;
+-        c.anchor=GridBagConstraints.NORTHWEST;workspace.add(summary,c);workspace.revalidate();workspace.repaint();
+-    }
+-    private static void grid(JPanel panel,JComponent item,int x,int y,int span,double weight,int left,int bottom){
++        boolean wide=getWidth()>=920;
++        summary.removeAll();workspace.removeAll();
++        if(wide){
++            grid(summary,display,0,0,1,0.34,0,0);grid(summary,breakdown,1,0,1,0.25,24,0);grid(summary,actions,2,0,1,0.41,30,0);
++        }else{
++            grid(summary,display,0,0,1,0.5,0,10);grid(summary,breakdown,1,0,1,0.5,16,10);grid(summary,actions,0,1,2,1,0,0);
++        }
++        grid(workspace,summary,0,0,2,1,0,14);
++        if(wide&&!posted){
++            grid(workspace,controls,0,1,1,0.25,0,0);grid(workspace,basketCard,1,1,1,0.75,14,0);
++        }else{
++            grid(workspace,basketCard,0,1,2,1,0,posted?0:12);
++            if(!posted)grid(workspace,controls,0,2,2,1,0,0);
++        }
++        workspace.revalidate();workspace.repaint();
++    }
++    private void grid(JPanel panel,JComponent item,int x,int y,int span,double weight,int left,int bottom){
+         GridBagConstraints c=new GridBagConstraints();c.gridx=x;c.gridy=y;c.gridwidth=span;c.weightx=weight;
+-        c.anchor=GridBagConstraints.SOUTHWEST;c.fill=GridBagConstraints.HORIZONTAL;c.insets=new Insets(0,left,bottom,0);
++        c.anchor=panel==workspace?GridBagConstraints.NORTHWEST:panel==summary?GridBagConstraints.WEST:GridBagConstraints.SOUTHWEST;c.fill=GridBagConstraints.HORIZONTAL;c.insets=new Insets(0,left,bottom,0);
+         panel.add(item,c);
+     }
+     private static JPanel pair(JLabel label,JLabel value){
+@@ -282,7 +309,7 @@
+                 String.join("   ·   ",quote.candidates().stream().map(c->"¥"+money(c.paid())).toList())
+                 +"   →   "+quote.promotion():ui.t("No promotion", "无促销"));
+         cancel.setText(posted?ui.t("Start next sale","开始下一笔销售"):ui.t("Cancel sale","取消本单"));
+-        products.repaint();updatePayment();
++        products.repaint();updatePayment();arrange();
+     }
+     private void updatePayment() {
+         String total=quote==null?"":money(quote.paid());

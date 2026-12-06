@@ -1,0 +1,23 @@
+{
+  "lang": "zh",
+  "round": "收银台",
+  "nativeViewport": "1160x780",
+  "candidates": [
+    {
+      "id": "accepted",
+      "name": "已评审 · 左右两栏",
+      "baseline": true,
+      "kind": "image",
+      "source": "../visual-review/modern/checkout-before-payment.png",
+      "concept": "左侧录入、右侧收款，购物篮和金额并排核对。"
+    },
+    {
+      "id": "amount-display",
+      "name": "候选 · 顶部收款显示区",
+      "kind": "image",
+      "source": "checkout-before-payment.png",
+      "concept": "金额、优惠和收款动作集中在顶部，下方核对商品与数量。"
+    }
+  ]
+}
+
