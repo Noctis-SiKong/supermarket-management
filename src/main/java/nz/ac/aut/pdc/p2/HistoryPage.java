@@ -52,6 +52,7 @@ final class HistoryPage extends DeskForm {
         facts.setMargin(new Insets(12,14,12,14));detail.add(new JScrollPane(facts),BorderLayout.CENTER);
         body.add(detail,"detail");add(body,BorderLayout.CENTER);
         query.addActionListener(e->refresh());
+        watch(query,documents::clearSelection);
         documents.addMouseListener(new java.awt.event.MouseAdapter(){@Override public void mouseClicked(java.awt.event.MouseEvent e){
             if(e.getClickCount()==2&&documents.getSelectedRow()>=0)open(value(docs.get(documents.getSelectedRow()),"DOCUMENT_ID"));
         }});

@@ -107,6 +107,7 @@ public final class CatalogHistoryAuditProbe {
             g.check(search(saleType,saleType).equals(Set.of(own)),"Clerk sees only own sale");
             g.check(search(receiptType,receiptType).isEmpty(),"Clerk cannot list store receipts");
         }
+        search(own,null);g.row("history.list",0);
         g.type("history.query","SALE-DEMO-01");g.click("history.open");
         g.check(g.read("status").contains("unavailable"),"Direct access to B's sale refused");
         g.type("history.query",own);g.click("history.open");g.check(g.read("history.detail").contains("clerk.a"),"Own detail accessible");
