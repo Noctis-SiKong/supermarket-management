@@ -31,7 +31,13 @@ final class WorkspaceNavigation extends JPanel {
             if (!syncing && selector.getSelectedItem() instanceof String id) open.accept(id);
         });
         compact.add(selector, BorderLayout.CENTER);
-        add(buttons,"buttons");
+        var wide = new JPanel(new GridBagLayout());
+        wide.setOpaque(false);
+        var position = new GridBagConstraints();
+        position.weightx = 1;
+        position.anchor = GridBagConstraints.LINE_START;
+        wide.add(buttons, position);
+        add(wide,"buttons");
         add(compact,"selector");
         ui.language(() -> {
             selector.getAccessibleContext().setAccessibleName(ui.t("Work area","切换业务模块"));

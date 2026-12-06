@@ -33,15 +33,18 @@ class DeskForm extends JPanel {
         return control;
     }
     static JPanel stack() {
-        JPanel panel = new JPanel();
+        JPanel panel = new JPanel() {
+            @Override protected void addImpl(Component child, Object constraints, int index) {
+                if (child instanceof JComponent section) section.setAlignmentX(LEFT_ALIGNMENT);
+                super.addImpl(child, constraints, index);
+            }
+        };
         panel.setLayout(new BoxLayout(panel, BoxLayout.PAGE_AXIS));
         panel.setOpaque(false);
         return panel;
     }
     static JPanel strip() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
-        panel.setOpaque(false);
-        return panel;
+        return new FormRow();
     }
     static JPanel card(LayoutManager layout) {
         JPanel panel = new JPanel(layout) {
@@ -75,7 +78,9 @@ class DeskForm extends JPanel {
     JPanel entry(String en, String zh, JComponent control) {
         JPanel box = new JPanel(new BorderLayout(3, 3));
         box.setOpaque(false);
-        box.add(entryLabel(en, zh, control), BorderLayout.NORTH);
+        JLabel label=entryLabel(en, zh, control);
+        box.add(label, BorderLayout.NORTH);
+        box.putClientProperty("fieldLabel",label);
         box.add(control, BorderLayout.CENTER);
         return box;
     }
