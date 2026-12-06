@@ -83,6 +83,7 @@ try {
         foreach ($stage in 'shortage','discrepancy','receipt-faults','catalog-labels') { Invoke-GuiCase InventoryGuiProbe "inventory/$stage" @($stage) }
         Invoke-GuiCase InventoryGuiProbe 'inventory/cloth' @('cloth-save','cloth-review')
         Invoke-GuiCase ReceiptManyLinesProbe 'inventory/many-lines' @('receipt-many-lines')
+        Invoke-GuiCase ReceiptImageLayoutProbe 'inventory/image-layout' @('receipt-image-layout')
         Invoke-GuiCase InventoryGuiProbe 'inventory/no-image' @('cloth-no-image')
         Invoke-GuiCase InventoryGuiProbe 'inventory/reversal' @('reversal-start','reversal-reopen')
         Invoke-GuiCase InventoryGuiProbe 'inventory/product' @('product-language','product-reopen')

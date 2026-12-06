@@ -47,15 +47,20 @@ public final class ReceiptManyLinesProbe {
     private static int units(int i){return i==LAST?12:1+i%6;}
     private long ordinal(){return store.read(manager,(c,a)->Sql.count(c,"SELECT last_ordinal FROM commit_counter"));}
 
-    private void registerDelivery() throws Exception {
+    static List<Receipt.Line> registerDrinks(Store store,Store.Session manager) {
         Inventory catalog=new Inventory(store);
         var lines=new ArrayList<Receipt.Line>();
         for(int i=0;i<DRINKS.size();i++){
             Drink d=DRINKS.get(i);
             catalog.saveProduct(manager,Store.key(),new Inventory.ProductEdit(code(i),d.zh(),"瓶",
                 new BigDecimal("4.00"),"",0,d.en(),"bottle",d.zh(),"瓶"));
-            if(i!=LAST)lines.add(new Receipt.Line(store.number("RL"),code(i),units(i)));
+            lines.add(new Receipt.Line(store.number("RL"),code(i),units(i)));
         }
+        return lines;
+    }
+    private void registerDelivery() throws Exception {
+        var lines=registerDrinks(store,manager).subList(0,LAST);
+        Inventory catalog=new Inventory(store);
         catalog.opening(manager,Store.key(),store.number("OPEN"),new Inventory.StockForm(code(LAST),"W",7,"门店期初"));
         catalog.opening(manager,Store.key(),store.number("OPEN"),new Inventory.StockForm(code(LAST),"S",2,"货架期初"));
         BufferedImage note=new BufferedImage(450,200,BufferedImage.TYPE_INT_RGB);
