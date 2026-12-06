@@ -1,6 +1,8 @@
 package nz.ac.aut.pdc.p2;
 
 import java.awt.*;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import javax.imageio.ImageIO;
@@ -9,7 +11,7 @@ import javax.swing.*;
 /** Check navigation, image pixels and zoom in the single viewer opened by the real receipt form. */
 final class ReceiptOriginalViewerProbe {
     static void englishControls(GuiDriver g,ReceiptEvidenceSample selected,String window) throws Exception {
-        JDialog dialog=g.openReceiptOriginal();
+        JFrame dialog=g.openReceiptOriginal();
         var actual=new ReceiptPicturesWindow(g,dialog,window+"-en");
         try{
             g.check(g.edt(()->actual.button("previous").getText().equals("Previous")
@@ -20,11 +22,13 @@ final class ReceiptOriginalViewerProbe {
             actual.capture("fit");
             actual.click("actual");
             actual.capture("100");
+            actual.key(KeyEvent.VK_ESCAPE);
+            g.check(!g.edt(dialog::isShowing),"Escape closed the original viewer");
         }finally{g.edt(()->{dialog.dispose();return null;});}
     }
 
     static void check(GuiDriver g,List<ReceiptEvidenceSample> samples,String window) throws Exception {
-        JDialog dialog=g.openReceiptOriginal();
+        JFrame dialog=g.openReceiptOriginal();
         try {
             g.check(dialog.isResizable(),"Original window can be resized");
             ReceiptPicturesWindow test=new ReceiptPicturesWindow(g,dialog,window);
@@ -34,22 +38,31 @@ final class ReceiptOriginalViewerProbe {
 
             test.click("previous");test.state(0,samples.get(0));test.capture("page-1");
             test.zoomAndRead(samples.get(0),0);
-            test.click("next");test.state(1,samples.get(1));
+            test.key(KeyEvent.VK_LEFT);test.state(0,samples.get(0));
+            test.key(KeyEvent.VK_RIGHT);test.state(1,samples.get(1));
             test.click("next");test.state(2,samples.get(2));test.capture("page-3");
             test.zoomAndRead(samples.get(2),2);
-            test.click("previous");test.state(1,samples.get(1));test.capture("back-to-2");
+            test.key(KeyEvent.VK_RIGHT);test.state(2,samples.get(2));
+            test.key(KeyEvent.VK_LEFT);test.state(1,samples.get(1));test.capture("back-to-2");
             g.check(g.edt(()->dialog.isShowing()),"One viewer completed 2 > 1 > 2 > 3 > 2");
-            test.click("close");
+            g.edt(()->{dialog.dispatchEvent(new WindowEvent(dialog,WindowEvent.WINDOW_CLOSING));return null;});
+            g.check(!g.edt(dialog::isShowing),"Title-bar close event closed the original viewer");
         } finally {g.edt(()->{dialog.dispose();return null;});}
     }
 
-    private record ReceiptPicturesWindow(GuiDriver g,JDialog dialog,String window) {
+    private record ReceiptPicturesWindow(GuiDriver g,JFrame dialog,String window) {
         private ReceiptImageViewer.ImageCanvas canvas() {
             return (ReceiptImageViewer.ImageCanvas)GuiDriver.find(dialog,"receipt.originalView");
         }
         private JScrollPane scroll(){return (JScrollPane)GuiDriver.find(dialog,"receipt.originalScroll");}
         private JButton button(String name){return (JButton)GuiDriver.find(dialog,"receipt.original."+name);}
         private String scale(){return ((JLabel)GuiDriver.find(dialog,"receipt.originalScale")).getText();}
+        private void key(int key)throws Exception{
+            g.edt(()->{dialog.toFront();button("fit").requestFocusInWindow();return null;});
+            Robot keys=new Robot(dialog.getGraphicsConfiguration().getDevice());
+            keys.waitForIdle();keys.keyPress(key);keys.keyRelease(key);keys.waitForIdle();
+            g.edt(()->null);
+        }
         private void click(String name)throws Exception{
             g.edt(()->{
                 JButton b=button(name);
@@ -90,10 +103,10 @@ final class ReceiptOriginalViewerProbe {
             capture("zoom-"+(index+1));
             click("smaller");
             g.check(g.edt(()->canvas().getPreferredSize().width<enlarged.width),"Zoom out reduces the page");
-            click("maximize");
+            windowState(Frame.MAXIMIZED_BOTH,restored);
             Rectangle max=g.edt(dialog::getBounds);
             g.check(max.width>=restored.width&&max.height>=restored.height&&!max.equals(restored),"Maximized "+max);
-            click("maximize");
+            windowState(Frame.NORMAL,restored);
             g.check(restored.equals(g.edt(dialog::getBounds)),"Restored prior window "+restored);
             g.edt(()->{dialog.setSize(restored.width-55,restored.height-38);dialog.validate();return null;});
             click("fit");fit(sample);
@@ -123,6 +136,17 @@ final class ReceiptOriginalViewerProbe {
             });
             capture("actual-"+(index+1));
             g.edt(()->{dialog.setBounds(restored);dialog.validate();return null;});
+        }
+
+        private void windowState(int state,Rectangle restored)throws Exception{
+            g.edt(()->{dialog.setExtendedState(state);return null;});
+            long limit=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+            do{
+                if(g.edt(()->dialog.getExtendedState()==state
+                        && (state==Frame.NORMAL)==restored.equals(dialog.getBounds())))return;
+                Thread.sleep(25);
+            }while(System.nanoTime()<limit);
+            throw new AssertionError("Native viewer state "+state+" bounds "+g.edt(dialog::getBounds));
         }
 
         private void capture(String name)throws Exception {

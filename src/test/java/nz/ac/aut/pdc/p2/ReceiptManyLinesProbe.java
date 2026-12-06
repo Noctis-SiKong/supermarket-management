@@ -125,7 +125,7 @@ public final class ReceiptManyLinesProbe {
         g.tab("receipt.narrow",1);
         g.edt(()->{((JComboBox<?>)g.component("receipt.images")).setSelectedIndex(1);return null;});
         g.shot("brand-supplier-mango-note-zh");
-        JDialog original=g.openReceiptOriginal();g.edt(()->{original.dispose();return null;});
+        var original=g.openReceiptOriginal();g.edt(()->{original.dispose();return null;});
         g.tab("receipt.narrow",0);assertReading(ReceiptDrinks.MANGO_A,before,true);
         g.shot("brand-return-to-item-zh");
         g.check(facts().equals(before),"All lookup, receipt image, selection, resize and language operations preserved the pending version, movements, money, quantities and ordinal "+before.ordinal());
@@ -232,7 +232,7 @@ public final class ReceiptManyLinesProbe {
         resize(740,690);g.tab("receipt.narrow",1);
         g.check(g.read("receipt.imageState").equals("待审核"),"Pending review remains visible while reading the original");
         g.check(g.edt(()->((JLabel)g.component("receipt.image")).getIcon()!=null),"Narrow image tab displays the stored delivery note");
-        JDialog original=g.openReceiptOriginal();
+        var original=g.openReceiptOriginal();
         g.edt(()->{original.dispose();return null;});
         g.tab("receipt.narrow",0);checkSelected(LAST);
         g.check(g.read("receipt.id").equals(g.visibleId(id)) && cell(LAST,2).toString().contains("12"),

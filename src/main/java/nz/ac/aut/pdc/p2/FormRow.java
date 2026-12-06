@@ -8,11 +8,17 @@ import javax.swing.*;
 /** Wraps a form in reading order, aligning buttons with the controls below their labels. */
 final class FormRow extends JPanel {
     private static final int H_GAP = 8, V_GAP = 4;
+    private Component trailing;
 
     FormRow() {
         super(null);
         setOpaque(false);
         setAlignmentX(LEFT_ALIGNMENT);
+    }
+
+    void addTrailing(Component control) {
+        trailing = control;
+        add(control);
     }
 
     @Override public Dimension getPreferredSize() {
@@ -33,8 +39,9 @@ final class FormRow extends JPanel {
 
     private Dimension rows(int width, boolean place) {
         Insets in = getInsets();
-        int left = in.left + H_GAP;
-        int available = Math.max(1, width - left - in.right - H_GAP);
+        int outerGap = trailing == null ? H_GAP : 0;
+        int left = in.left + outerGap;
+        int available = Math.max(1, width - left - in.right - outerGap);
         int y = in.top + V_GAP, occupied = 0, natural = 0;
         List<Component> line = new ArrayList<>();
         for (Component child : getComponents()) {
@@ -51,7 +58,7 @@ final class FormRow extends JPanel {
             line.add(child);
         }
         y += layoutLine(line, left, y, available, place);
-        return new Dimension(left + natural + H_GAP + in.right, y + V_GAP + in.bottom);
+        return new Dimension(left + natural + outerGap + in.right, y + V_GAP + in.bottom);
     }
 
     private static int controlCenter(Component child, int height) {
@@ -62,7 +69,7 @@ final class FormRow extends JPanel {
         return height / 2;
     }
 
-    private static int layoutLine(List<Component> line, int x, int y, int available, boolean place) {
+    private int layoutLine(List<Component> line, int x, int y, int available, boolean place) {
         int above = 0, below = 0;
         for (Component child : line) {
             int height = child.getPreferredSize().height;
@@ -70,9 +77,11 @@ final class FormRow extends JPanel {
             above = Math.max(above, center);
             below = Math.max(below, height - center);
         }
+        int right = x + available;
         if (place) for (Component child : line) {
             Dimension size = child.getPreferredSize();
             int width = Math.min(available, size.width);
+            if (child == trailing) x = right - width;
             child.setBounds(x, y + above - controlCenter(child, size.height), width, size.height);
             x += width + H_GAP;
         }

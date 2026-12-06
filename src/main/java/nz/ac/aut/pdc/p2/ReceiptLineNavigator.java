@@ -20,6 +20,7 @@ final class ReceiptLineNavigator extends JPanel {
     private final JScrollPane scroll;
     private final JLabel range=DeskForm.named(new JLabel(),"receipt.lineCount");
     private final int normalRowHeight;
+    private int unusedRowSpace;
     private final ProductNameCells names;
     private String previousQuery="";
 
@@ -108,6 +109,7 @@ final class ReceiptLineNavigator extends JPanel {
         fitValueColumns();names.sizeRows();
         int capacity=Math.max(narrow?5:7,Math.min(narrow?8:12,(pageHeight-340)/rowHeight));
         int visibleRows=Math.max(1,Math.min(table.getRowCount(),capacity));
+        unusedRowSpace=(capacity-visibleRows)*rowHeight;
         int height=table.getTableHeader().getPreferredSize().height+visibleRows*rowHeight;
         scroll.setPreferredSize(new Dimension(380,height));
         search.setVisible(longReceipt);
@@ -115,6 +117,8 @@ final class ReceiptLineNavigator extends JPanel {
         updateRange();
         revalidate();
     }
+
+    int unusedRowSpace(){return unusedRowSpace;}
 
     void reset(){query.setText("");scroll.getViewport().setViewPosition(new Point());}
     Point position(){return scroll.getViewport().getViewPosition();}

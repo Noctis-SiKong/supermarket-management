@@ -138,13 +138,21 @@ public final class ReceivingDeskRevisionProbe {
         var first=g.edt(()->page.viewImage.getBounds());g.shot("unsaved-original-second");
         g.edt(()->{page.images.setSelectedIndex(0);return null;});
         g.check(first.equals(page.viewImage.getBounds())&&page.viewImage.isEnabled()&&page.manifest.getText().contains("awaiting save"),
-                "Changing slot keeps its view-original button in the same caption at "+first);
+                "Changing slot keeps the view-original action in place at "+first);
         for(boolean zh:new boolean[]{false,true}){
             g.click(zh?"language.zh":"language.en");
             for(int width:new int[]{740,1160}){
                 window(g,width,width==740?690:780);
                 if(width==740)g.tab("receipt.narrow",1);
                 checkChoices(g,page.images);
+                g.edt(()->{
+                    JButton add=page.imageEdits.get(0),remove=page.imageEdits.get(2),view=page.viewImage;
+                    Rectangle left=add.getBounds(),middle=remove.getBounds(),right=view.getBounds();
+                    g.check(left.x<middle.x&&middle.getMaxX()<=right.x&&left.getCenterY()==right.getCenterY()
+                                    &&middle.getCenterY()==right.getCenterY(),
+                            "Upload controls and view original share a center line at "+width+"px: "+left+" / "+middle+" / "+right);
+                    return null;
+                });
             }
         }
         g.check(facts(g).equals(initial),"Two selected JPEG images and a cancelled selection are local only");
@@ -255,7 +263,7 @@ public final class ReceivingDeskRevisionProbe {
         JDialog detail=dialog(g,"历史到货");
         ReceiptChooserActions.dialogShot(g,detail,"saved-version-detail-zh");
         button(g,detail,"票据 1");
-        JDialog original=dialog(g,"票据原图");
+        var original=g.awaitReceiptOriginal();
         ReceiptChooserActions.dialogShot(g,original,"saved-original-viewer-zh");
         g.edt(()->{original.dispose();return null;});
     }

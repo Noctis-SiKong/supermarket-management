@@ -4,13 +4,15 @@ import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.function.IntFunction;
 import javax.swing.*;
 
 /** One resizable window for the authorized originals of one receipt version. */
-final class ReceiptImageViewer extends JDialog {
+final class ReceiptImageViewer extends JFrame {
     private final Desktop ui;
     private final IntFunction<byte[]> readPage;
     private final int count;
@@ -18,34 +20,44 @@ final class ReceiptImageViewer extends JDialog {
     private final JLabel magnification = DeskForm.named(new JLabel(), "receipt.originalScale");
     private final ImageCanvas canvas;
     private final JScrollPane scroll;
-    private final JButton previous, next, smaller, larger, maximize;
+    private final JButton previous, next, smaller, larger;
     private static final double MIN_ZOOM = 0.01, MAX_ZOOM = 16;
     private int page;
     private boolean fitting = true;
-    private Rectangle restore;
     private RuntimeException failure;
 
     static int showOriginal(DeskForm owner, int count, int start, IntFunction<byte[]> readPage) {
         if (start < 0 || start >= count) throw new IllegalArgumentException("Image unavailable / 图片不可用");
-        var dialog = new ReceiptImageViewer(owner, count, readPage);
+        var viewer = new ReceiptImageViewer(owner, count, readPage);
+        var loop = Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
+        viewer.addWindowListener(new WindowAdapter() {
+            @Override public void windowClosed(WindowEvent e) { loop.exit(); }
+        });
+        boolean enabled = owner.ui.isEnabled();
         try {
-            dialog.load(start);
-            dialog.setVisible(true);
-            if (dialog.failure != null) throw dialog.failure;
-            return dialog.page;
+            viewer.load(start);
+            // Keep the receipt and its edit session in place while the native frame can maximize.
+            owner.ui.setEnabled(false);
+            viewer.setVisible(true);
+            loop.enter();
+            if (viewer.failure != null) throw viewer.failure;
+            return viewer.page;
         } finally {
-            dialog.dispose();
-            dialog.canvas.release();
+            viewer.dispose();
+            owner.ui.setEnabled(enabled);
+            owner.ui.toFront();
+            viewer.canvas.release();
         }
     }
 
     private ReceiptImageViewer(DeskForm owner, int count, IntFunction<byte[]> readPage) {
-        super(owner.ui, owner.ui.t("Original delivery images", "票据原图"), true);
+        super(owner.ui.t("Original delivery images", "票据原图"), owner.ui.getGraphicsConfiguration());
         this.ui = owner.ui;
         this.count = count;
         this.readPage = readPage;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(true);
+        setIconImages(ui.getIconImages());
         canvas = DeskForm.named(new ImageCanvas(ui.t("Cannot display image", "无法显示图片")), "receipt.originalView");
         scroll = DeskForm.named(new JScrollPane(canvas), "receipt.originalScroll");
         scroll.getViewport().setBackground(DeskForm.CANVAS);
@@ -55,23 +67,17 @@ final class ReceiptImageViewer extends JDialog {
             @Override public void componentResized(ComponentEvent e) { if (fitting) fit(); }
         });
 
-        JPanel header = new JPanel(new BorderLayout());
         JPanel pages = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
         pages.add(previous = button("Previous", "上一张", "previous", () -> load(page - 1)));
         pages.add(position);
         pages.add(next = button("Next", "下一张", "next", () -> load(page + 1)));
-        header.add(pages, BorderLayout.WEST);
-        JPanel window = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 4));
-        window.add(maximize = button("Maximize", "最大化", "maximize", this::toggleSize));
-        window.add(button("Close", "关闭", "close", this::dispose));
-        header.add(window, BorderLayout.EAST);
         JPanel zoom = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
         zoom.add(smaller = button("Zoom out", "缩小", "smaller", () -> zoom(canvas.scale / 1.5)));
         zoom.add(larger = button("Zoom in", "放大", "larger", () -> zoom(canvas.scale * 1.5)));
         zoom.add(button("Fit to window", "适应窗口", "fit", this::fit));
         zoom.add(button("100%", "100%", "actual", () -> zoom(1)));
         zoom.add(magnification);
-        add(header, BorderLayout.NORTH);
+        add(pages, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
         add(zoom, BorderLayout.SOUTH);
         Rectangle usable = screenArea();
@@ -81,6 +87,17 @@ final class ReceiptImageViewer extends JDialog {
         setLocationRelativeTo(ui);
         getRootPane().registerKeyboardAction(e -> dispose(), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
+        bindPageKey(KeyEvent.VK_LEFT, previous);
+        bindPageKey(KeyEvent.VK_RIGHT, next);
+    }
+
+    private void bindPageKey(int key, JButton button) {
+        KeyStroke stroke = KeyStroke.getKeyStroke(key, 0);
+        java.awt.event.ActionListener turn = event -> { if (button.isEnabled()) button.doClick(0); };
+        getRootPane().registerKeyboardAction(turn, stroke, JComponent.WHEN_IN_FOCUSED_WINDOW);
+        // The scroll pane normally consumes these keys when the image viewport has focus.
+        scroll.registerKeyboardAction(turn, stroke, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+        scroll.registerKeyboardAction(turn, stroke, JComponent.WHEN_FOCUSED);
     }
 
     private JButton button(String en, String zh, String name, Runnable action) {
@@ -147,20 +164,6 @@ final class ReceiptImageViewer extends JDialog {
         Insets in = Toolkit.getDefaultToolkit().getScreenInsets(gc);
         return new Rectangle(screen.x + in.left, screen.y + in.top,
                 screen.width - in.left - in.right, screen.height - in.top - in.bottom);
-    }
-
-    private void toggleSize() {
-        if (restore == null) {
-            restore = getBounds();
-            setBounds(screenArea());
-            maximize.setText(ui.t("Restore", "还原窗口"));
-        } else {
-            setBounds(restore);
-            restore = null;
-            maximize.setText(ui.t("Maximize", "最大化"));
-        }
-        validate();
-        if (fitting) fit();
     }
 
     /** Render only the visible source rectangle. Large compressed scans need no full-size raster. */

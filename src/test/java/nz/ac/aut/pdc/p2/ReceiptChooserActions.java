@@ -63,7 +63,7 @@ final class ReceiptChooserActions implements AutoCloseable {
             if(c instanceof Container child)labels(child,text);
         }
     }
-    static void dialogShot(GuiDriver g,JDialog dialog,String name)throws Exception{
+    static void dialogShot(GuiDriver g,Window dialog,String name)throws Exception{
         BufferedImage image=g.edt(()->{
             dialog.validate();
             var result=new BufferedImage(dialog.getWidth(),dialog.getHeight(),BufferedImage.TYPE_INT_RGB);
@@ -71,7 +71,8 @@ final class ReceiptChooserActions implements AutoCloseable {
             return result;
         });
         ImageIO.write(image,"png",g.output.resolve(name+".png").toFile());
-        g.log("  Displayed dialog ["+dialog.getTitle()+"] "+name+".png at "+image.getWidth()+" x "+image.getHeight());
+        String title=dialog instanceof Frame frame?frame.getTitle():((Dialog)dialog).getTitle();
+        g.log("  Displayed window ["+title+"] "+name+".png at "+image.getWidth()+" x "+image.getHeight());
     }
 
     void locations(String id)throws Exception{

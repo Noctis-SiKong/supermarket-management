@@ -122,12 +122,15 @@ public final class GuiDriver {
         String pw=switch(account){case "clerk.a"->"DemoClerkA26";case "clerk.b"->"DemoClerkB26";case "admin.demo"->"DemoAdmin26";case "manager.demo"->"DemoManager26";default->throw new IllegalArgumentException(account);};
         type("username",account);type("password",pw);click("login");check(read("identity").contains(account),"Signed in as "+account);
     }
-    public JDialog openReceiptOriginal()throws Exception{
+    public JFrame openReceiptOriginal()throws Exception{
         edt(()->{var open=(JButton)component("receipt.viewImage");SwingUtilities.invokeLater(open::doClick);return null;});
+        return awaitReceiptOriginal();
+    }
+    JFrame awaitReceiptOriginal()throws Exception{
         long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(6);
         do {
-            JDialog dialog=edt(()->{
-                for(Window w:Window.getWindows())if(w instanceof JDialog d && d.isShowing() && find(d,"receipt.originalView")!=null)return d;
+            JFrame dialog=edt(()->{
+                for(Window w:Window.getWindows())if(w instanceof ReceiptImageViewer viewer && viewer.isShowing())return viewer;
                 return null;
             });
             if(dialog!=null)return dialog;

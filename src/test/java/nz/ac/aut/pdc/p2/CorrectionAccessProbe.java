@@ -215,7 +215,7 @@ public final class CorrectionAccessProbe {
                 "Opening the current receipt retained local beta in its original slot without saving it");
         // Start on saved slot 2. Paging backward would otherwise reveal slot 1 directly from the local replacement buffer.
         g.edt(()->{((JComboBox<?>)g.component("receipt.images")).setSelectedIndex(1);return null;});
-        JDialog dialog=g.openReceiptOriginal();
+        var dialog=g.openReceiptOriginal();
         try{
             g.check(g.edt(()->((JLabel)GuiDriver.find(dialog,"receipt.originalPage")).getText().equals("2 / 2")),
                     "Original viewer is open on saved slot two while unsaved beta is waiting in slot one");

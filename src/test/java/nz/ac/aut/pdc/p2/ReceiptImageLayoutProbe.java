@@ -100,7 +100,7 @@ public final class ReceiptImageLayoutProbe {
         open("RCV-DEMO-01",true);
         g.check(g.edt(()->!((JButton)g.component("receipt.viewImage")).isEnabled()),"No original viewer for a receipt without images");
         open(five.receipt.id(),true);
-        JDialog single=g.openReceiptOriginal();
+        var single=g.openReceiptOriginal();
         try{g.check(g.edt(()->!GuiDriver.find(single,"receipt.original.previous").isEnabled()
                 &&!GuiDriver.find(single,"receipt.original.next").isEnabled()),"Single image has no available paging actions");}
         finally{g.edt(()->{single.dispose();return null;});}
@@ -133,6 +133,12 @@ public final class ReceiptImageLayoutProbe {
                 var action=(JButton)g.component("receipt.viewImage");
                 ReceiptPage page=(ReceiptPage)SwingUtilities.getAncestorOfClass(ReceiptPage.class,action);
                 page.imagePanel.scrollRectToVisible(new Rectangle(page.imagePanel.getSize()));
+                if(!narrow){
+                    Rectangle left=SwingUtilities.convertRectangle(page.linePanel,new Rectangle(page.linePanel.getSize()),g.ui);
+                    Rectangle right=SwingUtilities.convertRectangle(page.imagePanel,new Rectangle(page.imagePanel.getSize()),g.ui);
+                    g.check(left.y==right.y&&left.height==right.height,
+                            "Opened receipt "+id+" shares card top and bottom edges: "+left+" / "+right);
+                }
                 return null;
             });
             Preview preview=checkPreview(sample);
@@ -183,7 +189,7 @@ public final class ReceiptImageLayoutProbe {
         g.click("receipt.open");
         g.check(counted.note().equals(g.read("receipt.note")) && savedLedger.equals(ledger(observer,id)),
                 "Explicit reopen retrieves the saved correction without changing its accounts");
-        JDialog dialog=g.openReceiptOriginal();
+        var dialog=g.openReceiptOriginal();
         try{
             var saved=receipts.open(observer,id);
             receipts.submit(g.ui.session(),Store.key(),id,saved.version(),saved.round());
