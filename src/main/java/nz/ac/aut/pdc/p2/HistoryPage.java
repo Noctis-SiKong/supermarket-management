@@ -173,6 +173,9 @@ final class HistoryPage extends DeskForm {
         amount(b,ui.t("Replacement value","换出商品金额"),item.get("REPLACEMENT_AMOUNT"));
         if(item.get("REMAINING_UNITS")!=null)line(b,ui.t("Still available to return","仍可退换"),
                 value(item,"REMAINING_UNITS")+" "+unit+"   /   ¥ "+value(item,"REMAINING_AMOUNT"));
+        if(item.get("CLOSING_AMOUNT") instanceof java.math.BigDecimal amount)
+            line(b,ui.t("Remaining when this case closed","该单办结时剩余"),
+                    value(item,"CLOSING_UNITS")+" "+unit+"   /   ¥ "+money(amount));
         line(b,ui.t("Where returned goods went","交回品去向"),value(item,"ACTUAL_DISPOSITION","DISPOSITION"));
     }
     private String offer(String snapshot){

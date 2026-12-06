@@ -105,6 +105,7 @@ final class AfterSalePage extends DeskForm {
     private void fresh(){
         id=ui.store().number("AS");version=0;key=Store.key();replaces=null;readKey=null;readVoucher=null;
         persisted=null;completed=false;scope=List.of();surrenders.clear();outgoing.clear();
+        opened.setSelected(false);quality.setSelected(false);kind.setSelectedItem("EXCHANGE");qty.setText("1");outQty.setText("1");
         reason.setText("");disposition.setText("");replacement.setText("");voucher.setText("");draft.setText(ui.store().publicNumber(id));
         tabs.setSelectedIndex(0); resetQuote(); showScope();
     }
@@ -171,7 +172,17 @@ final class AfterSalePage extends DeskForm {
     }
     private void addReplacement(){
         if(completed)return;
-        outgoing.add(new AfterSale.Outgoing(ui.store().number("OUT"),replacement.getText().trim(),quantity(outQty.getText()),null));resetQuote();
+        String code=replacement.getText().trim();int units=quantity(outQty.getText());
+        List<String> matches=surrenders.isEmpty()?List.of():ui.after.matchingQualityLines(ui.session(),id,version,input(),code,units);
+        String pair=null;
+        if(matches.size()==1)pair=matches.get(0);
+        else if(matches.size()>1){
+            int row=entered.getSelectedRow();
+            if(row<0 || row>=surrenders.size() || !matches.contains(surrenders.get(row).lineId()))
+                throw new IllegalArgumentException("Select the matching returned item in the table, then add the replacement / 请在下表选中对应的质量换货明细，再追加替代品");
+            pair=surrenders.get(row).lineId();
+        }
+        outgoing.add(new AfterSale.Outgoing(ui.store().number("OUT"),code,units,pair));resetQuote();
     }
     private void removeLine(){
         if(completed)return;int row=entered.getSelectedRow();if(row<0)return;
@@ -217,8 +228,11 @@ final class AfterSalePage extends DeskForm {
             if(quote!=null)for(var a:quote.allocations())if(a.line().lineId().equals(s.lineId())){
                 original=a.original().displayName(ui.isChinese())+" · "+original;amount=money(a.amount());left=a.remaining()+" / ¥ "+money(a.remainingAmount());
             }
+            String condition=(s.opened()?ui.t("Opened","已开封"):ui.t("Unopened","未开封"))+" · "
+                    +(s.quality()?ui.t("Quality issue","质量问题"):ui.t("No quality issue","无质量问题"));
+            String reasonText=s.reason()==null || s.reason().isBlank()?condition:condition+" · "+s.reason();
             data.add(new Object[]{s.kind().equals("EXCHANGE")?ui.t("Exchange","换货"):ui.t("Return","退货"),
-                    original,s.quantity(),s.reason(),s.disposition(),amount,left});
+                    original,s.quantity(),reasonText,s.disposition(),amount,left});
         }
         for(var o:outgoing){
             String amount="", product=o.barcode();if(quote!=null)for(var i:quote.issues())if(i.line().lineId().equals(o.lineId())){amount=money(i.amount());product=i.displayName(ui.isChinese())+" · "+product;}

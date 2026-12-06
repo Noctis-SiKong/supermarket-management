@@ -80,6 +80,7 @@ public final class History {
                 l.putAll(loss);
             }
             var events=Sql.rows(c,"SELECT event_id,version,action,actor_id,occurred_at,detail_snapshot FROM doc_event WHERE document_id=? ORDER BY version",id);
+            if("AFTERSALE".equals(header.get("KIND")))attachClosingBalances(lines,events);
             if(clerk && "AFTERSALE".equals(header.get("KIND"))) {
                 // A trace is auditable. Looking up the clerk's own document must not redisclose a customer's voucher.
                 for(var event:events) event.remove("DETAIL_SNAPSHOT");
@@ -91,6 +92,24 @@ public final class History {
             header.putAll(Sql.one(c,"SELECT target_document_id,authorized_by FROM reversal WHERE document_id=?",id));
             return new Detail(header,lines,events,stock,money);
         });
+    }
+
+    private static void attachClosingBalances(List<Map<String,Object>> lines,List<Map<String,Object>> events){
+        // The confirmation event records the actual allocation order. The last allocation for each
+        // original is its balance when this document closed, even after a later return or reversal.
+        var lastByOriginal=new HashMap<String,com.fasterxml.jackson.databind.JsonNode>();
+        for(var event:events)if("AFTERSALE_CONFIRM".equals(event.get("ACTION"))){
+            var saved=nz.ac.aut.pdc.shared.JsonCodec.tree((String)event.get("DETAIL_SNAPSHOT"));
+            for(var allocation:saved.required("dispositions"))
+                lastByOriginal.put(allocation.required("original").asText(),allocation);
+        }
+        for(var line:lines){
+            var closing=lastByOriginal.get(line.get("ORIGINAL_SALE_LINE_ID"));
+            if(closing!=null){
+                line.put("CLOSING_UNITS",closing.required("remaining").intValue());
+                line.put("CLOSING_AMOUNT",closing.required("remainingAmount").decimalValue());
+            }
+        }
     }
 
     public List<Map<String,Object>> movements(Store.Session session,String barcode) {return movements(session,barcode,null);}

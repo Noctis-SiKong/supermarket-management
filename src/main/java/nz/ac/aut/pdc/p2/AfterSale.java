@@ -144,6 +144,24 @@ public final class AfterSale {
     public Quote preview(Store.Session s,String id,long expected,Input input) {
         return store.read(s,(c,a)->calculate(c,a,id,expected,input,Instant.now()));
     }
+    /** Return draft line identifiers only. Existing voucher reads establish the eligible original barcodes. */
+    List<String> matchingQualityLines(Store.Session session,String id,long expected,Input input,String barcode,int quantity) {
+        return store.read(session,(c,actor)->{
+            role(actor,"CLERK");
+            match(version(SalesDao.draft(c,actor,id)),expected);
+            var authorized=new HashSet<String>();
+            for(var trace:traces(c,id,actor.id()))authorized.addAll(traceSet(trace));
+            var paired=new HashSet<String>();
+            for(var issue:input.outgoing())if(issue.qualityLineId()!=null)paired.add(issue.qualityLineId());
+            var matches=new ArrayList<String>();
+            for(var line:input.surrenders()){
+                if(line.quality() && line.kind().equals("EXCHANGE") && line.quantity()==quantity
+                        && !paired.contains(line.lineId()) && authorized.contains(line.originalLineId())
+                        && original(c,line.originalLineId()).barcode().equals(barcode))matches.add(line.lineId());
+            }
+            return List.copyOf(matches);
+        });
+    }
     private Quote calculate(Connection c,Store.Actor actor,String id,long expected,Input input,Instant now) throws Exception {
         role(actor,"CLERK");
         match(version(SalesDao.draft(c,actor,id)),expected);
