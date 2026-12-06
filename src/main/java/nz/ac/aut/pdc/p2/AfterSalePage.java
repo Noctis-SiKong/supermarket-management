@@ -1,0 +1,234 @@
+package nz.ac.aut.pdc.p2;
+
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.*;
+
+/** Original-sale fields are attached to the view only after the voucher service authorizes disclosure. */
+final class AfterSalePage extends DeskForm {
+    private final JTextField draft = field("after.id", 32), voucher=field("after.voucher",18);
+    private final JTextField qty=field("after.qty",3), reason=field("after.reason",17), disposition=field("after.disposition",18);
+    private final JTextField replacement=field("after.replacement",9), outQty=field("after.outQty",3);
+    private final JCheckBox opened=new JCheckBox(), quality=new JCheckBox(), cash=new JCheckBox();
+    private final JComboBox<String> kind=named(new JComboBox<>(new String[]{"EXCHANGE","REFUND"}),"after.kind");
+    private final JTable originals, entered;
+    private final JLabel settlement=named(new JLabel(),"after.settlement"), detail=new JLabel(" ");
+    private final JTabbedPane tabs=named(new JTabbedPane(),"after.tabs");
+    private final JButton post;
+    private List<AfterSale.Original> scope=List.of();
+    private final List<AfterSale.Surrender> surrenders=new ArrayList<>();
+    private final List<AfterSale.Outgoing> outgoing=new ArrayList<>();
+    private String id, key, readKey, readVoucher, replaces;
+    private long version;
+    private AfterSale.Input persisted;
+    private AfterSale.Quote quote;
+    private boolean completed;
+
+    AfterSalePage(Desktop ui) {
+        super(ui,"After-sales","售后");
+        JPanel top=strip();
+        top.add(entry("Draft number","草稿号",draft));
+        top.add(action("after.open","Open draft","打开草稿",()->resume(draft.getText().trim(),null)));
+        top.add(action("after.new","New after-sales","新售后",()-> {
+            if(completed || surrenders.isEmpty() || ui.confirm("Leave this form and open a new case?","离开本表单并办理新售后？"))
+                fresh();
+        }));
+        top.add(action("after.cancel","Cancel draft","取消草稿",this::cancelDraft));
+        JPanel page=new JPanel(new BorderLayout(4,6)); page.setOpaque(false);
+        page.add(top,BorderLayout.NORTH); page.add(tabs,BorderLayout.CENTER); add(page,BorderLayout.CENTER);
+
+        JPanel reader=card(new BorderLayout(6,6)); JPanel access=strip();
+        access.add(entry("Exact sale or sale-line number","精确原单或原行号",voucher));
+        access.add(action("after.read","Read original sale","读取原单",()->read(false)));
+        access.add(action("after.replay","Check original read","复查原读取",()->read(true)));
+        reader.add(access,BorderLayout.NORTH);
+        originals=table("after.scope",new String[]{"Sale line","Original sale","Product","Sale date","Sold","Unit price","Discount","Paid","Units left","Value left"},
+                new String[]{"原销售行","原单","商品","销售日期","售出","单价","优惠","实付","剩余件数","剩余金额"});
+        originals.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] widths={170,170,150,150,65,80,80,80,80,88};
+        for(int i=0;i<widths.length;i++) originals.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        right(originals,4,5,6,7,8,9);
+        JPanel returned=new JPanel(new BorderLayout()); returned.setOpaque(false);
+        returned.add(ui.label("Lines read this time","本次读取范围"),BorderLayout.NORTH);
+        returned.add(new JScrollPane(originals),BorderLayout.CENTER); reader.add(returned,BorderLayout.CENTER);
+        reader.add(action("after.process","Use selected original line","办理选中原行",()->{
+            selectOriginal(); tabs.setSelectedIndex(1);
+        }),BorderLayout.SOUTH); tabs.addTab("",reader);
+
+        JPanel form=card(new BorderLayout(5,6));
+        JPanel fields=stack(), first=strip(), second=strip(), third=strip();
+        first.add(entry("Action","业务",kind)); qty.setText("1"); first.add(entry("Units returned","交回数量",qty));
+        first.add(opened); first.add(quality); opened.setName("after.opened"); quality.setName("after.quality");
+        first.add(entry("Reason","原因",reason)); second.add(entry("Actual disposition","交回品实际去向",disposition));
+        second.add(entry("Replacement barcode","替代商品条码",replacement));
+        outQty.setText("1"); second.add(entry("Units to issue","发出数量",outQty));
+        third.add(action("after.add","Add return or exchange","加入退换明细",this::addLine));
+        third.add(action("after.more","Add another replacement","追加替代品",this::addReplacement));
+        third.add(action("after.remove","Remove selected","移除选中行",this::removeLine));
+        fields.add(first); fields.add(second); fields.add(third); form.add(fields,BorderLayout.NORTH);
+        entered=table("after.items",new String[]{"Action","Original line / replacement","Quantity","Reason","Actual disposition","Credit / refund / value"},
+                new String[]{"业务","原行／替代品","数量","原因","实际去向","抵扣／退款／货值"});
+        right(entered,2,5); form.add(new JScrollPane(entered),BorderLayout.CENTER);
+        JPanel summary=stack();
+        JPanel route=strip();
+        route.add(action("after.save","Save draft","保存草稿",this::save));
+        route.add(action("after.preview","Preview settlement","预览结算",this::preview));
+        summary.add(route);
+        settlement.setForeground(GREEN); settlement.setFont(settlement.getFont().deriveFont(Font.BOLD,24f));
+        summary.add(settlement); summary.add(detail);
+        cash.setName("after.cash"); cash.setOpaque(false); summary.add(cash);
+        post=action("after.confirm","Confirm transaction","确认办理",this::post); primary(post); summary.add(post);
+        form.add(summary,BorderLayout.SOUTH);
+        tabs.addTab("",form);
+        cash.addActionListener(e->update());
+        kind.setRenderer(new DefaultListCellRenderer(){
+            @Override public Component getListCellRendererComponent(JList<?> l,Object v,int i,boolean s,boolean f){
+                JLabel r=(JLabel)super.getListCellRendererComponent(l,v,i,s,f);
+                r.setText("EXCHANGE".equals(v)?AfterSalePage.this.ui.t("Exchange","换货"):AfterSalePage.this.ui.t("Return","退货"));return r;
+            }
+        });
+        ui.language(()->{
+            tabs.setTitleAt(0,ui.t("Process with voucher","凭证办理"));
+            tabs.setTitleAt(1,ui.t("Items and settlement","明细与结算"));
+            opened.setText(ui.t("Opened","已开封")); quality.setText(ui.t("Quality issue","质量问题"));
+            cash.setText(ui.t("Verified payment, refund or zero difference","已核实实际收款、退款或零差额"));
+            kind.repaint(); update();
+        });
+        fresh();
+    }
+    private AfterSale.Input input() {return new AfterSale.Input(List.copyOf(surrenders),List.copyOf(outgoing));}
+    private void fresh(){
+        id=Store.id("AS");version=0;key=Store.key();replaces=null;readKey=null;readVoucher=null;
+        persisted=null;completed=false;scope=List.of();surrenders.clear();outgoing.clear();
+        reason.setText("");disposition.setText("");replacement.setText("");voucher.setText("");draft.setText(id);
+        tabs.setSelectedIndex(0); resetQuote(); showScope();
+    }
+    void resume(String target,String previous){
+        AfterSale.Draft saved=ui.after.draft(ui.session(),target);
+        fresh();id=saved.id();draft.setText(id);version=saved.version();persisted=saved.input();replaces=previous;
+        surrenders.addAll(persisted.surrenders());outgoing.addAll(persisted.outgoing());
+        List<String> keys=ui.after.readKeys(ui.session(),id);
+        if(!keys.isEmpty()){
+            readKey=keys.get(keys.size()-1);scope=ui.after.disclose(ui.session(),id,readKey);
+            if(!scope.isEmpty()) voucher.setText(scope.get(0).saleId());
+        }
+        showScope();resetQuote();
+        ui.message("Saved draft opened · "+id,"已打开保存的草稿 · "+id);
+    }
+    private void read(boolean replay){
+        if(completed) throw new IllegalStateException("Open a new draft. / 请办理新售后。");
+        scope=List.of();showScope();
+        String exact=voucher.getText().trim();
+        if(replay && readKey==null) throw new IllegalStateException("No read to check. / 没有可复查的读取。");
+        if(!replay){ readKey=Store.key();readVoucher=exact; }
+        try{
+            scope=replay && readVoucher==null?ui.after.disclose(ui.session(),id,readKey):
+                    ui.after.readOriginal(ui.session(),id,replay?readVoucher:exact,List.of(),readKey);
+            AfterSale.Draft saved=ui.after.draft(ui.session(),id);
+            version=saved.version();persisted=saved.input();showScope();
+            ui.message("Voucher read recorded · "+readKey,"凭证读取已留痕 · "+readKey);
+        }catch(RuntimeException failure){
+            ui.message("Read incomplete. Check the original read. "+failure.getMessage(),
+                    "读取未完成。请核对原读取。"+failure.getMessage());
+        }
+    }
+    private void showScope(){
+        List<Object[]> data=new ArrayList<>();
+        for(var line:scope) data.add(new Object[]{line.lineId(),line.saleId(),line.name(),line.soldAt(),
+                line.quantity(),money(line.unitPrice()),money(line.discount()),money(line.paid()),line.remaining(),money(line.remainingAmount())});
+        rows(originals,data);if(!data.isEmpty()) originals.setRowSelectionInterval(0,0);
+    }
+    private AfterSale.Original selectOriginal(){
+        int row=originals.getSelectedRow();
+        if(row<0 || row>=scope.size()) throw new IllegalStateException("Read and select an original line. / 请读取并选中一条原销售行。");
+        return scope.get(row);
+    }
+    private void addLine(){
+        if(completed)return;
+        var line=selectOriginal();
+        String k=String.valueOf(kind.getSelectedItem()), lineId=Store.id("AL");
+        int units=quantity(qty.getText());String why=reason.getText(),where=disposition.getText();
+        if(where.isBlank() || (!quality.isSelected() && why.isBlank()))
+            throw new IllegalArgumentException("Enter the reason and actual disposition. / 请填写具体原因与交回品实际去向。");
+        AfterSale.Outgoing issue=null;
+        if(k.equals("EXCHANGE") && !replacement.getText().isBlank()){
+            String barcode=replacement.getText().trim();int issued=quantity(outQty.getText());
+
+            boolean paired=quality.isSelected()&&barcode.equals(line.barcode())&&issued==units;
+            issue=new AfterSale.Outgoing(Store.id("OUT"),barcode,issued,paired?lineId:null);
+        }
+        surrenders.add(new AfterSale.Surrender(lineId,line.lineId(),k,units,opened.isSelected(),
+                quality.isSelected(),why,where));if(issue!=null)outgoing.add(issue);resetQuote();
+    }
+    private void addReplacement(){
+        if(completed)return;
+        outgoing.add(new AfterSale.Outgoing(Store.id("OUT"),replacement.getText().trim(),quantity(outQty.getText()),null));resetQuote();
+    }
+    private void removeLine(){
+        if(completed)return;int row=entered.getSelectedRow();if(row<0)return;
+        if(row<surrenders.size()){var removed=surrenders.remove(row);outgoing.removeIf(x->removed.lineId().equals(x.qualityLineId()));}
+        else outgoing.remove(row-surrenders.size());resetQuote();
+    }
+    private void resetQuote(){quote=null;cash.setSelected(false);key=Store.key();update();}
+    private void save(){
+        if(completed)return;
+        AfterSale.Input now=input();
+        if(version==0 || !now.equals(persisted)){
+            ui.after.saveDraft(ui.session(),id,version,now,Store.key());
+            var saved=ui.after.draft(ui.session(),id);version=saved.version();persisted=saved.input();resetQuote();
+        }
+        ui.message("Draft saved · "+id+" · v"+version,"草稿已保存 · "+id+" · v"+version);
+    }
+    private void preview(){
+        if(completed)return;
+        quote=null;cash.setSelected(false);update();
+        quote=ui.after.preview(ui.session(),id,version,input());update();
+    }
+    private void post(){
+        if(completed || quote==null || !cash.isSelected())return;
+        if(!input().equals(persisted)){
+            String accepted=quote.basis();
+            save();preview();
+            if(!accepted.equals(quote.basis())){
+                ui.message("Settlement changed. Review the amounts and payment facts again.",
+                        "结算已变化，请重新核对金额及实际款项。");return;
+            }
+            cash.setSelected(true);
+        }
+        try{
+            ui.after.confirm(ui.session(),id,version,input(),quote,true,key,replaces);
+            completed=true;update();ui.message("Completed · "+id,"已完成 · "+id);
+        }catch(RuntimeException failed){ui.error(failed);ui.recover("AFTERSALE_CONFIRM",id,key);}
+    }
+    private void update(){
+        if(post==null)return;
+        var data=new ArrayList<Object[]>();
+        for(var s:surrenders){
+            String amount="";
+            if(quote!=null)for(var a:quote.allocations())if(a.line().lineId().equals(s.lineId()))amount=money(a.amount());
+            data.add(new Object[]{s.kind().equals("EXCHANGE")?ui.t("Exchange","换货"):ui.t("Return","退货"),
+                    s.originalLineId(),s.quantity(),s.reason(),s.disposition(),amount});
+        }
+        for(var o:outgoing){
+            String amount="";if(quote!=null)for(var i:quote.issues())if(i.line().lineId().equals(o.lineId()))amount=money(i.amount());
+            data.add(new Object[]{ui.t("Replacement","替代品"),o.barcode(),o.quantity(),"","",amount});
+        }
+        rows(entered,data);
+        String heading=quote==null?ui.t("Preview settlement","预览结算"):
+                quote.net().signum()>0?ui.t("Collect  ¥ ","补收  ¥ "):
+                        quote.net().signum()<0?ui.t("Refund  ¥ ","退款  ¥ "):ui.t("Zero difference  ¥ ","零差额  ¥ ");
+        settlement.setText((completed?ui.t("Completed · ","已完成 · "):"")+heading+(quote==null?"":money(quote.net().abs())));
+        detail.setText(quote==null?" ":ui.t("Credit ¥","原物抵扣 ¥")+money(quote.credit())+
+                ui.t("    Refund ¥","    退货退款 ¥")+money(quote.refunds())+ui.t("    Replacement ¥","    替代品 ¥")+money(quote.outgoing())+
+                (completed?"    "+id:""));
+        post.setVisible(ui.actor().role().equals("CLERK")); cash.setVisible(ui.actor().role().equals("CLERK")); post.setEnabled(!completed && quote!=null && cash.isSelected());
+    }
+    private void cancelDraft(){
+        if(completed || !ui.confirm("Cancel this after-sales draft? Saved voucher reads remain available for audit.",
+                "确定取消本售后草稿？已保存的凭证读取仍可审计。"))return;
+        String old=id;
+        if(version>0)ui.after.cancelDraft(ui.session(),id,version,Store.key());
+        fresh();ui.message("Draft cancelled · "+old,"草稿已取消 · "+old);
+    }
+}
