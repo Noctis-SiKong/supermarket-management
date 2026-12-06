@@ -116,9 +116,9 @@ reversal-start,inventory/reversal,83568,0,0,7,gui/inventory/reversal/reversal-st
 reversal-reopen,inventory/reversal,96792,0,0,12,gui/inventory/reversal/reversal-reopen.log
 product-language,inventory/product,50248,0,0,9,gui/inventory/product/product-language.log
 product-reopen,inventory/product,79404,0,0,3,gui/inventory/product/product-reopen.log
-image-prepare,inventory/image-same,110356,0,0,5,gui/inventory/image-same/image-prepare.log
+image-prepare,inventory/image-same,110356,0,0,3,gui/inventory/image-same/image-prepare.log
 image-resume,inventory/image-same,44596,0,0,4,gui/inventory/image-same/image-resume.log
-image-prepare,inventory/image-changed,61436,0,0,5,gui/inventory/image-changed/image-prepare.log
+image-prepare,inventory/image-changed,61436,0,0,3,gui/inventory/image-changed/image-prepare.log
 image-change,inventory/image-changed,52536,0,0,4,gui/inventory/image-changed/image-change.log
-image-prepare,inventory/image-unknown,63824,0,0,5,gui/inventory/image-unknown/image-prepare.log
+image-prepare,inventory/image-unknown,63824,0,0,3,gui/inventory/image-unknown/image-prepare.log
 image-unknown,inventory/image-unknown,106724,0,0,3,gui/inventory/image-unknown/image-unknown.log

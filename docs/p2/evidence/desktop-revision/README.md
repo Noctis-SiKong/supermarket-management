@@ -35,7 +35,15 @@ The tested source and test drivers are at `5294b52bc7d1f5c9e9f74003f847fcef03d9e
 
 ## Counts and reproduction
 
-The Wrapper exited 0. Surefire ran **291 tests** (228 P1 and 63 P2), all of which passed. Failures, errors and skips were zero. The packaged runner exited 0. It recorded **123 expected stage outcomes** on **93 file databases** with **3864 named checks**. One injected termination before financial intent persistence returned the expected native exit 43. Its new-process reconciliation passed. The independent business store and readbacks are listed separately.
+The Wrapper exited 0. Surefire ran **291 tests** (228 P1 and 63 P2), all of which passed. Failures, errors and skips were zero. The packaged runner exited 0. The corrected historical total is **3,858 named checks** across **123 stages** on **93 file databases**. Of these stages, 122 exited 0. The injected termination before financial intent persistence returned the expected native exit 43. Its new-process reconciliation passed. The independent business store and readbacks are listed separately.
+
+The offline recount read the native execution manifest and every stage log from the original ZIP (SHA-256 `D8E183AFB5E86909D5019714005915211EAC584274446F54E0C6B4EFA1CFA1F4`). In CSV lines 119, 121 and 123 the three `image-prepare` processes each recorded three checks: sign-in, product save and absence of a committed replacement v2. Each also printed two receipt-request rows containing `REQUEST_KEY`. Those rows remain in the raw logs as accounting evidence. Excluding them reduces the historical total by six. The interrupted `fault-no-intent` stage recorded four named checks, including its asserted database snapshot.
+
+From the project root, this command reads the archived logs and prints the counts and native exits. To write the seven-column stage index to a separate file, append `--csv <output.csv>`. The script uses the driver's recorded total where available and recognizes the individual assertion messages emitted before an interrupted stage. [Recount script](../../../../scripts/summarize-p2-gui.py)
+
+```powershell
+python scripts/summarize-p2-gui.py docs/p2/evidence/desktop-revision/acceptance.zip
+```
 
 The final GUI image index contains **504 screen captures** and **105 input receipt images**. Intentionally invalid inputs are counted separately (1). The walkthrough identifies the observed frame or dialog for each of its 504 captures. The historical comparison images and copies in the gallery are outside those counts.
 
