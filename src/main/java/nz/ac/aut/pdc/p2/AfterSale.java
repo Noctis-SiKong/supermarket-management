@@ -229,6 +229,13 @@ public final class AfterSale {
                 neutralized=neutralized.add(amount.subtract(exchange.amount()));
             }
         }
+        for(var issue:issues)if(issue.line().qualityLineId()==null){
+            boolean missingPair=exchanges.values().stream().anyMatch(exchange->
+                    !paired.contains(exchange.line().lineId()) && exchange.line().quality()
+                    && exchange.original().barcode().equals(issue.line().barcode())
+                    && exchange.line().quantity()==issue.line().quantity());
+            require(!missingPair,"Remove this replacement and add it to the matching quality return / 请移除此换出行，再为对应的质量换货明细追加替代品");
+        }
         require((ordinaryIssues>0)==(exchanges.size()>paired.size()),"Ordinary exchanges need surrendered and outgoing goods / 普通换货须有交回及换出商品");
         for(var item:aggregate.entrySet()) shelf(c,item.getKey(),item.getValue());
         BigDecimal net=outgoing.subtract(credit).subtract(refund).subtract(neutralized);

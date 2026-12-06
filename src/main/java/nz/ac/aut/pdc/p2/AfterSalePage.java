@@ -114,6 +114,7 @@ final class AfterSalePage extends DeskForm {
         AfterSale.Draft saved=ui.after.draft(ui.session(),ui.store().internalNumber(target));
         fresh();id=saved.id();draft.setText(ui.store().publicNumber(id));version=saved.version();persisted=saved.input();replaces=previous;
         surrenders.addAll(persisted.surrenders());outgoing.addAll(persisted.outgoing());
+        restoreUnambiguousQualityPairs();
         List<String> keys=ui.after.readKeys(ui.session(),id);
         if(!keys.isEmpty()){
             readKey=keys.get(keys.size()-1);scope=ui.after.disclose(ui.session(),id,readKey);
@@ -121,6 +122,20 @@ final class AfterSalePage extends DeskForm {
         }
         showScope();resetQuote();
         ui.message("Saved draft opened · "+ui.store().publicNumber(id),"已打开保存的草稿 · "+ui.store().publicNumber(id));
+    }
+    private void restoreUnambiguousQualityPairs(){
+        if(surrenders.stream().noneMatch(AfterSale.Surrender::quality))return;
+        // Older drafts could save a separately added issue without its link. Resolve a unique pair
+        // in the form only. A changed draft still goes through the normal preview and save steps.
+        for(int i=0;i<outgoing.size();i++){
+            var issue=outgoing.get(i);
+            if(issue.qualityLineId()!=null)continue;
+            long sameIssues=outgoing.stream().filter(o->o.qualityLineId()==null && java.util.Objects.equals(o.barcode(),issue.barcode())
+                    && o.quantity()==issue.quantity()).count();
+            if(sameIssues!=1)continue;
+            var matches=ui.after.matchingQualityLines(ui.session(),id,version,input(),issue.barcode(),issue.quantity());
+            if(matches.size()==1)outgoing.set(i,new AfterSale.Outgoing(issue.lineId(),issue.barcode(),issue.quantity(),matches.get(0)));
+        }
     }
     private void read(boolean replay){
         if(completed) throw new IllegalStateException("Open a new draft. / 请办理新售后。");
