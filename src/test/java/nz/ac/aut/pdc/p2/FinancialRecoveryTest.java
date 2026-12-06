@@ -34,6 +34,14 @@ public class FinancialRecoveryTest {
     private void at(String fault) {
         first.faults(point->{if(point.equals(fault))throw new IllegalStateException("injected "+fault);});
     }
+
+    @Test public void anotherClerkCannotReserveSomebodyElsesDraftWithAnIntent() {
+        var input=form("Counter");var quote=after.preview(a,target,1,input);String foreignKey=Store.key();
+        assertThrows(SecurityException.class,()->new AfterSale(second).confirm(b,target,1,input,quote,true,foreignKey));
+        assertEquals(0L,(long)first.read(a,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE request_key=?",foreignKey)));
+        String ownerKey=Store.key();after.confirm(a,target,1,input,quote,true,ownerKey);
+        assertEquals("POSTED",new Finance(second).reconcile(otherA,kind,target,ownerKey).state());
+    }
     private static void await(CountDownLatch gate) {
         try {assertTrue("Timed out",gate.await(12,TimeUnit.SECONDS));}
         catch(InterruptedException e){Thread.currentThread().interrupt();throw new AssertionError(e);}

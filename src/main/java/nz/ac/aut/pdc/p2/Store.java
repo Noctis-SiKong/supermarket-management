@@ -151,7 +151,15 @@ public final class Store implements AutoCloseable {
                 }
                 return null;
             }
+            var h=Sql.one(c,"SELECT document_id,version,kind,status,created_by FROM document WHERE document_id=?",target);
             if(Finance.financial(kind)) {
+                boolean clerk=a.role().equals("CLERK");
+                if(kind.equals("AFTERSALE_CONFIRM")) {
+                    if(!clerk || !a.id().equals(h.get("CREATED_BY")) || !"AFTERSALE".equals(h.get("KIND")) || !"DRAFT".equals(h.get("STATUS")))
+                        throw new SecurityException("After-sales draft unavailable for this account / 当前账号无权办理此售后草稿");
+                } else if(!(clerk || a.role().equals("MANAGER")) || !h.isEmpty()) {
+                    throw new SecurityException("Sale unavailable for this account or target / 当前账号或单号不可办理该销售");
+                }
                 var prior=Sql.rows(c,"SELECT i.request_key,i.actor_id,r.commit_ordinal FROM op_intent i LEFT JOIN op_result r "
                         +"ON r.request_key=i.request_key WHERE i.kind=? AND i.target_id=? AND i.superseded_by IS NULL",kind,target);
                 if(!prior.isEmpty()) {
@@ -168,7 +176,6 @@ public final class Store implements AutoCloseable {
                         || old.get("SUPERSEDED_BY")!=null || old.get("COMMIT_ORDINAL")!=null)
                     throw new IllegalArgumentException("Original request cannot be replaced / 此原请求不可替代");
             }
-            var h=Sql.one(c,"SELECT document_id,version FROM document WHERE document_id=?",target);
             var node=JSON.readTree(envelope).path("input");
             Long version=null;
             for(String field:List.of("version","expectedVersion","draftVersion")) if(node.hasNonNull(field)) {version=node.get(field).asLong();break;}
