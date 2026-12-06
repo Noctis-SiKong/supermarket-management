@@ -69,34 +69,6 @@ final class InventoryPanel extends JPanel {
             ui.message("Product saved · "+editing,"商品已保存 · "+editing);
         }
     }
-    private static final class StockPage extends DeskForm {
-        final JComboBox<String> mode=named(new JComboBox<>(),"stock.mode"),pos=named(new JComboBox<>(new String[]{"W","S"}),"stock.position");
-        final JTextField barcode=field("stock.barcode",14),qty=field("stock.quantity",6),source=field("stock.source",22);
-        final JLabel result=named(new JLabel(" "),"stock.previewText");Inventory.StockForm previewed;String type;
-        Inventory.StockPreview visible;String lastNumber;
-        final boolean admin,clerk;
-        StockPage(Desktop ui){
-            super(ui,"Opening stock and shelf replenishment","期初与上架");
-            admin=ui.actor().role().equals("ADMIN");clerk=ui.actor().role().equals("CLERK");
-            if(!admin)mode.addItem("TRANSFER");if(!clerk)mode.addItem("OPENING");
-            mode.setRenderer(renderer(ui));pos.setRenderer(renderer(ui));ui.language(()->{mode.repaint();pos.repaint();render();});
-            JPanel body=stack();JPanel fields=card(new GridLayout(0,2,12,8));
-            fields.add(entry("Action","业务",mode));fields.add(entry("Product barcode","商品条码",barcode));
-            fields.add(entry("Source position","库存位置",pos));fields.add(entry("Units","数量",qty));fields.add(entry("Opening source","期初来源",source));body.add(fields);
-            JPanel buttons=strip();buttons.add(action("stock.preview","Preview balances","预览余额",this::preview));
-            buttons.add(action("stock.confirm","Confirm entry","确认入账",this::post));buttons.add(action("stock.cancel","Cancel","取消",()->{previewed=null;visible=null;lastNumber=null;render();qty.setText("");}));
-            body.add(buttons);body.add(result);mode.addActionListener(e->toggle());toggle();scrollContent(this,body);
-        }
-        void toggle(){boolean opening="OPENING".equals(mode.getSelectedItem());source.setEnabled(opening);pos.setEnabled(opening);if(!opening)pos.setSelectedItem("W");previewed=null;}
-        Inventory.StockForm form(){return new Inventory.StockForm(barcode.getText().trim(),(String)pos.getSelectedItem(),quantity(qty.getText()),source.getText());}
-        void preview(){var f=form();String t=(String)mode.getSelectedItem();var v="TRANSFER".equals(t)?ui.inventory.previewTransfer(ui.session(),f):ui.inventory.previewOpening(ui.session(),f);
-            previewed=f;type=t;visible=v;lastNumber=null;render();}
-        void render(){if(visible==null){result.setText(" ");return;} var p=visible.product();result.setText((lastNumber==null?"":lastNumber+"    ")+p.displayName(ui.isChinese())+ui.t("    Warehouse ","    在仓 ")+p.warehouse()+" → "+visible.warehouseAfter()+ui.t("    Shelf ","    在架 ")+p.shelf()+" → "+visible.shelfAfter());}
-        void post(){if(!form().equals(previewed)||!mode.getSelectedItem().equals(type))throw new IllegalArgumentException("Preview the current quantities / 请先预览当前数量");
-            String id=ui.store().number("TRANSFER".equals(type)?"TR":"OPEN");
-            if("TRANSFER".equals(type))ui.inventory.confirmTransfer(ui.session(),Store.key(),id,previewed);else ui.inventory.opening(ui.session(),Store.key(),id,previewed);
-            lastNumber=id;render();ui.message("Posted · "+id,"已入账 · "+id);previewed=null;qty.setText("");}
-    }
     static DefaultListCellRenderer renderer(Desktop desktop){return new DefaultListCellRenderer(){
         @Override public Component getListCellRendererComponent(JList<?> l,Object v,int i,boolean selected,boolean focus){
             super.getListCellRendererComponent(l,v,i,selected,focus);

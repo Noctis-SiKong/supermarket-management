@@ -168,6 +168,11 @@ public final class Store implements AutoCloseable {
             var existing=Sql.one(c,"SELECT * FROM op_intent WHERE request_key=?",key);
             if(!existing.isEmpty()) {
                 match(existing,kind,target,a,envelope);
+                if("TRANSFER".equals(kind)) {
+                    var state=Transfers.inspect(c,a,target,null).state();
+                    if(state!=Transfers.State.POSTED && state!=Transfers.State.ROLLED_BACK)
+                        throw new IllegalStateException("Check the original shelf entry / 请先核对原上架操作");
+                }
                 if(Finance.financial(kind)) {
                     var evidence=Finance.inspect(c,a,kind,target,key);
                     if(!"POSTED".equals(evidence.state()) && !"UNPOSTED".equals(evidence.state()))
@@ -176,6 +181,11 @@ public final class Store implements AutoCloseable {
                 return null;
             }
             var h=Sql.one(c,"SELECT document_id,version,kind,status,created_by FROM document WHERE document_id=?",target);
+            if("TRANSFER".equals(kind)) {
+                InventoryDao.role(a,"MANAGER","CLERK");
+                if(!h.isEmpty() || Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE kind='TRANSFER' AND target_id=?",target)!=0)
+                    throw new IllegalStateException("Check the original shelf entry / 请先核对原上架操作");
+            }
             if(Finance.financial(kind)) {
                 boolean clerk=a.role().equals("CLERK");
                 if(kind.equals("AFTERSALE_CONFIRM")) {

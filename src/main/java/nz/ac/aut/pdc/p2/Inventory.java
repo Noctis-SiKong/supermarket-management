@@ -135,20 +135,24 @@ public final class Inventory {
         text(f.source(),"Enter the opening stock source","请输入期初来源");
         return new StockPreview(p,p.warehouse()+("W".equals(f.position())?f.quantity():0),p.shelf()+("S".equals(f.position())?f.quantity():0));
     }
-    public String opening(Store.Session s,String key,String id,StockForm f) {return post(s,key,id,f,false);}
-    public String confirmTransfer(Store.Session s,String key,String id,StockForm f) {return post(s,key,id,f,true);}
-    private String post(Store.Session s,String key,String id,StockForm f,boolean transfer) {
-        String kind=transfer?"TRANSFER":"OPENING";
+    public String confirmTransfer(Store.Session s,String key,String id,StockForm f) {
+        return new Transfers(store).confirm(s,Transfers.single(id,key,f));
+    }
+    public List<Transfers.Balance> previewTransfer(Store.Session session,Transfers.Form form) {
+        return new Transfers(store).preview(session,form);
+    }
+    public String confirmTransfer(Store.Session session,String key,String id,Transfers.Form form) {
+        return new Transfers(store).confirm(session,new Transfers.Operation(id,key,form,null));
+    }
+    public String opening(Store.Session s,String key,String id,StockForm f) {
+        String kind="OPENING";
         return store.write(s,key,kind,id,f,tx->{
-            role(tx.actor(),"MANAGER",transfer?"CLERK":"ADMIN");
-            var plan=preview(tx.c(),f,transfer);
-            doc(tx.c(),tx.time(),id,kind,"CONFIRMED",tx.actor().id(),transfer?null:f.source(),null,true);
+            role(tx.actor(),"MANAGER","ADMIN");
+            var plan=preview(tx.c(),f,false);
+            doc(tx.c(),tx.time(),id,kind,"CONFIRMED",tx.actor().id(),f.source(),null,true);
             String lineId=Store.id("L");
             line(tx.c(),lineId,id,kind,f.barcode(),f.quantity(),null);
-            if(transfer) {
-                movement(tx,lineId,"W",-f.quantity(),lineId+"-W",null,lineId,null);
-                movement(tx,lineId,"S",f.quantity(),lineId+"-S",null,lineId,null);
-            } else movement(tx,lineId,f.position(),f.quantity(),lineId+"-OPEN",null,null,null);
+            movement(tx,lineId,f.position(),f.quantity(),lineId+"-OPEN",null,null,null);
             String result=Store.json(Map.of("document",id,"line",lineId,"warehouse",plan.warehouseAfter(),"shelf",plan.shelfAfter()));
             event(tx.c(),tx.time(),id,1,kind,tx.actor().id(),result); return result;
         });
