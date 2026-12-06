@@ -1,0 +1,21 @@
+Stage ac03-refund-first | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-modern\mixed-edit\derby | JVM 53644
+  Signed in as manager.demo
+  Signed in as clerk.a
+  Initial original line 3 units / 10.00
+  Net refund 6.67
+  Exchange credit 3.33 regardless of entered order
+  Edit items retains all three lines and requires another preview
+  Editing and re-previewing preserves the original refund without a business write
+  The checkout-size window shows both surrendered lines and the replacement in the preview
+  Checked visible labels and rendered table/combo values in ac03-refund-first-preview.png
+  After-sale completed in GUI AS-001010
+  Completed exactly once D2 11 -> 12
+  Exactly one -6.67
+  Two surrendered lines record disposition
+  Issued last replacement from shelf
+target=AS-001010 | requests/posted effects=[{"COMMIT_ORDINAL":10,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"target\":\"AS-001010\",\"status\":\"RECORDED\"}","REQUEST_KEY":"a76504f2-9bac-45bb-b9cd-6a13bf15bd93"},{"COMMIT_ORDINAL":11,"KIND":"AFTERSALE_SAVE","RECEIPT_SNAPSHOT":"{\"version\":2,\"target\":\"AS-001010\"}","REQUEST_KEY":"0566acf0-bf3f-4076-a2b2-64124896d359"},{"COMMIT_ORDINAL":12,"KIND":"AFTERSALE_CONFIRM","RECEIPT_SNAPSHOT":"{\"dispositions\":[{\"remainingAmount\":6.67,\"original\":\"SL-THREE\",\"loss\":\"LOSS-5a54e2f7-8742-4591-a235-5077d59c13c1\",\"line\":\"AL-001012\",\"remaining\":2,\"disposition\":\"柜台留存，待交店长\",\"amount\":3.33,\"quantity\":1},{\"remainingAmount\":0.00,\"original\":\"SL-THREE\",\"loss\":\"LOSS-725d867b-ab57-40ca-abb9-86e6e351c4cc\",\"line\":\"AL-001011\",\"remaining\":0,\"disposition\":\"柜台留存，待交店长\",\"amount\":6.67,\"quantity\":2}],\"ordinal\":12,\"amount\":-6.67,\"shelf\":{\"82000402\":0},\"target\":\"AS-001010\",\"issues\":[{\"line\":{\"lineId\":\"OUT-001013\",\"barcode\":\"82000402\",\"quantity\":1,\"qualityLineId\":null},\"name\":\"替换商品\",\"price\":3.33,\"amount\":3.33}],\"actor\":\"clerk.a\"}","REQUEST_KEY":"2f15794a-1264-4709-a175-e0efcb3400c3"}]
+Controlled-read audit [{"DETAIL_SNAPSHOT":"{\"key\":\"a76504f2-9bac-45bb-b9cd-6a13bf15bd93\",\"sale\":\"SALE-THREE\",\"returned_sale_line_ids\":[\"SL-THREE\"]}","DRAFT_ID":"AS-001010","EVENT_ID":"EV-6f23f53a-6d19-416f-874d-c3b2cf120fa8","READER_ID":"clerk.a","REQUEST_KEY":"a76504f2-9bac-45bb-b9cd-6a13bf15bd93","SALE_ID":"SALE-THREE","VERSION":1}]
+  Current original line 0 units / 0.00
+  Exhausted original refused, no new effects
+  Checked visible labels and rendered table/combo values in ac03-refund-first-exhausted.png
+PASS ac03-refund-first

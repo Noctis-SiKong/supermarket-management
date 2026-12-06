@@ -1,5 +1,15 @@
 # Cash desk and voucher acceptance
 
+## Settlement preview under the new desktop theme
+
+At 1160 × 780, the first preview showed the refund total while the items table exposed only its header. The reviewer of these captures was the development assistant. The corrected view displays the exchange, refund and replacement in separate rows and shows their amounts above the confirmation control. [Before the correction](modern/before-aftersale-preview.png) · [Corrected preview](modern/repaired-aftersale-preview.png)
+
+In the focused desktop check, clerk A settled draft `AS-001010` against B’s original line `SL-THREE`. The preview showed a credit of 3.33 and a refund of 6.67. Confirmation wrote one −6.67 entry, recorded both dispositions, exhausted the original allowance and advanced the database ordinal from 11 to 12. The executable built during repair had SHA-256 `1785FB19741C9CC8B3CB0549BB2779B78F64F45B557D31C429ECB8EA70E843EF`. The viewport check is in `dedd0f1` and the Swing fix is in `a803796`. [Focused run with database, process and request identifiers](modern/repair-check.log)
+
+Clerk A also reopened the refund-first preview using **Edit items**. All three rows stayed on the form. The confirmation button became available again after the next preview, with the same refund and no change to the database ordinal. This check used the same executable and the test in `1324eb9`. [Edit and preview run](modern/edit-and-preview.log)
+
+## Earlier executable and upgrade evidence
+
 The packaged Swing entry point ran five stages on Windows with four fresh Derby file databases. The two AC05 stages opened the same path from separate JVMs. The [execution record](execution.log) identifies the tested JAR by SHA-256. This development run used a separate source copy to keep other Maven builds from replacing its classes. Checkout, voucher and reconciliation code was developed in `8c44c4b` and `8f787ac`. Commit `5dab3de` verifies competition over the final 1 unit and 8.00 of original entitlement. Commit `68ccf54` adds the bilingual snapshots, legacy recovery probe and language assertions.
 
 | Scenario | Operator action and observed Derby facts |
