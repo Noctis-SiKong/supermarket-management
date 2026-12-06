@@ -8,6 +8,11 @@ import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 import java.nio.file.*;
 import java.util.*;
+import java.io.IOException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import nz.ac.aut.pdc.fixture.WindowsMoveHold;
 import static org.junit.Assert.*;
 
 public class StoreTest {
@@ -98,6 +103,193 @@ public class StoreTest {
             assertEquals(2,recovered.submit(second,original,recovered.open(second).value(),delta("two")).value().commitOrdinal());
         }
     }
+    /** Two independent successful versions with distinct bytes, records, request keys and ordinals. */
+    private final class Versions {
+        final DataRoot dir = root();
+        final Path current = dir.resolve("snapshot.json"), previous = dir.resolve("previous.json");
+        final OperationContext first = op(), second = op(), next = op();
+        final byte[] one, two;
+        Versions() throws Exception {
+            try (JsonStore store = store(dir)) {
+                assertEquals(1, submit(store, first, "one").value().commitOrdinal());
+                one = Files.readAllBytes(current);
+                assertEquals(2, submit(store, second, "two").value().commitOrdinal());
+                two = Files.readAllBytes(current);
+                assertArrayEquals(one, Files.readAllBytes(previous));
+            }
+        }
+        JsonStore recover(JsonStore.BeforeReplace hook) throws IOException {
+            return new JsonStore(dir, dependencies, Map.of("TEST",(op,a,r,w,c,time) -> Result.value(null)),
+                    w -> {}, hook, JsonStore.RecoveryMode.PREVIOUS, List.of());
+        }
+        void assertRecovered(JsonStore restored) {
+            assertEquals(1, restored.open(first).value().baseLast());
+            assertEquals(List.of("one"), restored.lookupResult(first,original).value().resultIds());
+            assertEquals(Result.Status.NOT_FOUND, restored.lookupResult(second,original).status());
+            assertEquals(1, restored.open(first).value().records("TEST").size());
+        }
+    }
+
+    private Result<CommitReceipt> submit(JsonStore store, OperationContext op, String id) {
+        return store.submit(op, original, store.open(op).value(), delta(id));
+    }
+    private static String sha(byte[] bytes) throws Exception {
+        return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    @Test public void temporaryBackupDenialKeepsOnePreparedSnapshotOneValidationAndOneAcceptanceTime() throws Exception {
+        Versions v = new Versions();
+        AtomicInteger validations = new AtomicInteger(), times = new AtomicInteger(), ready = new AtomicInteger();
+        AtomicReference<byte[]> prepared = new AtomicReference<>();
+        Map<String, CommitValidator> validators = Map.of("TEST", (op,a,r,w,c,time) -> {
+            validations.incrementAndGet();
+            return Result.value(null);
+        });
+        try (JsonStore store = new JsonStore(v.dir, dependencies, validators, w -> {}, path -> {
+            // Backup is now in place, but the official snapshot still has its old bytes.
+            assertArrayEquals(v.two, Files.readAllBytes(v.previous));
+            assertArrayEquals(v.two, Files.readAllBytes(v.current));
+            ready.incrementAndGet();
+            prepared.set(Files.readAllBytes(path));
+        }, JsonStore.RecoveryMode.CURRENT, List.of(), () -> {
+            times.incrementAndGet();
+            return java.time.Instant.parse("2026-10-20T12:00:00Z");
+        }); WindowsMoveHold hold = WindowsMoveHold.untilRefused(v.previous, "PREVIOUS")) {
+            Result<CommitReceipt> result = submit(store, v.next, "three");
+            hold.assertRefused();
+            assertEquals(result.detail(), Result.Status.SUCCESS, result.status());
+            assertEquals(v.next.requestKey(), result.value().requestKey());
+            assertEquals(3, result.value().commitOrdinal());
+            assertEquals(1, validations.get());
+            assertEquals(1, times.get());
+            assertEquals(1, ready.get());
+            assertArrayEquals(prepared.get(), Files.readAllBytes(v.current));
+            assertArrayEquals(v.two, Files.readAllBytes(v.previous));
+            System.out.printf("BACKUP_RELEASE result=%s key=%s D2=2->3 accepted=%d validated=%d prepared=%d old=%s backup=%s candidate=%s installed=%s%n",
+                    result.status(), v.next.requestKey(), times.get(), validations.get(), ready.get(), sha(v.two),
+                    sha(Files.readAllBytes(v.previous)), sha(prepared.get()), sha(Files.readAllBytes(v.current)));
+        }
+        try (JsonStore reopened = store(v.dir)) {
+            var replay = submit(reopened, v.next, "three");
+            assertEquals(Result.Status.SUCCESS, replay.status());
+            assertTrue(replay.value().replayed());
+            assertEquals(3, replay.value().commitOrdinal());
+            assertEquals(3, reopened.open(v.next).value().records("TEST").size());
+            assertArrayEquals(prepared.get(), Files.readAllBytes(v.current));
+        }
+    }
+
+    @Test(timeout=15000) public void persistentBackupDenialLeavesBothVersionsIntactAndOriginalKeyUsableAfterReopen() throws Exception {
+        Versions v = new Versions();
+        AtomicInteger beforeCurrent = new AtomicInteger();
+        try (JsonStore store = store(v.dir, path -> beforeCurrent.incrementAndGet());
+             WindowsMoveHold hold = WindowsMoveHold.untilClosed(v.previous, "PREVIOUS")) {
+            long start = System.nanoTime();
+            var failed = submit(store, v.next, "three");
+            long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+            hold.assertRefused();
+            assertTrue(hold.refusedAttempts() > 1);
+            assertEquals(Result.Status.FAILED, failed.status());
+            assertEquals("PERSISTENCE_FAILED", failed.code());
+            assertEquals(0, beforeCurrent.get());
+            assertEquals(Result.Status.NOT_FOUND, store.lookupResult(v.next, original).status());
+            assertEquals(2, store.open(v.next).value().baseLast());
+            assertArrayEquals(v.one, Files.readAllBytes(v.previous));
+            assertArrayEquals(v.two, Files.readAllBytes(v.current));
+            System.out.printf("BACKUP_HELD result=%s/%s key=%s refusedAttempts=%d elapsedMs=%d currentMoveHook=%d old=%s current=%s previous=%s D2=2%n",
+                    failed.status(), failed.code(), v.next.requestKey(), hold.refusedAttempts(), elapsed, beforeCurrent.get(),
+                    sha(v.two), sha(Files.readAllBytes(v.current)), sha(Files.readAllBytes(v.previous)));
+        }
+        try (JsonStore reopened = store(v.dir)) {
+            assertEquals(2, reopened.open(v.next).value().records("TEST").size());
+            assertEquals(Result.Status.NOT_FOUND, reopened.lookupResult(v.next, original).status());
+            var retried = submit(reopened, v.next, "three");
+            assertEquals(Result.Status.SUCCESS, retried.status());
+            assertEquals(3, retried.value().commitOrdinal());
+            assertArrayEquals(v.two, Files.readAllBytes(v.previous));
+            System.out.printf("BACKUP_REOPEN_RETRY key=%s receipt=%s count=%d%n", v.next.requestKey(),
+                    retried.value(), reopened.open(v.next).value().records("TEST").size());
+        }
+    }
+
+    @Test public void recoveryRetriesOnlyTheVerifiedBackupWhilePreservingTheBackupBytes() throws Exception {
+        Versions v = new Versions();
+        Files.writeString(v.current, "{corrupt current");
+        AtomicInteger ready = new AtomicInteger();
+        try (WindowsMoveHold hold = WindowsMoveHold.untilRefused(v.current, "RECOVERY");
+             JsonStore restored = v.recover(path -> ready.incrementAndGet())) {
+            hold.assertRefused();
+            assertEquals(1, ready.get());
+            v.assertRecovered(restored);
+            assertArrayEquals(v.one, Files.readAllBytes(v.previous));
+            assertEquals(JsonCodec.tree(Files.readString(v.previous)), JsonCodec.tree(Files.readString(v.current)));
+            System.out.printf("RECOVERY_RELEASE opened=true first=%s second=%s originalBackup=%s retainedBackup=%s installed=%s D2=1%n",
+                    v.first.requestKey(), v.second.requestKey(), sha(v.one), sha(Files.readAllBytes(v.previous)), sha(Files.readAllBytes(v.current)));
+        }
+        try (JsonStore reopened = store(v.dir)) { v.assertRecovered(reopened); }
+    }
+
+    @Test(timeout=15000) public void exhaustedExplicitRecoveryKeepsCorruptCurrentAndPreviousUntilOperatorRetriesRecovery() throws Exception {
+        Versions v = new Versions();
+        Files.writeString(v.current, "{corrupt current");
+        byte[] original = Files.readAllBytes(v.current);
+        try (WindowsMoveHold hold = WindowsMoveHold.untilClosed(v.current, "RECOVERY")) {
+            long start = System.nanoTime();
+            IOException error = assertThrows(IOException.class, () -> v.recover(path -> {}).close());
+            long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+            hold.assertRefused();
+            assertTrue(error.getMessage().contains("RECOVERY_WRITE_BLOCKED"));
+            assertTrue(error.getCause().getMessage().contains("RECOVERY"));
+            assertTrue(error.getCause().getCause() instanceof AccessDeniedException);
+            assertTrue(hold.refusedAttempts() > 1);
+            assertArrayEquals(original, Files.readAllBytes(v.current));
+            assertArrayEquals(v.one, Files.readAllBytes(v.previous));
+            System.out.printf("RECOVERY_HELD opened=false error=%s cause=%s refusals=%d elapsedMs=%d corrupt=%s current=%s previous=%s%n",
+                    error.getMessage(), error.getCause().getCause().getClass().getName(), hold.refusedAttempts(), elapsed,
+                    sha(original), sha(Files.readAllBytes(v.current)), sha(Files.readAllBytes(v.previous)));
+        }
+        assertThrows(IOException.class, () -> store(v.dir).close());
+        try (JsonStore restored = v.recover(path -> {})) { v.assertRecovered(restored); }
+    }
+
+    @Test(timeout=15000) public void interruptAfterTheWindowsDenialLeavesOldCurrentAndPreservesInterruptStatus() throws Exception {
+        Versions v = new Versions();
+        try (JsonStore store = store(v.dir);
+             WindowsMoveHold hold = WindowsMoveHold.interruptCallerOnRefusal(v.current, "CURRENT")) {
+            Result<CommitReceipt> failed;
+            boolean interrupted;
+            try {
+                failed = submit(store, v.next, "three");
+            } finally {
+                interrupted = Thread.interrupted(); // Capture and clear only for the JUnit worker's cleanup.
+            }
+            assertTrue("Store returned with the interrupt flag cleared", interrupted);
+            hold.assertRefused();
+            assertEquals(1, hold.refusedAttempts());
+            assertEquals(Result.Status.FAILED, failed.status());
+            assertEquals("PERSISTENCE_FAILED", failed.code());
+            assertEquals(Result.Status.NOT_FOUND, store.lookupResult(v.next, original).status());
+            assertArrayEquals(v.two, Files.readAllBytes(v.current));
+            assertEquals(2, store.open(v.next).value().baseLast());
+            System.out.printf("CURRENT_INTERRUPTED key=%s result=%s/%s interrupt=%s refusedAttempts=%d D2=2 current=%s%n",
+                    v.next.requestKey(), failed.status(), failed.code(), interrupted, hold.refusedAttempts(), sha(v.two));
+        }
+    }
+
+    @Test public void missingPreparedFileFailsOnFirstRecoveryMoveAndRetainsUnderlyingException() throws Exception {
+        Versions v = new Versions();
+        IOException error = assertThrows(IOException.class, () -> v.recover(Files::delete).close());
+        assertTrue(error.getMessage().contains("RECOVERY_WRITE_BLOCKED"));
+        assertTrue(error.getCause().getMessage().contains("RECOVERY"));
+        assertTrue(error.getCause().getMessage().contains("attempt=1"));
+        assertTrue(error.getCause().getCause() instanceof NoSuchFileException);
+        assertArrayEquals(v.two, Files.readAllBytes(v.current));
+        assertArrayEquals(v.one, Files.readAllBytes(v.previous));
+        System.out.printf("MISSING_PREPARED result=%s diagnostic=%s cause=%s current=%s previous=%s%n",
+                error.getMessage(), error.getCause().getMessage(), error.getCause().getCause().getClass().getName(),
+                sha(v.two), sha(v.one));
+    }
+
     @Test public void overlayDeduplicatesIdenticalDeltaRejectsConflictingDeltaAndIsImmutable() {
         RecordData one = RecordData.of("TEST","one",Map.of("number",1));
         ChangeSet delta = new ChangeSet.Builder().add(one).add(one).build(); assertEquals(1,delta.inserts().size());
