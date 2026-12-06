@@ -145,19 +145,21 @@ public final class Desktop extends JFrame {
         status.setVisible(!status.getText().isBlank());
     }
     void error(RuntimeException ex) {
+        String[] parts=operatorError(ex,"The operation could not be completed. Reopen the document to check its status.",
+                "办理未完成。请重新打开这张单据，查看办理结果。");
+        message(parts[0],parts[1]);
+        status.setForeground(DeskForm.ERROR);
+    }
+    String[] operatorError(RuntimeException ex,String fallbackEn,String fallbackZh) {
         String full = ex.getMessage();
         boolean databaseFailure=false;
         for(Throwable cause=ex;cause!=null;cause=cause.getCause())if(cause instanceof java.sql.SQLException
                 ||cause instanceof com.fasterxml.jackson.core.JsonProcessingException)databaseFailure=true;
         if(databaseFailure || technical(full) || full==null || !full.contains(" / ")) {
             recordFailure(store.path,ex);
-            message("The operation could not be completed. Reopen the document to check its status.",
-                    "办理未完成。请重新打开这张单据，查看办理结果。");
-        } else {
-            String[] parts=full.split(" / ",2);
-            message(parts[0],parts[1]);
+            return new String[]{fallbackEn,fallbackZh};
         }
-        status.setForeground(DeskForm.ERROR);
+        return full.split(" / ",2);
     }
     public boolean confirm(String en, String zh) {
         Object[] choices = { t("Continue", "继续"), t("Go back", "返回") };

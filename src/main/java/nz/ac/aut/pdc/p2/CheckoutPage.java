@@ -232,9 +232,10 @@ final class CheckoutPage extends DeskForm {
             }
             validation.putClientProperty("en"," "); validation.putClientProperty("zh"," ");
         } catch(RuntimeException invalid) {
-            String[] msg=String.valueOf(invalid.getMessage()).split(" / ",2);
+            String[] msg=ui.operatorError(invalid,"Could not check this basket. Check the products and try again.",
+                    "暂时无法核对购物篮，请检查商品后重试。");
             validation.putClientProperty("en",msg[0]);
-            validation.putClientProperty("zh",msg.length>1?msg[1]:msg[0]);
+            validation.putClientProperty("zh",msg[1]);
         }
         render();
     }
@@ -261,10 +262,10 @@ final class CheckoutPage extends DeskForm {
         totalCaption.setText(posted?ui.t("Amount received","实收金额"):ui.t("Amount due","应收金额"));
         totalCaption.setName("sale.amountLabel");
         basketTitle.setText(posted?ui.t("Items purchased","本次购买"):ui.t("Basket","购物篮"));
-        subtotal.setText("¥ "+(quote==null?"0.00":money(quote.gross())));
-        saving.setText((quote!=null && quote.discount().signum()>0?"− ¥ ":"¥ ")+(quote==null?"0.00":money(quote.discount())));
-        amount.setText("¥ "+
-                (quote==null?"0.00":money(quote.paid())));
+        boolean unchecked=quote==null&&!validation.getText().isBlank();
+        subtotal.setText(unchecked?"—":"¥ "+(quote==null?"0.00":money(quote.gross())));
+        saving.setText(unchecked?"—":(quote!=null && quote.discount().signum()>0?"− ¥ ":"¥ ")+(quote==null?"0.00":money(quote.discount())));
+        amount.setText(unchecked?"—":"¥ "+(quote==null?"0.00":money(quote.paid())));
         receiptLabel.setVisible(posted);doc.setVisible(posted);doc.setText(posted?ui.store().publicNumber(target):"");
         List<Object[]> data=new ArrayList<>();
         if(quote!=null) for(var line:quote.lines()) data.add(new Object[]{line.displayName(ui.isChinese()),units(line.quantity(),line.displayUnit(ui.isChinese()),ui.isChinese()),
@@ -280,7 +281,7 @@ final class CheckoutPage extends DeskForm {
         boolean hasOffer=quote!=null && !quote.candidates().isEmpty();
         offers.setText(hasOffer?ui.t("Offer comparison","优惠比较")+"  "+
                 String.join("   ·   ",quote.candidates().stream().map(c->"¥"+money(c.paid())).toList())
-                +"   →   "+quote.promotion():ui.t("No promotion", "无促销"));
+                +"   →   "+quote.promotion():unchecked?ui.t("Awaiting valid quote","待核对金额"):ui.t("No promotion", "无促销"));
         cancel.setText(posted?ui.t("Start next sale","开始下一笔销售"):ui.t("Cancel sale","取消本单"));
         products.repaint();updatePayment();
     }

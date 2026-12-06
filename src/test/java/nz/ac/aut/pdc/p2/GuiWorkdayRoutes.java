@@ -176,7 +176,24 @@ public final class GuiWorkdayRoutes {
                 "Original text and price retrieved by 82000907 in English");
     }
     private void saleRecovery()throws Exception{
-        d.login("clerk.a");d.type("sale.search","82000001");d.click("sale.find");d.type("sale.qty","2");
+        d.login("clerk.a");d.type("sale.search","82000001");d.click("sale.find");
+        String waitProperty="derby.locks.waitTimeout";
+        try(Connection blocker=Startup.connect(d.db,false)){
+            update(blocker,"call syscs_util.syscs_set_database_property(?,?)",waitProperty,"1");
+            blocker.setAutoCommit(false);
+            try{
+                update(blocker,"update product set name=name where barcode='82000001'");
+                d.type("sale.qty","1");
+                d.check(d.read("sale.validation").startsWith("Could not check this basket"),"Failed JDBC quote gives a readable English message");
+                d.click("language.zh");d.check(d.read("sale.validation").contains("暂时无法核对购物篮"),"No Derby exception appears in the Chinese inline message");
+                d.check(d.read("sale.amount").equals("—"),"An unavailable quote has no payable amount");
+                d.shot("sale-quote-unavailable");d.click("language.en");
+            }finally{
+                blocker.rollback();blocker.setAutoCommit(true);
+                update(blocker,"call syscs_util.syscs_set_database_property(?,?)",waitProperty,null);
+            }
+        }
+        d.type("sale.qty","2");
         d.ui.store().faults(point->{if(point.equals("PARTIAL"))throw new IllegalStateException("Injected rollback");});
         d.click("sale.confirm");d.ui.store().faults(null);
         String original=d.read("recovery.target"),key=originalKey(original);long before=ordinal();
