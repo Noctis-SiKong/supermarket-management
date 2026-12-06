@@ -1,5 +1,16 @@
 # P2 design and delivery
 
+The Windows code freeze is tagged `p2/windows-freeze-20261207` at `a1c3633`. The following records cover the development leading up to that release.
+
+| Reader's task | Where to look |
+| --- | --- |
+| Run a fresh checkout and use the demonstration accounts | [Windows startup and grading route](../../README.md) |
+| Trace a requirement from a reviewer's request to the code change and its observed result | [Development decisions, commits and evidence](Delivery.md#development-decisions-and-evidence) |
+| Check the preceding candidate's complete test run, including its two failures | [JUnit cases](evidence/pre-freeze-windows/junit-cases.csv) · [GUI stages](evidence/pre-freeze-windows/gui-stages.csv) · [Business-route ledger extracts](evidence/pre-freeze-windows/route-ledger.txt) |
+| Inspect the freeze candidate's two targeted retests or repeat them on Windows | [Freeze record and commands](Delivery.md) |
+
+## Approved design editions
+
 The user approved the business content of Spec v1.1, PRD v1.1 and ERD v1.0 together on **2026-12-03**. The first English publication and the audited corrections both date to **2026-12-04**. The business versions retain their December 3 approval. The two English columns identify the bytes before and after correction.
 
 | Official English edition | What to read it for | First English publication SHA-256 | Corrected English SHA-256 |

@@ -2,7 +2,7 @@
 
 ## Frozen Windows candidate · 2026-12-07
 
-The local freeze tag is `p2/windows-freeze-20261207`. The source and test commit is `265c62bf20de80d89027ab7cb50ea3abb8b29775`. The tested Windows executable has SHA-256 `2CFA13096E326D1C9E170C7E9DCA9417A8EA2179C8D3DC21D5FD404A993A8CFA`. The reviewer requested a retest of the two previously failing GUI stages. Both passed on this executable, each in its own new Derby store.
+The published freeze tag `p2/windows-freeze-20261207` points to evidence commit `a1c3633`. The source and test commit is `265c62bf20de80d89027ab7cb50ea3abb8b29775`. The tested Windows executable has SHA-256 `2CFA13096E326D1C9E170C7E9DCA9417A8EA2179C8D3DC21D5FD404A993A8CFA`. The reviewer requested a retest of the two previously failing GUI stages. Both passed on this executable, each in its own new Derby store.
 
 | Stage | Observed result |
 |---|---|
@@ -11,7 +11,9 @@ The local freeze tag is `p2/windows-freeze-20261207`. The source and test commit
 
 The first upload-stage mouse attempt timed out. The driver then brought its window to the primary display and checked the native pointer was over the enabled button before clicking. Only the receiving desk test driver was recompiled. The JAR digest and the viewer stage's compiled driver were identical across the two attempts. The archive contains the first failure, passing stage logs, screenshots, inputs and build records. Its SHA-256 is `820c2ae946698d683c54809627102eb950528cc24f9abe5ae972316da1a248ac`. [Raw evidence](evidence/windows-freeze/two-stage-evidence.zip)
 
-The preceding executable (`AED5A34C4251019E779AF0D630C8FFFB213D5EBA26F96283DBD7C5F2BF8D50B6`) supplied the 291 passing JUnit cases, both business routes and 121 of 123 GUI stages meeting expectations. This freeze adds the two targeted results above. Independent reproduction on another computer is pending.
+The preceding candidate used executable `AED5A34C4251019E779AF0D630C8FFFB213D5EBA26F96283DBD7C5F2BF8D50B6` for its GUI and business routes. Its source passed 291 JUnit cases. Of 123 GUI stages on 93 stores, 120 exited normally, one exited with the expected fault code 43 and two failed. The receiving screenshot shows the English upload row at the first failure. Independent Derby reads found five stock movements and one CNY 8.00 payment for the workday sale. On the grading store the exchange added one CNY 2.00 payment. The two targeted retests above belong to the later frozen executable. Independent reproduction on another computer is pending. [JUnit cases](evidence/pre-freeze-windows/junit-cases.csv) · [Stage outcomes and both failure messages](evidence/pre-freeze-windows/gui-stages.csv) · [Upload row before repair](evidence/pre-freeze-windows/upload-before.png) · [Ledger extracts](evidence/pre-freeze-windows/route-ledger.txt)
+
+The data files reproduce selected columns from the pre-freeze case and stage registers. Case names and results were checked against the archived Surefire XML, and stage outcomes against the execution records. The ledger excerpts retain the payment, movement, balance and successful commit sequence lines from the two read-only queries. The source archive has SHA-256 `8a3e8374d7f4cb81466a2c5e6c30ef397408a70292fd798eeeb319c1ea740b07`.
 
 To repeat these two stages from the frozen checkout on a Windows desktop, open PowerShell in the repository root with a full JDK 17 on the path. The first build downloads Maven and dependencies. Each invocation below creates fresh stores. The viewer stage uses the keyboard and the receiving stage uses the mouse.
 
@@ -26,6 +28,20 @@ if ($LASTEXITCODE -ne 0) { throw 'Receiving desk check failed' }
 java '-Dfile.encoding=UTF-8' -cp $cp nz.ac.aut.pdc.p2.ReceiptImageLayoutProbe receipt-image-layout "$run/viewer/store" "$run/viewer/evidence"
 if ($LASTEXITCODE -ne 0) { throw 'Original-image viewer check failed' }
 ```
+
+## Development decisions and evidence
+
+The four approved design documents entered Git together at `065688e`. The following excerpts translate the user's Chinese instructions into English. Each example follows one decision through the AI-assisted implementation and its recorded review. Use `git show <commit>` in a checkout to inspect the corresponding change. [Design register](README.md) · [Original implementation instruction and roles](#ai-assistance-and-actual-decisions)
+
+| User instruction (translated excerpt) | Change made and evidence to inspect |
+|---|---|
+| “First get the store operations working through application services in a real file-backed Derby database, then connect the full bilingual GUI to those services.” | The transaction coordinator (`094f37e`) and Swing workspaces (`55d49f5`) implemented the agreed boundary. A later correction moved the draft-ownership check ahead of recording a financial request (`cc50394`). The JUnit case checks that clerk B cannot reserve clerk A's draft, that B's request leaves zero intent rows, and that A can still confirm. [ERD transaction design](Project_ERD.md#41-one-connection-and-one-success-receipt) · [JUnit assertions](../../src/test/java/nz/ac/aut/pdc/p2/FinancialRecoveryTest.java) · [Case results for candidate 1eaf7d2](evidence/correction-current/junit-cases.csv) |
+| “You put a checkbox to the left of this. Doesn't that make it look as though I have to tick it myself?” | The reviewer raised this while comparing the same sale before and after payment. The revision (`d9a8c39`) gave the clerk one amount-specific payment action. The reviewer later compared two designs and selected the two-column checkout (`1c61410`). The captures show two packs of tissues and CNY 8.00. [PRD review task](Project_PRD.md#15-how-to-review-the-checkout-screens) · [Original feedback and screens](evidence/gui/workplace/visual-review.md) · [Alternative layout and decision](evidence/gui/workplace/oil-ui/README.md) |
+| “Match the screen after the same click with the independent Derby read and the new-process record after an explicit save.” | Reopening the current receipt discarded the clerk's pending edits even though the stored receipt still looked correct. The repair (`496f75c`) rechecked the clerk, return round and version before restoring local input. On candidate `1eaf7d2`, the screen retained two units and replacement ticket B while Derby still held three units and ticket A at v3. After an explicit save, a new process retrieved two units and ticket B at v4. [Receipt contract](Shared_Boundaries_and_Interface_Spec.md#54-goods-receipt-drafts-supporting-images-submission-and-approval) · [Old and repaired screens](evidence/correction-current/input-results.md) · [Independent ledger](evidence/correction-current/correction-ledgers.csv) |
+
+Two storage regressions have separate evidence. In P2, repeating an opening-stock or loss confirmation after a lost reply created a second document. The fixes (`195c057`, `be46616`) retained the original request and let staff retrieve it after restart. Independent Derby reads on `081dd00` found one movement in each case and final warehouse/shelf balances of 13/5 and 8/5, respectively. [Original failure and repair](evidence/stock-registration/registrations.md) · [Three observation points](evidence/stock-registration/observation-points.csv)
+
+In the inherited P1 JSON store, Windows sometimes denied replacement of the snapshot file. The repair (`d84417d`, `597e576`) retried the same prepared file for a bounded time. On `5e37bca`, a persistent file lock left the previous snapshot byte-identical and the shelf balance at five. Once the lock was released, the same request sold three units for 8.99 exactly once. [P1 case results](evidence/snapshot-replacement/p1-results.md) · [Windows file operations](evidence/snapshot-replacement/windows-cases.log)
 
 ## Local review of the receiving preview and original-image viewer
 
