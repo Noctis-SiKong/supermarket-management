@@ -1,6 +1,10 @@
 # Running and verifying P2
 
-## Windows receiving desk candidate
+## Windows receipt correction queries
+
+The local executable at **`f3aba1601a1d52eaa67a607683387a9ad6133a08`**, JAR SHA-256 **`EF6355A6FBDE9A0D4A9794AA0056811DF639818F6E22540A5B6B99F7D05381F3`**, passed all 289 JUnit cases and 98 packaged desktop stages. Refreshing or failing to open another receipt now preserves authorized in-progress corrections. After each query the clerk still saw 2 units and an unsaved replacement while Derby held 3 units and the submitted original. Only the explicit save made the two-unit correction and replacement reopenable. Version changes, withdrawn access and temporary access-check failures were exercised in independent windows. The two subjective receiving desk reviews await separate feedback. [Report, commands and version identities](evidence/correction-edit/README.md) · [Corrections and original images](evidence/correction-edit/corrections.md) · [Seven GUI scenarios and both business routes](evidence/correction-edit/p2-results.md)
+
+## Archived Windows receiving desk candidate
 
 The tested local code is **`7076bb73d14a415ee2d390a6fcc645fe0651a36e`**. The Windows JAR SHA-256 is **`40E807942FB42FCE051E2ED6888A9ABE2CC33E3138C8F08FBB3B8E331675F679`**. The clean Wrapper run passed 286/286 JUnit tests with zero failures, errors or skips. The same JAR passed all 80 expected GUI stages, including AC01–AC07, the same-store grading route and both stock-registration recovery cases. The independent workday also ran in two fresh JVMs from that JAR and its original accounts were queried from a separate connection. The two revised desk tasks await separate human review. [Delivery and same-size comparisons](evidence/receiving-workspace/README.md) · [Per-scenario results](evidence/receiving-workspace/p2-results.md) · [Reviewer guide](evidence/receiving-workspace/review.md)
 

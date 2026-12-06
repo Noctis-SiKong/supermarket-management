@@ -1,0 +1,30 @@
+{
+  "testedCommit": "f3aba1601a1d52eaa67a607683387a9ad6133a08",
+  "jar": "EF6355A6FBDE9A0D4A9794AA0056811DF639818F6E22540A5B6B99F7D05381F3",
+  "archive": "23259AF242E137EA4D5505A308E93F64B536512CDB5D9859590E05C5E1A33AC5",
+  "junit": {
+    "P1": 228,
+    "P2": 61
+  },
+  "newJUnit": [
+    [
+      "nz.ac.aut.pdc.p2.CorrectionAccessTest",
+      "anotherSaveInTheSameRoundInvalidatesBothOldWriteCommands"
+    ],
+    [
+      "nz.ac.aut.pdc.p2.CorrectionAccessTest",
+      "assigningTheSameNumberBackToTheSameClerkDoesNotReviveAnOldRound"
+    ],
+    [
+      "nz.ac.aut.pdc.p2.CorrectionAccessTest",
+      "failedVerificationDoesNotDecideTheOutcomeAndLoggedOutTokenCannotVerify"
+    ]
+  ],
+  "stages": 98,
+  "fixtures": 73,
+  "checks": 1728,
+  "screens": 296,
+  "correctionStages": 18,
+  "correctionChecks": 529,
+  "correctionScreens": 94
+}
