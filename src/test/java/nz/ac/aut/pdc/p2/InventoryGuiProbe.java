@@ -195,7 +195,7 @@ public final class InventoryGuiProbe {
         login("manager.demo");tab(2);g.type("product.search","82000001");g.click("product.find");
         var table=g.table("product.results");g.check("Qinghe tissues".equals(table.getValueAt(0,1))&&"pack".equals(table.getValueAt(0,2)),"Seeded English catalog shows Qinghe tissues / pack");g.shot("english-catalog");
         g.click("language");g.check("青禾纸巾".equals(table.getValueAt(0,1))&&"包".equals(table.getValueAt(0,2)),"Chinese catalog shows 青禾纸巾 / 包");
-        g.shot("chinese-catalog");g.click("language");addProduct("82000977","新商品","4");g.check(table.getValueAt(0,1).toString().contains("English name needed")&&"piece".equals(table.getValueAt(0,2)),"Untranslated product asks for the missing name and maps its package unit");
+        g.shot("chinese-catalog");g.click("language");addProduct("82000977","新商品","4");g.check("新商品".equals(table.getValueAt(0,1))&&"piece".equals(table.getValueAt(0,2)),"Untranslated product shows the original name and its known package unit");
         g.row("product.results",0);g.click("product.load");g.click("product.translations");g.type("product.enName","Qinghe hand towel");g.type("product.enUnit","cloth");g.type("product.zhName","青禾方巾");g.type("product.zhUnit","件");g.click("product.save");
         g.type("product.search","towel");g.click("product.find");g.check("Qinghe hand towel".equals(table.getValueAt(0,1))&&"cloth".equals(table.getValueAt(0,2)),"Optional English name and unit are searchable and saved together");
         g.click("language");g.check("青禾方巾".equals(table.getValueAt(0,1))&&"新商品".equals(g.read("product.name")),"Chinese display changes while the entered original stays literal");

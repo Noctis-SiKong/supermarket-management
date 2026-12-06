@@ -25,9 +25,7 @@ public final class Inventory {
     }
     public static String displayName(String barcode,String name,String text,boolean chinese){
         if(text!=null&&!text.isBlank())return text;
-        if(name==null||name.isBlank())return "";
-        if(matchesLanguage(name,chinese))return name;
-        return chinese?"商品 "+barcode+"（待补中文名）":"Product "+barcode+" (English name needed)";
+        return name==null || name.isBlank()?barcode:name;
     }
     public static String displayUnit(String unit,String text,boolean chinese){
         if(text!=null&&!text.isBlank())return text;
@@ -39,7 +37,7 @@ public final class Inventory {
             case "盒","box","boxes"->chinese?"盒":"box";case "包","pack","packs"->chinese?"包":"pack";
             case "袋","bag","bags"->chinese?"袋":"bag";case "瓶","bottle","bottles"->chinese?"瓶":"bottle";
             case "箱","carton","cartons"->chinese?"箱":"carton";case "罐","can","cans"->chinese?"罐":"can";
-            default->chinese?"包装单位待补":"unit translation needed";};
+            default->unit;};
     }
     private static boolean matchesLanguage(String text,boolean chinese){
         boolean han=text.codePoints().anyMatch(cp->Character.UnicodeScript.of(cp)==Character.UnicodeScript.HAN);

@@ -154,7 +154,8 @@ public class InventoryWorkflowTest {
         assertThrows(IllegalArgumentException.class,()->inv.saveProduct(mgr,Store.key(),new Inventory.ProductEdit(code,"旧表单","袋",new BigDecimal("5"),null,1,"Stale name","bag",null,null)));
         var current=inv.products(a,code).get(0);assertEquals("青禾方巾",current.name());assertEquals("Qinghe hand towel",current.displayName(false));assertEquals(2,current.version());
         assertEquals("pack",Inventory.displayUnit("包",null,false));assertEquals("box",Inventory.displayUnit("盒",null,false));
-        assertTrue(Inventory.displayName(code,"自定商品",null,false).contains("English name needed"));
+        assertEquals("自定商品",Inventory.displayName(code,"自定商品",null,false));
+        assertEquals("提",Inventory.displayUnit("提",null,false));
     }
     @Test public void productRequestNormalizesEquivalentPriceAndValidatesFieldLengths(){
         var f=new Inventory.ProductEdit("82000977","Test cloth","件",new BigDecimal("4"),"",0);
