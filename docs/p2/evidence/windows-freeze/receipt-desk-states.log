@@ -1,0 +1,173 @@
+Stage receipt-desk-states | database D:\AUT\PDC\04-课程作业\Project_1\_build\freeze-receipt-6335cbcd\checks-retry\receipt-desk-states\store | JVM 112096
+  Signed in as manager.demo
+Receipt chooser on entry: visible number [] state [尚未选择收货单] before=false JDBC {D2=3, DOCUMENTS=3, IMAGES=0, MOVEMENTS=6, PAYMENTS=1}
+  Checked visible labels and rendered table/combo values in empty-receipt-wide-zh.png
+  System font Microsoft YaHei UI covers No receipt selected
+  HarmonyOS Sans installed = false
+  Checked visible labels and rendered table/combo values in empty-receipt-lines-en.png
+  System font Microsoft YaHei UI covers No receipt selected
+  HarmonyOS Sans installed = false
+  Checked visible labels and rendered table/combo values in empty-receipt-images-en.png
+Same empty state copy; line LabelStyle[font=java.awt.Font[family=Microsoft YaHei UI,name=Microsoft YaHei UI,style=bold,size=14], foreground=java.awt.Color[r=82,g=105,b=99], fill=java.awt.Color[r=230,g=239,b=237], insets=java.awt.Insets[top=4,left=10,bottom=4,right=10], size=java.awt.Dimension[width=156,height=27], alignment=0]; image LabelStyle[font=java.awt.Font[family=Microsoft YaHei UI,name=Microsoft YaHei UI,style=bold,size=14], foreground=java.awt.Color[r=82,g=105,b=99], fill=java.awt.Color[r=230,g=239,b=237], insets=java.awt.Insets[top=4,left=10,bottom=4,right=10], size=java.awt.Dimension[width=156,height=27], alignment=0]
+  Empty-state labels have the same actual dimensions, font, color, insets and centered text
+  System font Microsoft YaHei UI covers 尚未选择收货单
+  HarmonyOS Sans installed = false
+  Checked visible labels and rendered table/combo values in empty-receipt-lines-zh.png
+  System font Microsoft YaHei UI covers 尚未选择收货单
+  HarmonyOS Sans installed = false
+  Checked visible labels and rendered table/combo values in empty-receipt-images-zh.png
+Same empty state copy; line LabelStyle[font=java.awt.Font[family=Microsoft YaHei UI,name=Microsoft YaHei UI,style=bold,size=14], foreground=java.awt.Color[r=82,g=105,b=99], fill=java.awt.Color[r=230,g=239,b=237], insets=java.awt.Insets[top=4,left=10,bottom=4,right=10], size=java.awt.Dimension[width=121,height=27], alignment=0]; image LabelStyle[font=java.awt.Font[family=Microsoft YaHei UI,name=Microsoft YaHei UI,style=bold,size=14], foreground=java.awt.Color[r=82,g=105,b=99], fill=java.awt.Color[r=230,g=239,b=237], insets=java.awt.Insets[top=4,left=10,bottom=4,right=10], size=java.awt.Dimension[width=121,height=27], alignment=0]
+  Empty-state labels have the same actual dimensions, font, color, insets and centered text
+  Authorized pending candidates exist
+  Candidate list before opening: 青禾棉布 收货单 · 2026-12-07 · 待审核 收货-20261207-1003
+  Number, both cards and actions stay empty while browsing, including after filter and tab changes
+  Opening the candidate list and switching views has no Derby effect: {D2=3, DOCUMENTS=3, IMAGES=0, MOVEMENTS=6, PAYMENTS=1}
+  Opened the selected pending receipt RCV-DEMO-01, form v2
+Pending badge java.awt.Font[family=Microsoft YaHei UI,name=Microsoft YaHei UI,style=bold,size=14] java.awt.Dimension[width=63,height=27]; table selection 0
+  Chinese pending badge retains 63 x 27 at 14 pt
+  Checked visible labels and rendered table/combo values in opened-receipt-wide-zh.png
+  receipt.queue 740 en label [Pending review] glyphs=106 closed-content=174 popup-content=207
+  Open selector shows the complete Pending review option
+  receipt.queue 740 en label [Needs correction] glyphs=118 closed-content=174 popup-content=207
+  Open selector shows the complete Needs correction option
+  receipt.queue 740 en label [My drafts] glyphs=66 closed-content=174 popup-content=207
+  Open selector shows the complete My drafts option
+  receipt.queue 740 en label [Received into warehouse] glyphs=170 closed-content=174 popup-content=207
+  Open selector shows the complete Received into warehouse option
+  All receipt.queue labels fit the closed control at 740 px, longest=170, available=174
+  receipt.assignee 740 en label [Original registrar] glyphs=118 closed-content=122 popup-content=155
+  Open selector shows the complete Original registrar option
+  receipt.assignee 740 en label [Clerk A] glyphs=50 closed-content=122 popup-content=155
+  Open selector shows the complete Clerk A option
+  receipt.assignee 740 en label [Clerk B] glyphs=48 closed-content=122 popup-content=155
+  Open selector shows the complete Clerk B option
+  All receipt.assignee labels fit the closed control at 740 px, longest=118, available=122
+  Checked visible labels and rendered table/combo values in receipt-queue-en-740.png
+  receipt.queue 1160 en label [Pending review] glyphs=106 closed-content=174 popup-content=207
+  Open selector shows the complete Pending review option
+  receipt.queue 1160 en label [Needs correction] glyphs=118 closed-content=174 popup-content=207
+  Open selector shows the complete Needs correction option
+  receipt.queue 1160 en label [My drafts] glyphs=66 closed-content=174 popup-content=207
+  Open selector shows the complete My drafts option
+  receipt.queue 1160 en label [Received into warehouse] glyphs=170 closed-content=174 popup-content=207
+  Open selector shows the complete Received into warehouse option
+  All receipt.queue labels fit the closed control at 1160 px, longest=170, available=174
+  receipt.assignee 1160 en label [Original registrar] glyphs=118 closed-content=122 popup-content=155
+  Open selector shows the complete Original registrar option
+  receipt.assignee 1160 en label [Clerk A] glyphs=50 closed-content=122 popup-content=155
+  Open selector shows the complete Clerk A option
+  receipt.assignee 1160 en label [Clerk B] glyphs=48 closed-content=122 popup-content=155
+  Open selector shows the complete Clerk B option
+  All receipt.assignee labels fit the closed control at 1160 px, longest=118, available=122
+  Checked visible labels and rendered table/combo values in receipt-queue-en-1160.png
+  receipt.queue 740 zh label [待审核] glyphs=43 closed-content=76 popup-content=109
+  Open selector shows the complete 待审核 option
+  receipt.queue 740 zh label [待补正] glyphs=43 closed-content=76 popup-content=109
+  Open selector shows the complete 待补正 option
+  receipt.queue 740 zh label [我的草稿] glyphs=58 closed-content=76 popup-content=109
+  Open selector shows the complete 我的草稿 option
+  receipt.queue 740 zh label [已审核入仓] glyphs=72 closed-content=76 popup-content=109
+  Open selector shows the complete 已审核入仓 option
+  All receipt.queue labels fit the closed control at 740 px, longest=72, available=76
+  receipt.assignee 740 zh label [原登记人] glyphs=58 closed-content=62 popup-content=95
+  Open selector shows the complete 原登记人 option
+  receipt.assignee 740 zh label [店员 A] glyphs=43 closed-content=62 popup-content=95
+  Open selector shows the complete 店员 A option
+  receipt.assignee 740 zh label [店员 B] glyphs=42 closed-content=62 popup-content=95
+  Open selector shows the complete 店员 B option
+  All receipt.assignee labels fit the closed control at 740 px, longest=58, available=62
+  Checked visible labels and rendered table/combo values in receipt-queue-zh-740.png
+  receipt.queue 1160 zh label [待审核] glyphs=43 closed-content=76 popup-content=109
+  Open selector shows the complete 待审核 option
+  receipt.queue 1160 zh label [待补正] glyphs=43 closed-content=76 popup-content=109
+  Open selector shows the complete 待补正 option
+  receipt.queue 1160 zh label [我的草稿] glyphs=58 closed-content=76 popup-content=109
+  Open selector shows the complete 我的草稿 option
+  receipt.queue 1160 zh label [已审核入仓] glyphs=72 closed-content=76 popup-content=109
+  Open selector shows the complete 已审核入仓 option
+  All receipt.queue labels fit the closed control at 1160 px, longest=72, available=76
+  receipt.assignee 1160 zh label [原登记人] glyphs=58 closed-content=62 popup-content=95
+  Open selector shows the complete 原登记人 option
+  receipt.assignee 1160 zh label [店员 A] glyphs=43 closed-content=62 popup-content=95
+  Open selector shows the complete 店员 A option
+  receipt.assignee 1160 zh label [店员 B] glyphs=42 closed-content=62 popup-content=95
+  Open selector shows the complete 店员 B option
+  All receipt.assignee labels fit the closed control at 1160 px, longest=58, available=62
+  Checked visible labels and rendered table/combo values in receipt-queue-zh-1160.png
+  Explicitly registered a new, empty delivery workspace
+  Refreshing candidates keeps the new delivery separate from existing receipts
+  New form has not created a document or advanced D2: {D2=3, DOCUMENTS=3, IMAGES=0, MOVEMENTS=6, PAYMENTS=1}
+  Checked visible labels and rendered table/combo values in new-delivery-no-image.png
+  Displayed window [选择收货票据图片] add-chooser-zh.png at 780 x 560
+  Displayed chooser current directory D:\, UI com.formdev.flatlaf.ui.FlatFileChooserUI
+  File chooser's own controls include 查找 in the selected language
+  File chooser's own controls include 文件名 in the selected language
+  File chooser's own controls include 文件类型 in the selected language
+  File chooser's own controls include 取消 in the selected language
+  receipt.file.folders exposes actual system locations
+  Readable menu location [桌面   C:\Users\11040\Desktop] at java.awt.Dimension[width=609,height=28]
+  Readable menu location [最近使用的项目   C:\Users\11040\AppData\Roaming\Microsoft\Windows\Recent] at java.awt.Dimension[width=609,height=28]
+  receipt.file.drives exposes actual system locations
+  Readable menu location [Windows-SSD (C:)   C:\] at java.awt.Dimension[width=217,height=28]
+  Readable menu location [error (D:)   D:\] at java.awt.Dimension[width=217,height=28]
+  Readable menu location [GenShin (E:)   E:\] at java.awt.Dimension[width=217,height=28]
+  Pasted complete file or folder path D:\AUT\PDC\04-课程作业\Project_1\_build\freeze-receipt-6335cbcd\checks-retry\receipt-desk-states\evidence\input-deliveries
+  Double-clicked incoming in the visible chooser file list at java.awt.Point[x=12,y=11]
+  Double-clicked delivery-first.jpg in the visible chooser file list at java.awt.Point[x=12,y=11]
+  Mouse folder and JPG selection produced one unsaved original
+  Displayed window [Choose delivery image] add-chooser-en.png at 780 x 560
+  Displayed chooser current directory D:\, UI com.formdev.flatlaf.ui.FlatFileChooserUI
+  File chooser's own controls include look in in the selected language
+  File chooser's own controls include file name in the selected language
+  File chooser's own controls include files of type in the selected language
+  File chooser's own controls include cancel in the selected language
+  Pasted complete file or folder path D:\AUT\PDC\04-课程作业\Project_1\_build\freeze-receipt-6335cbcd\checks-retry\receipt-desk-states\evidence\input-deliveries\incoming\delivery-second.jpeg
+  Full JPEG path produced the second original; both await save
+  Checked visible labels and rendered table/combo values in unsaved-original-second.png
+  Changing slot keeps the view-original action in place at java.awt.Rectangle[x=323,y=4,width=126,height=37]
+  receipt.images 740 en label [Image 1] glyphs=56 closed-content=60 popup-content=87
+  Open selector shows the complete Image 1 option
+  receipt.images 740 en label [Image 2] glyphs=56 closed-content=60 popup-content=87
+  Open selector shows the complete Image 2 option
+  All receipt.images labels fit the closed control at 740 px, longest=56, available=60
+  Add image fully visible, ordered and aligned at 740px: java.awt.Rectangle[x=41,y=442,width=113,height=37]
+  Replace fully visible, ordered and aligned at 740px: java.awt.Rectangle[x=162,y=442,width=93,height=37]
+  Remove fully visible, ordered and aligned at 740px: java.awt.Rectangle[x=263,y=442,width=93,height=37]
+  View original fully visible, ordered and aligned at 740px: java.awt.Rectangle[x=560,y=442,width=126,height=37]
+  receipt.images 1160 en label [Image 1] glyphs=56 closed-content=60 popup-content=87
+  Open selector shows the complete Image 1 option
+  receipt.images 1160 en label [Image 2] glyphs=56 closed-content=60 popup-content=87
+  Open selector shows the complete Image 2 option
+  All receipt.images labels fit the closed control at 1160 px, longest=56, available=60
+  Add image fully visible, ordered and aligned at 1160px: java.awt.Rectangle[x=657,y=451,width=113,height=37]
+  Replace fully visible, ordered and aligned at 1160px: java.awt.Rectangle[x=778,y=451,width=93,height=37]
+  Remove fully visible, ordered and aligned at 1160px: java.awt.Rectangle[x=879,y=451,width=93,height=37]
+  View original fully visible, ordered and aligned at 1160px: java.awt.Rectangle[x=980,y=451,width=126,height=37]
+Mouse review on \Display1 work area java.awt.Rectangle[x=0,y=0,width=2048,height=1104], scale AffineTransform[[1.25, 0.0, 0.0], [0.0, 1.25, 0.0]]
+  Checked visible labels and rendered table/combo values in upload-buttons-wide-en.png
+  Native pointer over enabled receipt.viewImage at java.awt.Point[x=63,y=18], screen target java.awt.Point[x=1487,y=631], pointer java.awt.Point[x=1487,y=631], frame java.awt.Rectangle[x=444,y=162,width=1160,height=780]
+  Mouse click opened the selected upload at original pixel dimensions java.awt.Rectangle[x=363,y=263,width=210,height=90]
+  Every displayed pixel matches the selected second JPEG, SHA-256 9a1082847d068f26e8f07291ddfec8813a74ed0da43aeaee95508831c0b005cb
+  Displayed window [Original delivery images] upload-original-opened-by-mouse-en.png at 950 x 700
+  Closing the original returns to the selected, still-unsaved upload
+  receipt.images 740 zh label [票据 1] glyphs=42 closed-content=60 popup-content=87
+  Open selector shows the complete 票据 1 option
+  receipt.images 740 zh label [票据 2] glyphs=42 closed-content=60 popup-content=87
+  Open selector shows the complete 票据 2 option
+  All receipt.images labels fit the closed control at 740 px, longest=42, available=60
+  添加图 fully visible, ordered and aligned at 740px: java.awt.Rectangle[x=41,y=483,width=93,height=37]
+  替换图 fully visible, ordered and aligned at 740px: java.awt.Rectangle[x=142,y=483,width=93,height=37]
+  移除图 fully visible, ordered and aligned at 740px: java.awt.Rectangle[x=243,y=483,width=93,height=37]
+  查看原图 fully visible, ordered and aligned at 740px: java.awt.Rectangle[x=592,y=483,width=94,height=37]
+  receipt.images 1160 zh label [票据 1] glyphs=42 closed-content=60 popup-content=87
+  Open selector shows the complete 票据 1 option
+  receipt.images 1160 zh label [票据 2] glyphs=42 closed-content=60 popup-content=87
+  Open selector shows the complete 票据 2 option
+  All receipt.images labels fit the closed control at 1160 px, longest=42, available=60
+  添加图 fully visible, ordered and aligned at 1160px: java.awt.Rectangle[x=696,y=451,width=93,height=37]
+  替换图 fully visible, ordered and aligned at 1160px: java.awt.Rectangle[x=797,y=451,width=93,height=37]
+  移除图 fully visible, ordered and aligned at 1160px: java.awt.Rectangle[x=898,y=451,width=93,height=37]
+  查看原图 fully visible, ordered and aligned at 1160px: java.awt.Rectangle[x=1012,y=451,width=94,height=37]
+  Two selected JPEG images and a cancelled selection are local only
+GUI assertions passed: 104
+PASS receipt-desk-states

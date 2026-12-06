@@ -1,0 +1,327 @@
+Stage receipt-image-layout | database D:\AUT\PDC\04-课程作业\Project_1\_build\freeze-receipt-6335cbcd\checks\receipt-image-layout\store | JVM 51336
+  Signed in as manager.demo
+  Opened receipt RCV-20261207-1030 shares card top and bottom edges: java.awt.Rectangle[x=23,y=231,width=643,height=295] / java.awt.Rectangle[x=678,y=231,width=446,height=295]
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=90,y=8,width=230,height=138]
+  A clear gap separates preview from original-image action
+RCV-20261207-1030 · 1 lines · slot 1 · 横式送货单 · canvas java.awt.Rectangle[x=696,y=287,width=410,height=154] · action java.awt.Rectangle[x=1012,y=451,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 1 matches SHA-256 aa0140599abf5f87e0e479d62b4ccefea6c961a122fea3e5e1c2fd994d28b881
+  Checked visible labels and rendered table/combo values in receipt-image-wide-one-line-zh.png
+  Opened receipt RCV-20261207-1030 shares card top and bottom edges: java.awt.Rectangle[x=23,y=231,width=643,height=295] / java.awt.Rectangle[x=678,y=231,width=446,height=295]
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=164,y=8,width=83,height=138]
+  A clear gap separates preview from original-image action
+RCV-20261207-1030 · 1 lines · slot 2 · 竖式送货单 · canvas java.awt.Rectangle[x=696,y=287,width=410,height=154] · action java.awt.Rectangle[x=1012,y=451,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Authorized original v2 slot 2 matches SHA-256 4004549fc11b0ba6aa6cff3fdd8a87d2cfef21306b46af2e50338b425e06ca65
+  Opened receipt RCV-20261207-1057 shares card top and bottom edges: java.awt.Rectangle[x=23,y=231,width=643,height=337] / java.awt.Rectangle[x=678,y=231,width=446,height=337]
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=55,y=8,width=300,height=180]
+  A clear gap separates preview from original-image action
+RCV-20261207-1057 · 5 lines · slot 1 · 五款饮品到货 · canvas java.awt.Rectangle[x=696,y=287,width=410,height=196] · action java.awt.Rectangle[x=1012,y=493,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 1 matches SHA-256 3e4c331270fc2c1e79204544e7e21393ad8d249ea2e03ee871d49fab9ad39411
+  Checked visible labels and rendered table/combo values in receipt-image-wide-five-lines-zh.png
+  Opened receipt RCV-20261207-1063 shares card top and bottom edges: java.awt.Rectangle[x=23,y=231,width=643,height=415] / java.awt.Rectangle[x=678,y=231,width=446,height=415]
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=8,y=19,width=394,height=236]
+  A clear gap separates preview from original-image action
+RCV-20261207-1063 · 6 lines · slot 1 · 六款饮品到货 · canvas java.awt.Rectangle[x=696,y=287,width=410,height=274] · action java.awt.Rectangle[x=1012,y=571,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 1 matches SHA-256 18ee2285c851e4b282d6439186afd7d37059ca3af2de0ed0649849d44b9383b0
+  Opened receipt RCV-20261207-1063 shares card top and bottom edges: java.awt.Rectangle[x=23,y=231,width=643,height=415] / java.awt.Rectangle[x=678,y=231,width=446,height=415]
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=128,y=8,width=155,height=258]
+  A clear gap separates preview from original-image action
+RCV-20261207-1063 · 6 lines · slot 2 · 六款饮品续页 · canvas java.awt.Rectangle[x=696,y=287,width=410,height=274] · action java.awt.Rectangle[x=1012,y=571,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Authorized original v2 slot 2 matches SHA-256 d41775f7a65f443cbe805677348c07f7355a185f9775f02e6e58370733c6a0cc
+  Opened receipt RCV-20261207-1032 shares card top and bottom edges: java.awt.Rectangle[x=23,y=231,width=643,height=505] / java.awt.Rectangle[x=678,y=231,width=446,height=505]
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=8,y=64,width=394,height=236]
+  A clear gap separates preview from original-image action
+RCV-20261207-1032 · 24 lines · slot 1 · 横式送货单 · canvas java.awt.Rectangle[x=696,y=287,width=410,height=364] · action java.awt.Rectangle[x=1012,y=661,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 1 matches SHA-256 053e1bda347169acbeaf31e5a97a0db80739b93a0a0045b6fb20e03905630a4f
+  Checked visible labels and rendered table/combo values in receipt-image-wide-landscape-zh.png
+  Opened receipt RCV-20261207-1032 shares card top and bottom edges: java.awt.Rectangle[x=23,y=231,width=643,height=505] / java.awt.Rectangle[x=678,y=231,width=446,height=505]
+  200 x 120 fitted inside preview at java.awt.Rectangle[x=8,y=64,width=394,height=236]
+  A clear gap separates preview from original-image action
+RCV-20261207-1032 · 24 lines · slot 2 · 小幅横式送货单 · canvas java.awt.Rectangle[x=696,y=287,width=410,height=364] · action java.awt.Rectangle[x=1012,y=661,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 2 matches SHA-256 ddc958bbd8148e6364396715e75991bd0729611746b52a38e4b1b39cb0faa225
+  Checked visible labels and rendered table/combo values in receipt-image-wide-small-zh.png
+  Opened receipt RCV-20261207-1032 shares card top and bottom edges: java.awt.Rectangle[x=23,y=231,width=643,height=505] / java.awt.Rectangle[x=678,y=231,width=446,height=505]
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=101,y=8,width=209,height=348]
+  A clear gap separates preview from original-image action
+RCV-20261207-1032 · 24 lines · slot 3 · 竖式送货单 · canvas java.awt.Rectangle[x=696,y=287,width=410,height=364] · action java.awt.Rectangle[x=1012,y=661,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Authorized original v2 slot 3 matches SHA-256 02a9166441bd8da96d12d8f19102b2a7a3de2eb494691c8926ccff596d39d307
+  Checked visible labels and rendered table/combo values in receipt-image-wide-portrait-zh.png
+  Five-line landscape has more visible image pixels than the single-line landscape: java.awt.Dimension[width=230,height=138] to java.awt.Dimension[width=300,height=180] (wide)
+  Original-image action and saved status follow the larger preview, wide
+  Preview can grow until the visible table or window reaches capacity, wide
+  Actual landscape pixels increase from java.awt.Dimension[width=230,height=138] to java.awt.Dimension[width=394,height=236]
+  Original window can be resized
+  Current image 2 / 3 with only the available edge arrows
+  小幅横式送货单 fits completely at 适应 · 468% in java.awt.Rectangle[x=0,y=0,width=936,height=616] fitted=java.awt.Rectangle[x=0,y=27,width=936,height=562]
+  Fit readout and image dimensions follow the current viewport
+  Chinese tooltips and keyboard-accessible image actions
+  小幅横式送货单 fits completely at 适应 · 865% in java.awt.Rectangle[x=0,y=0,width=2048,height=1038] fitted=java.awt.Rectangle[x=159,y=0,width=1730,height=1038]
+  Fit readout and image dimensions follow the current viewport
+  wide maximized shows the complete 100% label, text=100% area=44
+  小幅横式送货单 fits completely at 适应 · 468% in java.awt.Rectangle[x=0,y=0,width=936,height=616] fitted=java.awt.Rectangle[x=0,y=27,width=936,height=562]
+  Fit readout and image dimensions follow the current viewport
+  wide page-2 shows the complete 100% label, text=100% area=44
+  Manual zoom shows the restore-whole-image control
+  Zoom in changes image scale inside the same window: java.awt.Dimension[width=936,height=562] > java.awt.Dimension[width=1404,height=842]
+  wide zoom-2 shows the complete 100% label, text=100% area=44
+  Zoom out reduces the page
+  Maximized java.awt.Rectangle[x=-7,y=-7,width=2062,height=1118]
+  Restored prior window java.awt.Rectangle[x=549,y=202,width=950,height=700]
+  小幅横式送货单 fits completely at 适应 · 441% in java.awt.Rectangle[x=0,y=0,width=881,height=578] fitted=java.awt.Rectangle[x=0,y=24,width=881,height=529]
+  Fit readout and image dimensions follow the current viewport
+  wide fit-2 shows the complete 100% label, text=100% area=44
+  小幅横式送货单 at 100%, all four source corners reached and checked, pixels=java.awt.Dimension[width=200,height=120]
+  wide actual-2 shows the complete 100% label, text=100% area=44
+  Current image 1 / 3 with only the available edge arrows
+  横式送货单 fits completely at 适应 · 94% in java.awt.Rectangle[x=0,y=0,width=936,height=616] fitted=java.awt.Rectangle[x=0,y=27,width=936,height=562]
+  Fit readout and image dimensions follow the current viewport
+  wide page-1 shows the complete 100% label, text=100% area=44
+  Manual zoom shows the restore-whole-image control
+  Zoom in changes image scale inside the same window: java.awt.Dimension[width=936,height=562] > java.awt.Dimension[width=1404,height=842]
+  wide zoom-1 shows the complete 100% label, text=100% area=44
+  Zoom out reduces the page
+  Maximized java.awt.Rectangle[x=-7,y=-7,width=2062,height=1118]
+  Restored prior window java.awt.Rectangle[x=549,y=202,width=950,height=700]
+  横式送货单 fits completely at 适应 · 88% in java.awt.Rectangle[x=0,y=0,width=881,height=578] fitted=java.awt.Rectangle[x=0,y=24,width=881,height=529]
+  Fit readout and image dimensions follow the current viewport
+  wide fit-1 shows the complete 100% label, text=100% area=44
+  横式送货单 at 100%, all four source corners reached and checked, pixels=java.awt.Dimension[width=1000,height=600]
+  wide actual-1 shows the complete 100% label, text=100% area=44
+  Current image 1 / 3 with only the available edge arrows
+  Endpoint starts at original pixels and manual scale on page 1: ReadingPosition[scale=100%, image=java.awt.Rectangle[x=0,y=1,width=1000,height=600], offset=java.awt.Point[x=64,y=0], extent=java.awt.Dimension[width=936,height=603], manual=true]
+  Current image 1 / 3 with only the available edge arrows
+  Unavailable 向左箭头 keeps page 1, zoom, pixel dimensions and viewport: before=ReadingPosition[scale=100%, image=java.awt.Rectangle[x=0,y=1,width=1000,height=600], offset=java.awt.Point[x=64,y=0], extent=java.awt.Dimension[width=936,height=603], manual=true], after=ReadingPosition[scale=100%, image=java.awt.Rectangle[x=0,y=1,width=1000,height=600], offset=java.awt.Point[x=64,y=0], extent=java.awt.Dimension[width=936,height=603], manual=true]
+  wide endpoint-1-manual shows the complete 100% label, text=100% area=44
+  Current image 2 / 3 with only the available edge arrows
+  小幅横式送货单 fits completely at 适应 · 468% in java.awt.Rectangle[x=0,y=0,width=936,height=616] fitted=java.awt.Rectangle[x=0,y=27,width=936,height=562]
+  Fit readout and image dimensions follow the current viewport
+  Current image 3 / 3 with only the available edge arrows
+  竖式送货单 fits completely at 适应 · 62% in java.awt.Rectangle[x=0,y=0,width=936,height=616] fitted=java.awt.Rectangle[x=283,y=0,width=370,height=616]
+  Fit readout and image dimensions follow the current viewport
+  wide page-3 shows the complete 100% label, text=100% area=44
+  Manual zoom shows the restore-whole-image control
+  Zoom in changes image scale inside the same window: java.awt.Dimension[width=370,height=616] > java.awt.Dimension[width=554,height=924]
+  wide zoom-3 shows the complete 100% label, text=100% area=44
+  Zoom out reduces the page
+  Maximized java.awt.Rectangle[x=-7,y=-7,width=2062,height=1118]
+  Restored prior window java.awt.Rectangle[x=549,y=202,width=950,height=700]
+  竖式送货单 fits completely at 适应 · 58% in java.awt.Rectangle[x=0,y=0,width=881,height=578] fitted=java.awt.Rectangle[x=267,y=0,width=347,height=578]
+  Fit readout and image dimensions follow the current viewport
+  wide fit-3 shows the complete 100% label, text=100% area=44
+  竖式送货单 at 100%, all four source corners reached and checked, pixels=java.awt.Dimension[width=600,height=1000]
+  wide actual-3 shows the complete 100% label, text=100% area=44
+  Current image 3 / 3 with only the available edge arrows
+  Endpoint starts at original pixels and manual scale on page 3: ReadingPosition[scale=100%, image=java.awt.Rectangle[x=161,y=0,width=600,height=1000], offset=java.awt.Point[x=0,y=384], extent=java.awt.Dimension[width=923,height=616], manual=true]
+  Current image 3 / 3 with only the available edge arrows
+  Unavailable 向右箭头 keeps page 3, zoom, pixel dimensions and viewport: before=ReadingPosition[scale=100%, image=java.awt.Rectangle[x=161,y=0,width=600,height=1000], offset=java.awt.Point[x=0,y=384], extent=java.awt.Dimension[width=923,height=616], manual=true], after=ReadingPosition[scale=100%, image=java.awt.Rectangle[x=161,y=0,width=600,height=1000], offset=java.awt.Point[x=0,y=384], extent=java.awt.Dimension[width=923,height=616], manual=true]
+  wide endpoint-3-manual shows the complete 100% label, text=100% area=44
+  Current image 2 / 3 with only the available edge arrows
+  小幅横式送货单 fits completely at 适应 · 468% in java.awt.Rectangle[x=0,y=0,width=936,height=616] fitted=java.awt.Rectangle[x=0,y=27,width=936,height=562]
+  Fit readout and image dimensions follow the current viewport
+  wide back-to-2 shows the complete 100% label, text=100% area=44
+  One viewer completed 2 > 1 > 2 > 3 > 2
+  Title-bar close event closed the original viewer
+  Viewer returned to RCV-20261207-1032 / 云湾茉莉花茶 at prior line scroll java.awt.Point[x=0,y=450]
+  Checked visible labels and rendered table/combo values in receipt-viewer-return-wide-zh.png
+  Page retains the second image after closing the viewer
+  Checked visible labels and rendered table/combo values in receipt-image-wide-long-en.png
+  English tooltips and keyboard-accessible image actions
+  Current image 2 / 3 with only the available edge arrows
+  小幅横式送货单 fits completely at Fit · 468% in java.awt.Rectangle[x=0,y=0,width=936,height=616] fitted=java.awt.Rectangle[x=0,y=27,width=936,height=562]
+  Fit readout and image dimensions follow the current viewport
+  wide-en fit shows the complete 100% label, text=100% area=44
+  Manual zoom offers the labeled restore action
+  wide-en 100 shows the complete 100% label, text=100% area=44
+  Escape closed the original viewer
+  Changing window width retains selected product and ticket
+  Checked visible labels and rendered table/combo values in receipt-image-wide-one-line-en.png
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=207,y=8,width=230,height=138]
+  A clear gap separates preview from original-image action
+RCV-20261207-1030 · 1 lines · slot 1 · 横式送货单 · canvas java.awt.Rectangle[x=41,y=276,width=645,height=154] · action java.awt.Rectangle[x=592,y=440,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 1 matches SHA-256 aa0140599abf5f87e0e479d62b4ccefea6c961a122fea3e5e1c2fd994d28b881
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-one-line-zh.png
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=281,y=8,width=83,height=138]
+  A clear gap separates preview from original-image action
+RCV-20261207-1030 · 1 lines · slot 2 · 竖式送货单 · canvas java.awt.Rectangle[x=41,y=276,width=645,height=154] · action java.awt.Rectangle[x=592,y=440,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Authorized original v2 slot 2 matches SHA-256 4004549fc11b0ba6aa6cff3fdd8a87d2cfef21306b46af2e50338b425e06ca65
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=144,y=8,width=357,height=214]
+  A clear gap separates preview from original-image action
+RCV-20261207-1057 · 5 lines · slot 1 · 五款饮品到货 · canvas java.awt.Rectangle[x=41,y=276,width=645,height=230] · action java.awt.Rectangle[x=592,y=516,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 1 matches SHA-256 3e4c331270fc2c1e79204544e7e21393ad8d249ea2e03ee871d49fab9ad39411
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-five-lines-zh.png
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=144,y=8,width=357,height=214]
+  A clear gap separates preview from original-image action
+RCV-20261207-1063 · 6 lines · slot 1 · 六款饮品到货 · canvas java.awt.Rectangle[x=41,y=276,width=645,height=230] · action java.awt.Rectangle[x=592,y=516,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 1 matches SHA-256 18ee2285c851e4b282d6439186afd7d37059ca3af2de0ed0649849d44b9383b0
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=258,y=8,width=128,height=214]
+  A clear gap separates preview from original-image action
+RCV-20261207-1063 · 6 lines · slot 2 · 六款饮品续页 · canvas java.awt.Rectangle[x=41,y=276,width=645,height=230] · action java.awt.Rectangle[x=592,y=516,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Authorized original v2 slot 2 matches SHA-256 d41775f7a65f443cbe805677348c07f7355a185f9775f02e6e58370733c6a0cc
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=144,y=8,width=357,height=214]
+  A clear gap separates preview from original-image action
+RCV-20261207-1032 · 24 lines · slot 1 · 横式送货单 · canvas java.awt.Rectangle[x=41,y=276,width=645,height=230] · action java.awt.Rectangle[x=592,y=516,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 1 matches SHA-256 053e1bda347169acbeaf31e5a97a0db80739b93a0a0045b6fb20e03905630a4f
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-landscape-zh.png
+  200 x 120 fitted inside preview at java.awt.Rectangle[x=144,y=8,width=357,height=214]
+  A clear gap separates preview from original-image action
+RCV-20261207-1032 · 24 lines · slot 2 · 小幅横式送货单 · canvas java.awt.Rectangle[x=41,y=276,width=645,height=230] · action java.awt.Rectangle[x=592,y=516,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original v2 slot 2 matches SHA-256 ddc958bbd8148e6364396715e75991bd0729611746b52a38e4b1b39cb0faa225
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-small-zh.png
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=258,y=8,width=128,height=214]
+  A clear gap separates preview from original-image action
+RCV-20261207-1032 · 24 lines · slot 3 · 竖式送货单 · canvas java.awt.Rectangle[x=41,y=276,width=645,height=230] · action java.awt.Rectangle[x=592,y=516,width=94,height=37]
+  Preview canvas and original action stay in place within a receipt
+  Authorized original v2 slot 3 matches SHA-256 02a9166441bd8da96d12d8f19102b2a7a3de2eb494691c8926ccff596d39d307
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-portrait-zh.png
+  Five-line landscape has more visible image pixels than the single-line landscape: java.awt.Dimension[width=230,height=138] to java.awt.Dimension[width=357,height=214] (narrow)
+  Original-image action and saved status follow the larger preview, narrow
+  Preview can grow until the visible table or window reaches capacity, narrow
+  Actual landscape pixels increase from java.awt.Dimension[width=230,height=138] to java.awt.Dimension[width=357,height=214]
+  Original window can be resized
+  Current image 2 / 3 with only the available edge arrows
+  小幅横式送货单 fits completely at 适应 · 343% in java.awt.Rectangle[x=0,y=0,width=686,height=546] fitted=java.awt.Rectangle[x=0,y=67,width=686,height=412]
+  Fit readout and image dimensions follow the current viewport
+  Chinese tooltips and keyboard-accessible image actions
+  小幅横式送货单 fits completely at 适应 · 865% in java.awt.Rectangle[x=0,y=0,width=2048,height=1038] fitted=java.awt.Rectangle[x=159,y=0,width=1730,height=1038]
+  Fit readout and image dimensions follow the current viewport
+  narrow maximized shows the complete 100% label, text=100% area=44
+  小幅横式送货单 fits completely at 适应 · 343% in java.awt.Rectangle[x=0,y=0,width=686,height=546] fitted=java.awt.Rectangle[x=0,y=67,width=686,height=412]
+  Fit readout and image dimensions follow the current viewport
+  narrow page-2 shows the complete 100% label, text=100% area=44
+  Manual zoom shows the restore-whole-image control
+  Zoom in changes image scale inside the same window: java.awt.Dimension[width=686,height=412] > java.awt.Dimension[width=1029,height=617]
+  narrow zoom-2 shows the complete 100% label, text=100% area=44
+  Zoom out reduces the page
+  Maximized java.awt.Rectangle[x=-7,y=-7,width=2062,height=1118]
+  Restored prior window java.awt.Rectangle[x=464,y=192,width=700,height=630]
+  小幅横式送货单 fits completely at 适应 · 316% in java.awt.Rectangle[x=0,y=0,width=631,height=508] fitted=java.awt.Rectangle[x=0,y=64,width=631,height=379]
+  Fit readout and image dimensions follow the current viewport
+  narrow fit-2 shows the complete 100% label, text=100% area=44
+  小幅横式送货单 at 100%, all four source corners reached and checked, pixels=java.awt.Dimension[width=200,height=120]
+  narrow actual-2 shows the complete 100% label, text=100% area=44
+  Current image 1 / 3 with only the available edge arrows
+  横式送货单 fits completely at 适应 · 69% in java.awt.Rectangle[x=0,y=0,width=686,height=546] fitted=java.awt.Rectangle[x=0,y=67,width=686,height=412]
+  Fit readout and image dimensions follow the current viewport
+  narrow page-1 shows the complete 100% label, text=100% area=44
+  Manual zoom shows the restore-whole-image control
+  Zoom in changes image scale inside the same window: java.awt.Dimension[width=686,height=412] > java.awt.Dimension[width=1029,height=617]
+  narrow zoom-1 shows the complete 100% label, text=100% area=44
+  Zoom out reduces the page
+  Maximized java.awt.Rectangle[x=-7,y=-7,width=2062,height=1118]
+  Restored prior window java.awt.Rectangle[x=464,y=192,width=700,height=630]
+  横式送货单 fits completely at 适应 · 63% in java.awt.Rectangle[x=0,y=0,width=631,height=508] fitted=java.awt.Rectangle[x=0,y=64,width=631,height=379]
+  Fit readout and image dimensions follow the current viewport
+  narrow fit-1 shows the complete 100% label, text=100% area=44
+  横式送货单 at 100%, all four source corners reached and checked, pixels=java.awt.Dimension[width=1000,height=600]
+  narrow actual-1 shows the complete 100% label, text=100% area=44
+  Current image 1 / 3 with only the available edge arrows
+  Endpoint starts at original pixels and manual scale on page 1: ReadingPosition[scale=100%, image=java.awt.Rectangle[x=0,y=0,width=1000,height=600], offset=java.awt.Point[x=327,y=67], extent=java.awt.Dimension[width=673,height=533], manual=true]
+  Current image 1 / 3 with only the available edge arrows
+  Unavailable 向左箭头 keeps page 1, zoom, pixel dimensions and viewport: before=ReadingPosition[scale=100%, image=java.awt.Rectangle[x=0,y=0,width=1000,height=600], offset=java.awt.Point[x=327,y=67], extent=java.awt.Dimension[width=673,height=533], manual=true], after=ReadingPosition[scale=100%, image=java.awt.Rectangle[x=0,y=0,width=1000,height=600], offset=java.awt.Point[x=327,y=67], extent=java.awt.Dimension[width=673,height=533], manual=true]
+  narrow endpoint-1-manual shows the complete 100% label, text=100% area=44
+  Current image 2 / 3 with only the available edge arrows
+  小幅横式送货单 fits completely at 适应 · 343% in java.awt.Rectangle[x=0,y=0,width=686,height=546] fitted=java.awt.Rectangle[x=0,y=67,width=686,height=412]
+  Fit readout and image dimensions follow the current viewport
+  Current image 3 / 3 with only the available edge arrows
+  竖式送货单 fits completely at 适应 · 55% in java.awt.Rectangle[x=0,y=0,width=686,height=546] fitted=java.awt.Rectangle[x=179,y=0,width=328,height=546]
+  Fit readout and image dimensions follow the current viewport
+  narrow page-3 shows the complete 100% label, text=100% area=44
+  Manual zoom shows the restore-whole-image control
+  Zoom in changes image scale inside the same window: java.awt.Dimension[width=328,height=546] > java.awt.Dimension[width=491,height=819]
+  narrow zoom-3 shows the complete 100% label, text=100% area=44
+  Zoom out reduces the page
+  Maximized java.awt.Rectangle[x=-7,y=-7,width=2062,height=1118]
+  Restored prior window java.awt.Rectangle[x=464,y=192,width=700,height=630]
+  竖式送货单 fits completely at 适应 · 51% in java.awt.Rectangle[x=0,y=0,width=631,height=508] fitted=java.awt.Rectangle[x=163,y=0,width=305,height=508]
+  Fit readout and image dimensions follow the current viewport
+  narrow fit-3 shows the complete 100% label, text=100% area=44
+  竖式送货单 at 100%, all four source corners reached and checked, pixels=java.awt.Dimension[width=600,height=1000]
+  narrow actual-3 shows the complete 100% label, text=100% area=44
+  Current image 3 / 3 with only the available edge arrows
+  Endpoint starts at original pixels and manual scale on page 3: ReadingPosition[scale=100%, image=java.awt.Rectangle[x=36,y=0,width=600,height=1000], offset=java.awt.Point[x=0,y=454], extent=java.awt.Dimension[width=673,height=546], manual=true]
+  Current image 3 / 3 with only the available edge arrows
+  Unavailable 向右箭头 keeps page 3, zoom, pixel dimensions and viewport: before=ReadingPosition[scale=100%, image=java.awt.Rectangle[x=36,y=0,width=600,height=1000], offset=java.awt.Point[x=0,y=454], extent=java.awt.Dimension[width=673,height=546], manual=true], after=ReadingPosition[scale=100%, image=java.awt.Rectangle[x=36,y=0,width=600,height=1000], offset=java.awt.Point[x=0,y=454], extent=java.awt.Dimension[width=673,height=546], manual=true]
+  narrow endpoint-3-manual shows the complete 100% label, text=100% area=44
+  Current image 2 / 3 with only the available edge arrows
+  小幅横式送货单 fits completely at 适应 · 343% in java.awt.Rectangle[x=0,y=0,width=686,height=546] fitted=java.awt.Rectangle[x=0,y=67,width=686,height=412]
+  Fit readout and image dimensions follow the current viewport
+  narrow back-to-2 shows the complete 100% label, text=100% area=44
+  One viewer completed 2 > 1 > 2 > 3 > 2
+  Title-bar close event closed the original viewer
+  Closing the viewer returns directly to the selected delivery line
+  Viewer returned to RCV-20261207-1032 / 云湾茉莉花茶 at prior line scroll java.awt.Point[x=0,y=540]
+  Checked visible labels and rendered table/combo values in receipt-viewer-return-narrow-zh.png
+  Page retains the second image after closing the viewer
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-long-en.png
+  English tooltips and keyboard-accessible image actions
+  Current image 2 / 3 with only the available edge arrows
+  小幅横式送货单 fits completely at Fit · 343% in java.awt.Rectangle[x=0,y=0,width=686,height=546] fitted=java.awt.Rectangle[x=0,y=67,width=686,height=412]
+  Fit readout and image dimensions follow the current viewport
+  narrow-en fit shows the complete 100% label, text=100% area=44
+  Manual zoom offers the labeled restore action
+  narrow-en 100 shows the complete 100% label, text=100% area=44
+  Escape closed the original viewer
+  Changing window width retains selected product and ticket
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-one-line-en.png
+  receipt-review-1-wide-zh opinion=java.awt.Rectangle[x=31,y=559,width=322,height=45] assignee=java.awt.Rectangle[x=361,y=559,width=113,height=45] return=java.awt.Rectangle[x=777,y=559,width=94,height=45] approve=java.awt.Rectangle[x=879,y=559,width=147,height=45] viewport=java.awt.Rectangle[x=23,y=176,width=1101,height=591] decisions=java.awt.Rectangle[x=777,y=559,width=249,height=45]
+  Delivery image card=java.awt.Rectangle[x=678,y=231,width=446,height=295], center=901.0, decision center=901.5, gap=33
+  Checked visible labels and rendered table/combo values in receipt-review-1-wide-zh.png
+  receipt-review-1-narrow-zh opinion=java.awt.Rectangle[x=31,y=532,width=322,height=45] assignee=java.awt.Rectangle[x=361,y=532,width=113,height=45] return=java.awt.Rectangle[x=31,y=583,width=94,height=45] approve=java.awt.Rectangle[x=133,y=583,width=147,height=45] viewport=java.awt.Rectangle[x=23,y=176,width=681,height=501] decisions=java.awt.Rectangle[x=31,y=583,width=249,height=45]
+  Narrow decisions left=31, opinion left=31
+  Checked visible labels and rendered table/combo values in receipt-review-1-narrow-zh.png
+  receipt-review-1-wide-en opinion=java.awt.Rectangle[x=31,y=559,width=322,height=45] assignee=java.awt.Rectangle[x=361,y=559,width=173,height=45] return=java.awt.Rectangle[x=696,y=559,width=179,height=45] approve=java.awt.Rectangle[x=883,y=559,width=224,height=45] viewport=java.awt.Rectangle[x=23,y=176,width=1101,height=591] decisions=java.awt.Rectangle[x=696,y=559,width=411,height=45]
+  Delivery image card=java.awt.Rectangle[x=678,y=231,width=446,height=295], center=901.0, decision center=901.5, gap=33
+  Checked visible labels and rendered table/combo values in receipt-review-1-wide-en.png
+  receipt-review-1-narrow-en opinion=java.awt.Rectangle[x=31,y=532,width=322,height=45] assignee=java.awt.Rectangle[x=361,y=532,width=173,height=45] return=java.awt.Rectangle[x=31,y=583,width=179,height=45] approve=java.awt.Rectangle[x=218,y=583,width=224,height=45] viewport=java.awt.Rectangle[x=23,y=176,width=681,height=501] decisions=java.awt.Rectangle[x=31,y=583,width=411,height=45]
+  Narrow decisions left=31, opinion left=31
+  Checked visible labels and rendered table/combo values in receipt-review-1-narrow-en.png
+  Review fields and decisions align in all four views. 
+  receipt-review-24-wide-zh opinion=java.awt.Rectangle[x=31,y=718,width=322,height=45] assignee=java.awt.Rectangle[x=361,y=718,width=113,height=45] return=java.awt.Rectangle[x=777,y=718,width=94,height=45] approve=java.awt.Rectangle[x=879,y=718,width=147,height=45] viewport=java.awt.Rectangle[x=23,y=176,width=1101,height=591] decisions=java.awt.Rectangle[x=777,y=718,width=249,height=45]
+  Delivery image card=java.awt.Rectangle[x=678,y=180,width=446,height=505], center=901.0, decision center=901.5, gap=33
+  Checked visible labels and rendered table/combo values in receipt-review-24-wide-zh.png
+  receipt-review-24-narrow-zh opinion=java.awt.Rectangle[x=31,y=532,width=322,height=45] assignee=java.awt.Rectangle[x=361,y=532,width=113,height=45] return=java.awt.Rectangle[x=31,y=583,width=94,height=45] approve=java.awt.Rectangle[x=133,y=583,width=147,height=45] viewport=java.awt.Rectangle[x=23,y=176,width=681,height=501] decisions=java.awt.Rectangle[x=31,y=583,width=249,height=45]
+  Narrow decisions left=31, opinion left=31
+  Checked visible labels and rendered table/combo values in receipt-review-24-narrow-zh.png
+  receipt-review-24-wide-en opinion=java.awt.Rectangle[x=31,y=718,width=322,height=45] assignee=java.awt.Rectangle[x=361,y=718,width=173,height=45] return=java.awt.Rectangle[x=696,y=718,width=179,height=45] approve=java.awt.Rectangle[x=883,y=718,width=224,height=45] viewport=java.awt.Rectangle[x=23,y=176,width=1101,height=591] decisions=java.awt.Rectangle[x=696,y=718,width=411,height=45]
+  Delivery image card=java.awt.Rectangle[x=678,y=180,width=446,height=505], center=901.0, decision center=901.5, gap=33
+  Checked visible labels and rendered table/combo values in receipt-review-24-wide-en.png
+  receipt-review-24-narrow-en opinion=java.awt.Rectangle[x=31,y=532,width=322,height=45] assignee=java.awt.Rectangle[x=361,y=532,width=173,height=45] return=java.awt.Rectangle[x=31,y=583,width=179,height=45] approve=java.awt.Rectangle[x=218,y=583,width=224,height=45] viewport=java.awt.Rectangle[x=23,y=176,width=681,height=501] decisions=java.awt.Rectangle[x=31,y=583,width=411,height=45]
+  Narrow decisions left=31, opinion left=31
+  Checked visible labels and rendered table/combo values in receipt-review-24-narrow-en.png
+  Review fields and decisions align in all four views. 
+  View, page, zoom, resize, language and close leave ledger unchanged: {D2=35, stock=[{BARCODE=82000001, POSITION=S, UNITS=5, POSTINGS=1}, {BARCODE=82000001, POSITION=W, UNITS=10, POSTINGS=1}, {BARCODE=82000002, POSITION=W, UNITS=2, POSTINGS=1}, {BARCODE=82000003, POSITION=S, UNITS=2, POSTINGS=2}, {BARCODE=82000004, POSITION=S, UNITS=3, POSTINGS=1}], reviews=0, payments=[{DOCUMENT_ID=SALE-DEMO-01, AMOUNT_SIGNED=16.00}], receipt={STATUS=PENDING_REVIEW, VERSION=2}}
+  No original viewer for a receipt without images
+  Single image has no visible paging arrows
+  Signed in as clerk.b
+  Unassigned clerk cannot open originals by receipt number
+  Signed in as clerk.a
+  Opening the outdated form reports a new version and withdraws the old original
+  Explicit reopen retrieves the saved correction without changing its accounts
+  Paging rechecks current authority; closed correction round reveals no second original
+  Denied paging produced zero ledger, version or sequence delta
+GUI assertions passed: 252
+PASS receipt-image-layout

@@ -1,5 +1,32 @@
 # Running and verifying P2
 
+## Frozen Windows candidate · 2026-12-07
+
+The local freeze tag is `p2/windows-freeze-20261207`. The source and test commit is `265c62bf20de80d89027ab7cb50ea3abb8b29775`. The tested Windows executable has SHA-256 `2CFA13096E326D1C9E170C7E9DCA9417A8EA2179C8D3DC21D5FD404A993A8CFA`. The reviewer requested a retest of the two previously failing GUI stages. Both passed on this executable, each in its own new Derby store.
+
+| Stage | Observed result |
+|---|---|
+| Receiving desk, 104 checks | In the 1160 × 780 English window the four upload buttons shared the same top coordinate (451) and height (37). A native mouse click on **View original** opened the second selected JPEG. All 210 × 90 decoded pixels matched the input. Closing the viewer returned to the selected image awaiting save. [Four buttons](evidence/windows-freeze/upload-buttons-wide-en.png) · [Opened upload](evidence/windows-freeze/opened-upload.png) · [Stage log](evidence/windows-freeze/receipt-desk-states.log) |
+| Original-image viewer, 252 checks | At 100% on the first and last images, the outward arrow key kept the same page, zoom and viewport offset in wide and narrow windows. Paging to a different image fitted it to the window. [Stage log](evidence/windows-freeze/receipt-image-layout.log) |
+
+The first upload-stage mouse attempt timed out. The driver then brought its window to the primary display and checked the native pointer was over the enabled button before clicking. Only the receiving desk test driver was recompiled. The JAR digest and the viewer stage's compiled driver were identical across the two attempts. The archive contains the first failure, passing stage logs, screenshots, inputs and build records. Its SHA-256 is `820c2ae946698d683c54809627102eb950528cc24f9abe5ae972316da1a248ac`. [Raw evidence](evidence/windows-freeze/two-stage-evidence.zip)
+
+The preceding executable (`AED5A34C4251019E779AF0D630C8FFFB213D5EBA26F96283DBD7C5F2BF8D50B6`) supplied the 291 passing JUnit cases, both business routes and 121 of 123 GUI stages meeting expectations. This freeze adds the two targeted results above. Independent reproduction on another computer is pending.
+
+To repeat these two stages from the frozen checkout on a Windows desktop, open PowerShell in the repository root with a full JDK 17 on the path. The first build downloads Maven and dependencies. Each invocation below creates fresh stores. The viewer stage uses the keyboard and the receiving stage uses the mouse.
+
+```powershell
+.\mvnw.cmd -B --no-transfer-progress -DskipTests package
+if ($LASTEXITCODE -ne 0) { throw 'Package or test compilation failed' }
+$jar = (Get-Item 'target/supermarket-management-2.0.0-jar-with-dependencies.jar').FullName
+$cp = $jar + [IO.Path]::PathSeparator + (Resolve-Path 'target/test-classes').Path
+$run = Join-Path (Get-Location) ('target/freeze-' + [Guid]::NewGuid().ToString('N'))
+java '-Dfile.encoding=UTF-8' -cp $cp nz.ac.aut.pdc.p2.ReceivingDeskRevisionProbe receipt-desk-states "$run/desk/store" "$run/desk/evidence"
+if ($LASTEXITCODE -ne 0) { throw 'Receiving desk check failed' }
+java '-Dfile.encoding=UTF-8' -cp $cp nz.ac.aut.pdc.p2.ReceiptImageLayoutProbe receipt-image-layout "$run/viewer/store" "$run/viewer/evidence"
+if ($LASTEXITCODE -ne 0) { throw 'Original-image viewer check failed' }
+```
+
 ## Local review of the receiving preview and original-image viewer
 
 The Windows review package uses source and test drivers from `aee829b2d227a9217cec86aed9dbc25a05d2a380` on `p2/development`. Its executable SHA-256 is `243F08D0AC6182EFA96F60E5CCFC60B36E49C9E5F4822A7BBF7D2C22B086C56B`. A clean export of that commit compiled and packaged with `.\mvnw.cmd -B --no-transfer-progress --offline -DskipTests package` on Windows with Java 17. The build exited 0. No JUnit, GUI, store routes or specialist regression runs were performed on this candidate.
@@ -11,7 +38,7 @@ Extract `PDC-P2-review-aee829b2.zip` and open `Review/Start-Review.cmd`. The lau
 | Page preview | In the same wide window, compare the first 1000 × 600 landscape original of the one-line receipt `RCV-20261207-1030` with the single original of the five-line receipt `RCV-20261207-1057`. Compare the image corners and text size, then the original-image button and saved status. On `RCV-20261207-1032`, scroll to line 24 and switch between the 1000 × 600, 200 × 120 and 600 × 1000 originals. Check card edges, aspect ratio, and control positions. |
 | Independent viewer | Use the three-image receipt to page by edge arrows and keyboard. Maximize, zoom, switch to 100%, scroll to an edge and restore the whole image. Use the five-line single-image receipt to check that both arrows are hidden. Clerk A can use `RCV-20261207-1078` to check that title-bar close and Escape return to the selected line and unsaved correction. |
 
-`Review/Review.html` contains the two-part walkthrough, sign-in details and previous screenshots. `Review/samples.txt` identifies the authorized version, dimensions and digest of each original. **User confirmation of these two changes is pending.** Other desktop review decisions carry forward. The chief designer's final regression is pending confirmation of this commit and JAR digest. Freeze remains pending. [Expected business accounts](evidence/desktop-revision/routes.md)
+`Review/Review.html` contains the two-part walkthrough, sign-in details and previous screenshots. `Review/samples.txt` identifies the authorized version, dimensions and digest of each original. During review, the user accepted the other changes and reported the clipped `100%` button. The Windows freeze entry above records the subsequent fixes and test scope. [Expected business accounts](evidence/desktop-revision/routes.md)
 
 ## Windows package for the consolidated user review
 
