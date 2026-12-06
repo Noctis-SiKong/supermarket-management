@@ -171,7 +171,7 @@ public final class ReceiptWorkspaceProbe {
         g.click("receipt.lookup");
         g.edt(() -> {g.ui.validate(); return null;});
         Geometry shown = geometry(g);
-        g.check(g.read("status").contains(id), "Retrieved original " + id + ", before " + quiet + ", shown " + shown);
+        g.check(g.read("status").contains(before?id:g.visibleId(id)), "Retrieved original " + id + ", before " + quiet + ", shown " + shown);
         g.shot(prefix + "-result");
         if (!before) {
             g.check(quiet.equals(shown), "Showing feedback kept the viewport, first row and approval coordinates");
