@@ -35,11 +35,12 @@ public final class Loss {
         var r=Sql.one(c,"SELECT X.*,L.BARCODE,L.QUANTITY,L.DOCUMENT_ID,D.REASON,D.STATUS,D.VERSION FROM LOSS_RECORD X JOIN DOC_LINE L ON X.SOURCE_LINE_ID=L.LINE_ID JOIN DOCUMENT D ON D.DOCUMENT_ID=L.DOCUMENT_ID WHERE X.LOSS_ID=?",loss);
         require(!r.isEmpty() && !"VOIDED".equals(r.get("STATUS")),"Choose an effective loss","请选择有效报损记录");
         var current=new Facts(loss,str(r,"DOCUMENT_ID"),str(r,"BARCODE"),str(r,"SOURCE_POSITION"),(int)number(r,"QUANTITY"),str(r,"REASON"),str(r,"DISPOSITION"),str(r,"DISPOSITION_STATE"),number(r,"VERSION"));
-        var revisions=Sql.rows(c,"SELECT X.BEFORE_AFTER_SNAPSHOT FROM LOSS_CORRECTION X JOIN DOCUMENT D ON D.DOCUMENT_ID=X.DOCUMENT_ID WHERE X.LOSS_ID=? AND D.STATUS='CONFIRMED' ORDER BY X.CORRECTION_VERSION DESC FETCH FIRST ROW ONLY",loss);
+        var revisions=Sql.rows(c,"SELECT X.BEFORE_AFTER_SNAPSHOT,D.CONFIRMED_AT FROM LOSS_CORRECTION X JOIN DOCUMENT D ON D.DOCUMENT_ID=X.DOCUMENT_ID WHERE X.LOSS_ID=? AND D.STATUS='CONFIRMED' ORDER BY X.CORRECTION_VERSION DESC FETCH FIRST ROW ONLY",loss);
         if(revisions.isEmpty())return current;
         var revised=new ObjectMapper().readTree(str(revisions.get(0),"BEFORE_AFTER_SNAPSHOT")).get("after");
+        boolean disposedLater=Sql.count(c,"SELECT COUNT(*) FROM DOC_EVENT WHERE DOCUMENT_ID=? AND ACTION='DISPOSE' AND OCCURRED_AT>?",current.document(),revisions.get(0).get("CONFIRMED_AT"))>0;
         return new Facts(loss,current.document(),current.barcode(),revised.get("position").asText(),revised.get("quantity").asInt(),current.reason(),
-                current.disposition(),current.state(),current.version());
+                disposedLater?current.disposition():revised.path("disposition").asText(),current.state(),current.version());
     }
     public Facts open(Store.Session s,String loss){return store.read(s,(c,a)->{role(a,"MANAGER","ADMIN");return facts(c,loss);});}
     public String dispose(Store.Session s,String key,String loss,long version,String destination) {
@@ -70,7 +71,8 @@ public final class Loss {
             String snapshot=Store.json(Map.of("before",before,"after",edit));
             doc(tx.c(),tx.time(),id,"LOSS_CORRECTION","CONFIRMED",tx.actor().id(),edit.reason(),null,true);
             String line=Store.id("L");
-            line(tx.c(),line,id,"CORRECTION",before.barcode(),Math.max(1,Math.max(Math.abs(plan.warehouseDelta()),Math.abs(plan.shelfDelta()))),edit.disposition());
+            int unitsMoved=Math.max(Math.abs(plan.warehouseDelta()),Math.abs(plan.shelfDelta()));
+            if(unitsMoved>0)line(tx.c(),line,id,"CORRECTION",before.barcode(),unitsMoved,edit.disposition());
             if(plan.warehouseDelta()!=0)movement(tx,line,"W",plan.warehouseDelta(),line+"-W",null,null,null);
             if(plan.shelfDelta()!=0)movement(tx,line,"S",plan.shelfDelta(),line+"-S",null,null,null);
             long version=Sql.count(tx.c(),"SELECT COALESCE(MAX(CORRECTION_VERSION),0)+1 FROM LOSS_CORRECTION WHERE LOSS_ID=?",before.loss());

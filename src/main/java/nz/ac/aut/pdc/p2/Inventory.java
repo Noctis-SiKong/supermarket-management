@@ -10,7 +10,9 @@ import static nz.ac.aut.pdc.p2.InventoryDao.*;
 /** Catalog, opening entries and transfers. The GUI submits a stable target and request key. */
 public final class Inventory {
     public record Product(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version,long warehouse,long shelf) {}
-    public record ProductEdit(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version) {}
+    public record ProductEdit(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version) {
+        public ProductEdit {if(price!=null && price.stripTrailingZeros().scale()<=2) price=price.setScale(2);}
+    }
     public record StockForm(String barcode,String position,int quantity,String source) {
         public StockForm(String barcode,String position,int quantity){this(barcode,position,quantity,"");}
     }
@@ -41,6 +43,8 @@ public final class Inventory {
         require(p.barcode()!=null && p.barcode().matches("[0-9]{8,14}"),"Enter an 8–14 digit barcode","条码须为 8 至 14 位数字");
         text(p.name(),"Enter a product name","请输入商品名称");
         text(p.unit(),"Enter a package unit","请输入包装单位");
+        require(p.name().length()<=256,"Product name is limited to 256 characters","商品名称限 256 个字符");
+        require(p.unit().length()<=64,"Package unit is limited to 64 characters","包装单位限 64 个字符");
         require(p.price()!=null && p.price().signum()>=0 && p.price().compareTo(new BigDecimal("999999.99"))<=0 && p.price().stripTrailingZeros().scale()<=2,
                 "Price must be 0–999999.99 with at most two decimal places","价格须为 0 至 999999.99，最多两位小数");
         if(p.price().signum()==0) text(p.zeroNote(),"Explain the zero price or gift","请填写赠品或零价说明");
@@ -51,9 +55,9 @@ public final class Inventory {
                 Sql.update(tx.c(),"INSERT INTO PRODUCT (BARCODE,CONFIG_VERSION,NAME,UNIT,SELLING_PRICE,ZERO_PRICE_NOTE) VALUES (?,1,?,?,?,?)",
                         p.barcode(),p.name(),p.unit(),p.price(),p.zeroNote());
             } else {
-                require(product(tx.c(),p.barcode()).version()==p.version(),"Product details have changed. View the current values","商品资料已更新，请查看当前值");
-                Sql.update(tx.c(),"UPDATE PRODUCT SET CONFIG_VERSION=CONFIG_VERSION+1,NAME=?,UNIT=?,SELLING_PRICE=?,ZERO_PRICE_NOTE=? WHERE BARCODE=?",
-                        p.name(),p.unit(),p.price(),p.zeroNote(),p.barcode());
+                int changed=Sql.update(tx.c(),"UPDATE PRODUCT SET CONFIG_VERSION=CONFIG_VERSION+1,NAME=?,UNIT=?,SELLING_PRICE=?,ZERO_PRICE_NOTE=? WHERE BARCODE=? AND CONFIG_VERSION=?",
+                        p.name(),p.unit(),p.price(),p.zeroNote(),p.barcode(),p.version());
+                require(changed==1,"Product details have changed. View the current values","商品资料已更新，请查看当前值");
             }
             return Store.json(Map.of("barcode",p.barcode(),"version",p.version()+1));
         });

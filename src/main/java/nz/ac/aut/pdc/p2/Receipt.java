@@ -73,10 +73,13 @@ public final class Receipt {
     }
     /** Buffers are the actual selected originals. The durable intent stores ID/version, length and hash only. */
     public String save(Store.Session s,String key,String id,long version,String round,Form form,Map<String,ReceiptImage> buffers) {
+        return save(s,key,id,version,round,form,buffers,null);
+    }
+    public String save(Store.Session s,String key,String id,long version,String round,Form form,Map<String,ReceiptImage> buffers,String replaces) {
         require(form.images().size()<=3,"Select at most three images","每版最多三张图片");
         Map<String,ReceiptImage> originals=Map.copyOf(buffers);
         var input=new Edit(version,round,form);
-        return store.write(s,key,"RECEIPT_SAVE",id,input,tx->{
+        return store.write(s,key,"RECEIPT_SAVE",id,input,replaces,tx->{
             View prior=null;String state="DRAFT";
             if(version==0) {
                 role(tx.actor(),"MANAGER");

@@ -46,6 +46,11 @@ public final class Reversal {
         var lines=Sql.rows(c,"SELECT * FROM DOC_LINE WHERE DOCUMENT_ID=? ORDER BY LINE_ID",id);
         var stock=moves(c,id);var blockers=new LinkedHashSet<String>();
         String saleBlock=SalesLedger.blockSale(c,id);if(saleBlock!=null)blockers.add(saleBlock);
+        var claims=Sql.rows(c,"SELECT DISTINCT R.AFTERSALE_ID FROM REDEMPTION R JOIN DOC_LINE L ON L.LINE_ID=R.ORIGINAL_SALE_LINE_ID WHERE L.DOCUMENT_ID=? AND R.EFFECT='CONSUME'",id);
+        for(var claim:claims){
+            String aftersale=str(claim,"AFTERSALE_ID");
+            if(!paired(c,aftersale))blockers.add("After-sale / 售后 "+aftersale);
+        }
         var corrections=Sql.rows(c,"SELECT X.DOCUMENT_ID FROM LOSS_CORRECTION X JOIN DOCUMENT D ON D.DOCUMENT_ID=X.DOCUMENT_ID JOIN LOSS_RECORD K ON K.LOSS_ID=X.LOSS_ID JOIN DOC_LINE L ON L.LINE_ID=K.SOURCE_LINE_ID WHERE D.STATUS='CONFIRMED' AND (L.DOCUMENT_ID=? OR EXISTS (SELECT 1 FROM LOSS_CORRECTION Y WHERE Y.DOCUMENT_ID=? AND Y.LOSS_ID=X.LOSS_ID AND Y.CORRECTION_VERSION<X.CORRECTION_VERSION))",id,id);
         for(var r:corrections)blockers.add("Loss correction / 报损修正 "+r.get("DOCUMENT_ID"));
         Map<Location,Long> deltas=new LinkedHashMap<>();

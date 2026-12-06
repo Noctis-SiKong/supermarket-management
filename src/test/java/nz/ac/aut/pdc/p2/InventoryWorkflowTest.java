@@ -95,6 +95,13 @@ public class InventoryWorkflowTest {
         assertTrue(rev.preview(mgr,id).blockers().isEmpty());rev.confirm(mgr,Store.key(),"REV-R",id,3,"Wrong delivery");stock(one,0,0);stock(two,0,0);
         assertEquals(4L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM STOCK_ENTRY WHERE REVERSE_OF_ID IS NOT NULL")));
     }
+    @Test public void productRequestNormalizesEquivalentPriceAndValidatesFieldLengths(){
+        var f=new Inventory.ProductEdit("82000977","Test cloth","件",new BigDecimal("4"),"",0);
+        String k=Store.key();String result=inv.saveProduct(mgr,k,f);
+        assertEquals(result,inv.saveProduct(mgr,k,new Inventory.ProductEdit(f.barcode(),f.name(),f.unit(),new BigDecimal("4.00"),"",0)));
+        assertThrows(IllegalArgumentException.class,()->inv.saveProduct(mgr,Store.key(),new Inventory.ProductEdit(f.barcode(),"X".repeat(257),f.unit(),f.price(),"",1)));
+        assertEquals(1L,inv.products(mgr,f.barcode()).get(0).version());
+    }
     @Test public void staleProductAndLossCorrectionKeepOriginalFacts() {
         String code=product("82000902",5);var old=inv.products(admin,code).get(0);
         inv.saveProduct(mgr,Store.key(),new Inventory.ProductEdit(code,old.name(),old.unit(),new BigDecimal("5"),"",old.version()));
