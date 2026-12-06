@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.util.*;
 import java.util.List;
 import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 /** Draft editing, current-round recounts and review all reopen the same receipt number. */
 final class ReceiptPage extends DeskForm {
@@ -16,7 +15,7 @@ final class ReceiptPage extends DeskForm {
             assignee=named(new JComboBox<>(new String[]{"REGISTRAR","clerk.a","clerk.b"}),"receipt.assignee");
     final DocumentPicker docs;
     private final Store.Session pageSession;
-    private final JButton recheck,openReceipt,newReceipt;
+    private final JButton recheck,openReceipt,newReceipt,historyButton,lookupButton;
     private final JPanel historyTools;
     private String activeLabel;
     private CorrectionEdits suspended;
@@ -75,7 +74,7 @@ final class ReceiptPage extends DeskForm {
         recheck.setVisible(false);tools.add(recheck);
         body.add(tools);body.add(Box.createVerticalStrut(10));
         JPanel meta=new JPanel(new BorderLayout(10,0));meta.setOpaque(false);meta.add(heading("Delivery lines","到货明细"),BorderLayout.WEST);
-        state.setFont(state.getFont().deriveFont(Font.BOLD,14f));state.setForeground(GREEN);meta.add(state,BorderLayout.EAST);
+        JPanel stateSlot=new JPanel(new GridBagLayout());stateSlot.setOpaque(false);stateSlot.add(state);meta.add(stateSlot,BorderLayout.EAST);
         meta.setAlignmentX(Component.LEFT_ALIGNMENT);receiptMeta.add(meta);linePanel.add(receiptMeta,BorderLayout.NORTH);
         table=table("receipt.lines",new String[]{"Product","Barcode","Delivered quantity"},new String[]{"商品","条码","本次到货数量"});
         table.putClientProperty("FlatLaf.style","selectionBackground: #c9e8da; selectionForeground: #113f32; selectionInactiveBackground: #c9e8da; selectionInactiveForeground: #113f32");
@@ -103,13 +102,15 @@ final class ReceiptPage extends DeskForm {
             if(loading)return;
             try{thumbnail();}catch(RuntimeException failure){ui.error(failure);}
         });
-        imagePanel.add(picture,BorderLayout.CENTER);
-        JPanel attachmentActions=stack(),viewActions=new JPanel(new BorderLayout(8,0));viewActions.setOpaque(false);
-        manifest.setForeground(MUTED);viewActions.add(manifest,BorderLayout.CENTER);
-        viewActions.add(viewImage=action("receipt.viewImage","View original","查看原图",this::viewOriginal),BorderLayout.EAST);
-        attachmentActions.add(viewActions);
+        JPanel figure=new JPanel(new BorderLayout());figure.setOpaque(false);
+        figure.add(picture,BorderLayout.CENTER);
+        JPanel caption=new JPanel(new FlowLayout(FlowLayout.LEADING,8,2));
+        caption.setBackground(CANVAS);caption.setBorder(BorderFactory.createMatteBorder(0,1,1,1,new Color(0xD1DDD6)));
+        caption.add(viewImage=action("receipt.viewImage","View original","查看原图",this::viewOriginal));
+        manifest.setForeground(MUTED);caption.add(manifest);
+        figure.add(caption,BorderLayout.SOUTH);imagePanel.add(figure,BorderLayout.CENTER);
         imageEdits=flow();imageEdits.add(edit("receipt.addImage","Add image","添加图",()->selectImage(false)));imageEdits.add(edit("receipt.replaceImage","Replace","替换图",()->selectImage(true)));
-        imageEdits.add(edit("receipt.removeImage","Remove","移除图",()->{int i=images.getSelectedIndex();if(i>=0){newBytes.remove(slots.remove(i).id());refreshImages();}}));attachmentActions.add(imageEdits);imagePanel.add(attachmentActions,BorderLayout.SOUTH);
+        imageEdits.add(edit("receipt.removeImage","Remove","移除图",()->{int i=images.getSelectedIndex();if(i>=0){newBytes.remove(slots.remove(i).id());refreshImages();}}));imagePanel.add(imageEdits,BorderLayout.SOUTH);
         comparison=new JPanel(new BorderLayout());comparison.setOpaque(false);body.add(comparison);
         returnReason.setEditable(false);returnReason.setOpaque(false);returnReason.setLineWrap(true);returnReason.setWrapStyleWord(true);returnReason.setForeground(MUTED);returnReason.setBorder(BorderFactory.createEmptyBorder(8,8,3,8));body.add(returnReason);
         review=new ReviewPanel();review.setVisible(!clerk);
@@ -133,14 +134,14 @@ final class ReceiptPage extends DeskForm {
         correction.add(correctionSubmit=edit("receipt.submit","Submit for review","提交审核",this::submit));correction.add(correctionCancel=action("receipt.cancelEdit","Cancel edit","取消编辑",this::cancelEdit));
         discard=action("receipt.discard","Abandon initial draft","放弃初始草稿",()->{if(view!=null&&ui.confirm("Permanently abandon this initial draft?","确认放弃这份未送审草稿？")){service.discardDraft(ui.session(),Store.key(),view.id(),view.version());clearForm(null,true);refresh();}});correction.add(discard);body.add(Box.createVerticalStrut(8));body.add(correction);
         body.add(review);
-        historyTools=flow();historyTools.add(action("receipt.history","Submitted versions & images","历史版本与原图",this::history));historyTools.add(action("receipt.lookup","Check previous result","查询办理结果",this::lookup));historyTools.add(recover=action("receipt.resume","Resume previous draft","继续上次草稿",this::resume));body.add(historyTools);
+        historyTools=flow();historyTools.add(historyButton=action("receipt.history","Submitted versions & images","历史版本与原图",this::history));historyTools.add(lookupButton=action("receipt.lookup","Check previous result","查询办理结果",this::lookup));historyTools.add(recover=action("receipt.resume","Resume previous draft","继续上次草稿",this::resume));body.add(historyTools);
         JScrollPane pageScroll=new JScrollPane(body,JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         pageScroll.setBorder(BorderFactory.createEmptyBorder());pageScroll.getVerticalScrollBar().setUnitIncrement(20);
         add(pageScroll,BorderLayout.CENTER);clearForm(null,true);refresh();queue.addActionListener(e->refresh());watch(target,this::actions);actions();
     }
     private static final class StateLabel extends JLabel {
         Color fill=Color.WHITE;
-        StateLabel(){setBorder(BorderFactory.createEmptyBorder(4,10,4,10));setFont(getFont().deriveFont(Font.BOLD,13f));}
+        StateLabel(){setBorder(BorderFactory.createEmptyBorder(4,10,4,10));setFont(getFont().deriveFont(Font.BOLD,14f));setHorizontalAlignment(CENTER);}
         void showState(String text,String status){
             setText(text);
             fill=switch(status){
@@ -164,21 +165,7 @@ final class ReceiptPage extends DeskForm {
     private JLabel heading(String english,String chinese){
         JLabel caption=ui.label(english,chinese);caption.setFont(caption.getFont().deriveFont(Font.BOLD,19f));caption.setForeground(INK);return caption;
     }
-    private static JPanel flow(){
-        JPanel panel=new JPanel(new FlowLayout(FlowLayout.LEADING,8,4)){
-            @Override public Dimension getPreferredSize(){
-                Dimension natural=super.getPreferredSize();int width=getWidth();
-                if(width<=0||width>=natural.width)return natural;
-                Insets pad=getInsets();int row=0,rowWidth=0,height=pad.top+pad.bottom+8;
-                for(Component child:getComponents())if(child.isVisible()){
-                    Dimension size=child.getPreferredSize();
-                    if(rowWidth>0&&rowWidth+size.width+16>width){height+=row+4;row=0;rowWidth=0;}
-                    rowWidth+=size.width+8;row=Math.max(row,size.height);
-                }
-                return new Dimension(width,height+row);
-            }
-        };panel.setOpaque(false);return panel;
-    }
+    private static JPanel flow(){return DeskForm.strip();}
     private static final class ReceiptBody extends JPanel implements Scrollable {
         ReceiptBody(){setLayout(new BoxLayout(this,BoxLayout.PAGE_AXIS));setOpaque(false);}
         public Dimension getPreferredScrollableViewportSize(){return getPreferredSize();}
@@ -289,6 +276,7 @@ final class ReceiptPage extends DeskForm {
 
     void refresh(){
         if(suspended!=null){retryCorrection();return;}
+        String newDeliveryLabel=view==null && number!=null && !choosing?target.getText():null;
         List<DocumentChoice> candidates;
         try{candidates=service.choices(ui.session(),(String)queue.getSelectedItem());docs.replace(candidates);}
         catch(RuntimeException unavailable){
@@ -309,12 +297,10 @@ final class ReceiptPage extends DeskForm {
         boolean same=view!=null && candidates.stream().anyMatch(c->c.id().equals(view.id()));
         if(same){load(number);checkPending(number,false);}
         else {
-            if(view!=null){
-                clearForm(null,true);
-                if(docs.getSelectedItem()!=null)target.setText(docs.getSelectedItem().toString());
-            }
-            choosing=true;
-            if(candidates.isEmpty())target.setText("");
+            if(view!=null)clearForm(null,true);
+            docs.setSelectedItem(null);
+            target.setText(newDeliveryLabel==null?"":newDeliveryLabel);
+            choosing=newDeliveryLabel==null;
             refreshState();actions();
         }
     }
@@ -447,7 +433,9 @@ final class ReceiptPage extends DeskForm {
     void actions(){
         boolean held=suspended!=null;
         recheck.setVisible(held);historyTools.setVisible(!held);docs.setEnabled(!held);queue.setEnabled(!held);
-        openReceipt.setEnabled(!held);if(newReceipt!=null)newReceipt.setEnabled(!held);
+        boolean hasNumber=!target.getText().isBlank();
+        openReceipt.setEnabled(!held&&hasNumber);historyButton.setEnabled(!held&&view!=null&&Objects.equals(target.getText(),activeLabel));
+        lookupButton.setEnabled(!held&&hasNumber);if(newReceipt!=null)newReceipt.setEnabled(!held);
         boolean active=!held && number!=null && target.getText().trim().equals(ui.store().publicNumber(number));boolean canEdit=active && !choosing && (view==null?ui.actor().role().equals("MANAGER"):view.status().equals("DRAFT")&&view.registrar().equals(ui.actor().id())||Receipt.corrector(ui.actor(),view));
         editControls.forEach(b->b.setEnabled(canEdit&&!lookupOnly));barcode.setEnabled(canEdit);quantity.setEnabled(canEdit);note.setEnabled(canEdit);
         boolean canReview=active&&view!=null&&view.status().equals("PENDING_REVIEW")&&!ui.actor().role().equals("CLERK");reviewControls.forEach(b->b.setEnabled(canReview&&!lookupOnly));
@@ -494,7 +482,7 @@ final class ReceiptPage extends DeskForm {
     }
     void selectImage(boolean replace){int i=images.getSelectedIndex();if(replace&&i<0)throw new IllegalArgumentException("Select an image / 请先选择票据");
         if(!replace&&slots.size()>=3)throw new IllegalArgumentException("At most three images / 最多三张票据");
-        var choose=new JFileChooser();choose.setFileFilter(new FileNameExtensionFilter("JPG / PNG","jpg","png","jpeg"));
+        var choose=new ReceiptFileChooser(ui);
         if(choose.showOpenDialog(this)!=JFileChooser.APPROVE_OPTION)return;
         try{ReceiptImage image=ReceiptImage.select(choose.getSelectedFile().toPath());String id=replace?slots.get(i).id():Store.id("IMG");int version=1;
             if(replace&&view!=null)version=view.form().images().stream().filter(s->s.id().equals(id)).mapToInt(Receipt.Slot::version).findFirst().orElse(0)+1;
