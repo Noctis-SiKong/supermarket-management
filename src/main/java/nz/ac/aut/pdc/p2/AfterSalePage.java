@@ -20,7 +20,7 @@ final class AfterSalePage extends DeskForm {
     private List<AfterSale.Original> scope=List.of();
     private final List<AfterSale.Surrender> surrenders=new ArrayList<>();
     private final List<AfterSale.Outgoing> outgoing=new ArrayList<>();
-    private String id, key, readKey, readVoucher, replaces;
+    private String id, activeNumber, key, readKey, readVoucher, replaces;
     private long version;
     private AfterSale.Input persisted;
     private AfterSale.Quote quote;
@@ -33,7 +33,8 @@ final class AfterSalePage extends DeskForm {
         drafts.setEditable(true);
         draft=named((JTextField)drafts.getEditor().getEditorComponent(),"after.id");
         drafts.source(()->ui.after.drafts(ui.session()));
-        top.add(entry("My drafts / draft number","我的草稿／草稿号",drafts));
+        top.add(entry("Find my draft by number","按号查找我的草稿",drafts));
+        pageTitle.setName("after.current");
         top.add(action("after.open","Open draft","打开草稿",()->resume(draft.getText().trim(),null)));
         top.add(action("after.new","New after-sales","新售后",()-> {
             if(completed || surrenders.isEmpty() || ui.confirm("Leave this form and open a new case?","离开本表单并办理新售后？"))
@@ -101,45 +102,62 @@ final class AfterSalePage extends DeskForm {
             tabs.setTitleAt(1,ui.t("Items and settlement","明细与结算"));
             opened.setText(ui.t("Opened","已开封")); quality.setText(ui.t("Quality issue","质量问题"));
 
-            kind.repaint(); if(originals!=null)showScope();update();
+            kind.repaint(); if(originals!=null)showScope();update();showCurrent();
         });
         fresh();
     }
     private AfterSale.Input input() {return new AfterSale.Input(List.copyOf(surrenders),List.copyOf(outgoing));}
-    private void fresh(){
-        id=ui.store().number("AS");version=0;key=Store.key();replaces=null;readKey=null;readVoucher=null;
+    private void fresh(){resetForm(ui.store().number("AS"));}
+    private void showCurrent(){
+        if(activeNumber!=null)pageTitle.setText(ui.t("After-sales · ","当前售后单 · ")+activeNumber);
+    }
+    private void resetForm(String target){
+        activeNumber=ui.store().publicNumber(target);id=target;version=0;key=Store.key();replaces=null;readKey=null;readVoucher=null;
         persisted=null;completed=false;scope=List.of();surrenders.clear();outgoing.clear();
         opened.setSelected(false);quality.setSelected(false);kind.setSelectedItem("EXCHANGE");qty.setText("1");outQty.setText("1");
-        reason.setText("");disposition.setText("");replacement.setText("");voucher.setText("");draft.setText(ui.store().publicNumber(id));
-        tabs.setSelectedIndex(0); resetQuote(); showScope();
+        reason.setText("");disposition.setText("");replacement.setText("");voucher.setText("");draft.setText(activeNumber);
+        tabs.setSelectedIndex(0); resetQuote(); showScope(); showCurrent();
     }
     void closePostedTarget(String target){ if(!completed && target.equals(id)) fresh(); }
     void resume(String target,String previous){
-        AfterSale.Draft saved=ui.after.draft(ui.session(),ui.store().internalNumber(target));
-        fresh();id=saved.id();draft.setText(ui.store().publicNumber(id));version=saved.version();persisted=saved.input();replaces=previous;
-        surrenders.addAll(persisted.surrenders());outgoing.addAll(persisted.outgoing());
-        restoreUnambiguousQualityPairs();
-        List<String> keys=ui.after.readKeys(ui.session(),id);
-        if(!keys.isEmpty()){
-            readKey=keys.get(keys.size()-1);scope=ui.after.disclose(ui.session(),id,readKey);
-            if(!scope.isEmpty()) voucher.setText(ui.store().publicNumber(scope.get(0).saleId()));
+        AfterSale.Draft saved;
+        List<AfterSale.Outgoing> issues;
+        String savedRead;
+        List<AfterSale.Original> disclosed;
+        try{
+            saved=ui.after.draft(ui.session(),ui.store().internalNumber(target));
+            var keys=ui.after.readKeys(ui.session(),saved.id());
+            savedRead=keys.isEmpty()?null:keys.get(keys.size()-1);
+            disclosed=savedRead==null?List.of():ui.after.disclose(ui.session(),saved.id(),savedRead);
+            issues=restoredIssues(saved);
+        }catch(RuntimeException unavailable){
+            draft.setText(activeNumber);
+            var error=ui.operatorError(unavailable,"Could not open that draft.","未能打开该草稿。");
+            ui.message(error[0]+" · Current after-sales number: "+activeNumber,error[1]+" · 当前售后单号："+activeNumber);
+            return;
         }
+        resetForm(saved.id());version=saved.version();persisted=saved.input();replaces=previous;
+        surrenders.addAll(persisted.surrenders());outgoing.addAll(issues);readKey=savedRead;scope=disclosed;
+        if(!scope.isEmpty())voucher.setText(ui.store().publicNumber(scope.get(0).saleId()));
         showScope();resetQuote();
         ui.message("Saved draft opened · "+ui.store().publicNumber(id),"已打开保存的草稿 · "+ui.store().publicNumber(id));
     }
-    private void restoreUnambiguousQualityPairs(){
-        if(surrenders.stream().noneMatch(AfterSale.Surrender::quality))return;
+    private List<AfterSale.Outgoing> restoredIssues(AfterSale.Draft saved){
+        var returns=saved.input().surrenders();
+        var issues=new ArrayList<>(saved.input().outgoing());
+        if(returns.stream().noneMatch(AfterSale.Surrender::quality))return issues;
         // Older drafts could save a separately added issue without its link. Resolve a unique pair
         // in the form only. A changed draft still goes through the normal preview and save steps.
-        for(int i=0;i<outgoing.size();i++){
-            var issue=outgoing.get(i);
+        for(int i=0;i<issues.size();i++){
+            var issue=issues.get(i);
             if(issue.qualityLineId()!=null)continue;
-            long sameIssues=outgoing.stream().filter(o->o.qualityLineId()==null && java.util.Objects.equals(o.barcode(),issue.barcode())
+            long sameIssues=issues.stream().filter(o->o.qualityLineId()==null && java.util.Objects.equals(o.barcode(),issue.barcode())
                     && o.quantity()==issue.quantity()).count();
             if(sameIssues!=1)continue;
-            var matches=ui.after.matchingQualityLines(ui.session(),id,version,input(),issue.barcode(),issue.quantity());
-            if(matches.size()==1)outgoing.set(i,new AfterSale.Outgoing(issue.lineId(),issue.barcode(),issue.quantity(),matches.get(0)));
+            var matches=ui.after.matchingQualityLines(ui.session(),saved.id(),saved.version(),new AfterSale.Input(returns,issues),issue.barcode(),issue.quantity());
+            if(matches.size()==1)issues.set(i,new AfterSale.Outgoing(issue.lineId(),issue.barcode(),issue.quantity(),matches.get(0)));
         }
+        return issues;
     }
     private void read(boolean replay){
         if(completed) throw new IllegalStateException("Open a new draft. / 请办理新售后。");

@@ -75,6 +75,26 @@ public class DocumentChoiceTest {
         }
     }
 
+    @Test public void deniedDraftLookupPreservesTheClerksExistingDraftAndVoucherGrant(){
+        try(var store=Store.open(folder.getRoot().toPath().resolve("store"))){
+            var a=store.login("clerk.a","DemoClerkA26");
+            var b=store.login("clerk.b","DemoClerkB26");
+            var service=new AfterSale(store);
+            String other=store.number("AS"),own=store.number("AS");
+            String theirKey=Store.key(),ownKey=Store.key();
+            service.readOriginal(a,other,"SL-DEMO-01",List.of(),theirKey);
+            var original=service.readOriginal(b,own,"SL-DEMO-01",List.of(),ownKey);
+            var saved=service.draft(b,own);
+            long sequence=store.read(b,(c,actor)->Sql.count(c,"SELECT last_ordinal FROM commit_counter"));
+            assertThrows(IllegalArgumentException.class,()->service.draft(b,other));
+            assertThrows(IllegalArgumentException.class,()->service.disclose(b,other,theirKey));
+            assertEquals(saved,service.draft(b,own));
+            assertEquals(original,service.disclose(b,own,ownKey));
+            assertEquals(List.of(ownKey),service.readKeys(b,own));
+            assertEquals(sequence,(long)store.read(b,(c,actor)->Sql.count(c,"SELECT last_ordinal FROM commit_counter")));
+        }
+    }
+
     @Test public void stockAndDraftSummariesBelongToTheirOperatorAndNeverUseIntentTimeAsBusinessDate(){
         try(var store=Store.open(folder.getRoot().toPath().resolve("store"))){
             var manager=store.login("manager.demo","DemoManager26");

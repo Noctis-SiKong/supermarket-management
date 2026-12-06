@@ -114,6 +114,7 @@ final class InventoryPanel extends JPanel {
         final RegistrationReview registration;
         final boolean manager;
         Loss.Facts opened;
+        String openedNumber;
         Object previewed;
 
         LossPage(Desktop ui){
@@ -124,8 +125,9 @@ final class InventoryPanel extends JPanel {
             recent.source(registration::choices);
             pos.setRenderer(renderer(ui));
             JPanel body=stack(),fields=card(new GridLayout(0,2,10,8)),search=strip();
-            search.add(entry("Loss number","报损号",id));
-            search.add(open=action("loss.open","Open registration","读取登记",()->load(id.getText().trim())));
+            search.add(entry("Find loss by number","按号查找报损单",id));
+            pageTitle.setName("loss.current");
+            search.add(open=action("loss.open","Open registration","读取登记",this::openTyped));
             newLoss=action("loss.new","New loss","新登记",this::newRegistration);
             if(manager)search.add(newLoss);
             body.add(search);
@@ -166,6 +168,8 @@ final class InventoryPanel extends JPanel {
             if(registration.sending()&&isShowing())paintImmediately(getVisibleRect());
         }
         void controls(){
+            String active=activeNumber();
+            pageTitle.setText(ui.t("Stock loss and disposition","报损与处置")+(active.isEmpty()?"":" · "+active));
             boolean reviewing=!registration.drafting(),locked=registration.pending()||registration.retryable();
             boolean input=!reviewing&&(!manager||opened==null);
             // A confirmed pending loss can go straight to disposition at its displayed version.
@@ -179,12 +183,25 @@ final class InventoryPanel extends JPanel {
             confirm.setEnabled(reviewing?!registration.sending():previewed!=null);
             confirm.setText(reviewing?registration.actionLabel():manager?ui.t("Confirm loss","确认报损"):ui.t("Confirm correction","确认修正"));
         }
+        String activeNumber(){return opened==null?registration.displayedTarget():openedNumber;}
+        void openTyped(){
+            try{
+                load(id.getText().trim());
+            }catch(RuntimeException unavailable){
+                String active=activeNumber();
+                id.setText(active);
+                var error=ui.operatorError(unavailable,"Could not open that loss.","未能打开该报损单。");
+                ui.message(error[0]+(active.isEmpty()?"":" · Current loss number: "+active),
+                        error[1]+(active.isEmpty()?"":" · 当前报损单号："+active));
+            }
+        }
         void load(String key){
             if(registration.pending()||registration.retryable()){
                 ui.message("First check your original registration.","请先核对本人的原登记。");return;
             }
-            Loss.Facts facts=service.open(ui.session(),ui.store().internalNumber(key));
-            registration.newEntry();opened=facts;previewed=null;id.setText(ui.store().publicNumber(facts.loss()));
+            var facts=service.open(ui.session(),ui.store().internalNumber(key));
+            openedNumber=ui.store().publicNumber(facts.loss());
+            registration.newEntry();opened=facts;previewed=null;id.setText(openedNumber);
             code.setText(facts.barcode());pos.setSelectedItem(facts.position());qty.setText(""+facts.quantity());
             why.setText("");dest.setText(facts.disposition());pending.setSelected(facts.state().equals("PENDING"));
             info.setText(facts.reason());controls();

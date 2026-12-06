@@ -19,7 +19,23 @@ public final class DocumentChoiceProbe {
     private final Receipt receipts;
     private DocumentChoiceProbe(GuiDriver g){this.g=g;store=g.ui.store();receipts=new Receipt(store);}
     public static void main(String[] args){
-        GuiDriver.launch(args,(g,stage)->new DocumentChoiceProbe(g).run());
+        GuiDriver.launch(args,(g,stage)->{
+            var probe=new DocumentChoiceProbe(g);
+            switch(stage){
+                case "choice-after-denied" -> {
+                    g.login("clerk.a");g.click("nav.after");String other=g.read("after.id");
+                    g.type("after.voucher","SL-DEMO-01");g.click("after.read");
+                    g.click("logout");g.login("clerk.b");g.click("nav.after");probe.deniedDraft(other);
+                }
+                case "choice-loss-unavailable" -> {
+                    g.login("manager.demo");
+                    String id=probe.pendingLoss(g.ui.session());
+                    g.click("nav.inventory");g.tab("inventory.tabs",3);probe.missingLoss(id);
+                }
+                case "document-choices" -> probe.run();
+                default -> throw new IllegalArgumentException("Unknown stage "+stage);
+            }
+        });
     }
     private void run()throws Exception{
         g.login("manager.demo");
@@ -56,15 +72,16 @@ public final class DocumentChoiceProbe {
         g.check(beforeSelection.equals(ledger()),"Choosing, switching language, and opening by number preserved "+beforeSelection);
         g.click("language.en");g.edt(()->{g.ui.setSize(1160,780);g.ui.validate();return null;});
         returnedSubmission(manager,second);
-        String opening=store.number("OPEN"),loss=store.number("LOSS");
+        String opening=store.number("OPEN");
         g.ui.inventory.opening(manager,Store.key(),opening,new Inventory.StockForm("82000001","W",4,"Handover"));
-        new Loss(store).record(manager,Store.key(),loss,new Loss.Form("82000001","W",2,"Damaged","Discarded",false));
+        String loss=pendingLoss(manager);
         g.tab("inventory.tabs",1);g.combo("stock.mode","OPENING");
         var entries=popup("stock.recent","opening-entries");
         g.check(entries.stream().anyMatch(s->s.contains("4 packs")&&s.contains(opening)&&s.contains("Opening stock")),"Opening list has registered date, item and units: "+entries);
         g.tab("inventory.tabs",3);
         var losses=popup("loss.recent","loss-entries");
         g.check(losses.stream().anyMatch(s->s.contains("2 packs")&&s.contains(loss)&&s.contains("Goods lost")),"Loss list distinguishes the stock write: "+losses);
+        missingLoss(loss);
         var a=store.login("clerk.a","DemoClerkA26");var b=store.login("clerk.b","DemoClerkB26");
         String mine=store.number("TR"),other=store.number("TR");
         g.ui.inventory.confirmTransfer(a,Store.key(),mine,new Inventory.StockForm("82000001","W",1));
@@ -112,6 +129,42 @@ public final class DocumentChoiceProbe {
         var theirs=popup("after.drafts",null);g.check(theirs.stream().noneMatch(s->s.contains(draft)),"Different clerk cannot enumerate the draft");
         g.type("after.id",draft);g.click("after.open");
         g.check(g.table("after.scope").getRowCount()==0&&g.read("status").contains("unavailable"),"Different clerk denied exact draft reopen without disclosing lines");
+        deniedDraft(draft);
+    }
+    private String pendingLoss(Store.Session manager){
+        String id=store.number("LOSS");
+        new Loss(store).record(manager,Store.key(),id,new Loss.Form("82000001","W",2,"Damaged","Held for collection",true));
+        return id;
+    }
+    private void missingLoss(String loss)throws Exception{
+        g.type("loss.document",loss);g.click("loss.open");
+        g.type("loss.disposition","Collection at the loading bay");
+        var before=ledger();g.type("loss.document","LOSS-000000");g.click("loss.open");
+        String number=g.read("loss.document"),status=g.read("status");
+        g.log("Rejected loss lookup. Expected active "+loss+", field "+number+", message "+status+", facts "+ledger());
+        g.check(number.equals(loss)&&status.contains(loss),"The original loss is identified when another number cannot be opened");
+        g.check(g.read("loss.current").contains(loss)&&g.read("loss.disposition").equals("Collection at the loading bay")
+                &&g.edt(()->g.component("loss.dispose").isEnabled()),"Current loss and unsubmitted disposition remain available");
+        g.check(before.equals(ledger())&&new Loss(store).open(g.ui.session(),loss).state().equals("PENDING"),"Lookup did not record disposition, money or stock: "+before);
+        g.shot("unavailable-loss-original-form");
+    }
+    private void deniedDraft(String foreign)throws Exception{
+        String own=g.read("after.id");g.type("after.voucher","SL-DEMO-01");g.click("after.read");
+        g.click("after.process");g.combo("after.kind","REFUND");g.type("after.reason","Unopened return");
+        g.type("after.disposition","Inspection bench");g.click("after.add");g.click("after.preview");
+        String quote=g.read("after.settlement");var saved=g.ui.after.draft(g.ui.session(),own);
+        g.check(quote.contains("8.00")&&saved.input().surrenders().isEmpty(),"Current clerk has a priced, unsaved return on "+own+", quote "+quote);
+        var before=ledger();g.type("after.id",foreign);g.click("after.open");
+        String number=g.read("after.id"),status=g.read("status");
+        g.log("Rejected draft "+foreign+". Expected active "+own+", field "+number+", message "+status+", facts "+ledger());
+        g.check(number.equals(own)&&status.contains("unavailable")&&status.contains(own),"Rejected number restored to the current clerk's original draft");
+        g.check(g.read("after.current").contains(own)&&g.read("after.settlement").equals(quote)
+                &&g.table("after.items").getRowCount()==1&&"Inspection bench".equals(g.table("after.items").getValueAt(0,4)),
+                "Original draft, unsubmitted line, disposition and settlement stay together");
+        g.shot("denied-draft-original-form");g.tab("after.tabs",0);
+        g.check(g.table("after.scope").getRowCount()==1&&"SL-DEMO-01".equals(g.table("after.scope").getValueAt(0,0)),
+                "Only the previous authorized line remains visible");
+        g.check(before.equals(ledger())&&saved.equals(g.ui.after.draft(g.ui.session(),own)),"Refusal preserved receipts, stock, money, traces, draft and commit sequence: "+before);
     }
     private void returnedSubmission(Store.Session manager,String target)throws Exception{
         g.type("receipt.id",target);g.click("receipt.open");var original=receipts.open(manager,target);
@@ -144,6 +197,8 @@ public final class DocumentChoiceProbe {
     private Map<String,Object> ledger(){
         return store.read(g.ui.session(),(c,actor)->Sql.one(c,"SELECT last_ordinal,"
                 +"(SELECT COUNT(*) FROM stock_entry) AS movements,(SELECT COUNT(*) FROM money_entry) AS payments,"
+                +"(SELECT COALESCE(SUM(amount_signed),0) FROM money_entry) AS net_money,"
+                +"(SELECT COUNT(*) FROM read_trace) AS traces,(SELECT COUNT(*) FROM op_result) AS results,"
                 +"(SELECT COUNT(*) FROM doc_event) AS events FROM commit_counter"));
     }
     private long traces(String draft){
