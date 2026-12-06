@@ -116,6 +116,13 @@ class DeskForm extends JPanel {
         frame.add(scroll, BorderLayout.CENTER);
     }
 
+    static String units(int amount, String unit, boolean chinese) {
+        String shown=unit;
+        if(!chinese && amount!=1)
+            shown=switch(unit){case "piece","pack","unit","bag","bottle" -> unit+"s";case "box"->"boxes";default->unit;};
+        return amount+" "+shown;
+    }
+
     static int quantity(String text) {
         try {
             int value = Integer.parseInt(text.trim());

@@ -47,10 +47,15 @@ public final class GuiWorkdayRoutes {
         d.check(ws("82000002").equals("6/0"),"Cloth approved under original receipt. W/S 6/0");
         d.click("logout");d.type("username","clerk.a");d.type("password","Wrong");d.click("login");
         d.check(d.read("status").contains("Incorrect"),"Wrong password refused, login remains available");d.login("clerk.a");
-        d.click("nav.checkout");d.click("language");
+        d.click("nav.checkout");
         d.type("sale.search","82000001");d.click("sale.find");d.type("sale.qty","2");
+        d.check(d.table("sale.lines").getValueAt(0,0).toString().equalsIgnoreCase("Qinghe tissues") &&
+                d.read("sale.confirm").contains("8.00"),"English product name, unit, amount and payment action");
+        d.shot("checkout-before-payment-en");d.click("language");
+        d.check(d.table("sale.lines").getValueAt(0,0).equals("青禾纸巾")&&d.read("sale.confirm").contains("8.00"),
+                "Changing language preserves the basket and updates displayed product and payment action");
         d.check(d.read("sale.amount").contains("8.00")&&d.table("sale.lines").getValueAt(0,1).toString().contains("2"),"Awaiting payment for two packs; due 8.00; W/S "+ws("82000001"));
-        d.shot("checkout-before-payment");d.click("sale.cash");d.click("sale.confirm");d.shot("checkout-completed");
+        d.shot("checkout-before-payment");d.click("sale.confirm");d.shot("checkout-completed");
         String sale=d.read("sale.document").split("   ·")[0];
         d.check(sale.startsWith("SALE-")&&d.read("sale.amount").contains("实收")&&ws("82000001").equals("10/3"),"Completed "+sale+" W/S 10/3 "+money(sale));
         remember("sale",sale);
@@ -68,7 +73,7 @@ public final class GuiWorkdayRoutes {
         long before=ordinal();d.type("sale.qty","4");
         d.check(d.read("sale.validation").contains("Only 3")&&ws("82000001").equals("10/3")&&before==ordinal(),"Rejected four packs · "+d.read("sale.validation")+" · ordinal "+before);
         d.shot("checkout-shortage");d.confirm("sale.cancel");
-        String id=exchange(true);d.click("after.cash");d.click("after.confirm");d.shot("grading-exchange-complete");
+        String id=exchange(true);d.click("after.confirm");d.shot("grading-exchange-complete");
         d.check(d.read("after.settlement").contains("Completed"),"Exchange completed · "+id);
         exchangeFacts(id,true);
         d.click("nav.history");d.type("history.query",id);d.click("history.find");d.row("history.list",0);d.click("history.open");
@@ -95,7 +100,7 @@ public final class GuiWorkdayRoutes {
     }
     private void fault(String branch)throws Exception{
         d.login("clerk.a");String id=exchange(false);remember("draft",id);
-        exchangeFacts(id,false);d.click("after.cash");
+        exchangeFacts(id,false);
         d.log("Customer handed over 2.00; explicit Confirm transaction follows. Fault "+branch+" target "+id);d.shot("ac04-prepared-"+branch);
         d.ui.store().faults(point->{
             if(branch.equals("no-intent")&&point.equals("BEFORE_INTENT_COMMIT"))Runtime.getRuntime().halt(43);
@@ -115,6 +120,9 @@ public final class GuiWorkdayRoutes {
         }
         exchangeFacts(id,branch.equals("lost"));
     }
+    private String originalKey(String target){
+        return read(c->(String)one(c,"select request_key from op_intent where target_id=? and kind in ('AFTERSALE_CONFIRM','SALE_CONFIRM') and superseded_by is null",target).get("REQUEST_KEY"));
+    }
     private void recover(String branch)throws Exception{
         String id=remembered("draft");long before=ordinal();
         d.login("clerk.a");d.click("nav.recovery");
@@ -123,32 +131,37 @@ public final class GuiWorkdayRoutes {
         exchangeFacts(id,branch.equals("lost"));
         if(branch.equals("no-intent")){
             d.check(visible.contains("No local posting"),"No committed preparation at original process exit");
-            d.click("recovery.verified");d.click("recovery.resume");d.tab("after.tabs",1);d.click("after.preview");d.click("after.cash");d.click("after.confirm");
+            d.click("recovery.verified");d.click("recovery.resume");d.tab("after.tabs",1);d.click("after.preview");d.click("after.confirm");
             d.check(d.read("after.settlement").contains("Completed"),"Fresh preview and explicit new request completed");
         }else if(branch.equals("changed")){
-            String old=d.read("recovery.key");
+            String old=originalKey(id);
             d.click("recovery.verified");d.click("recovery.resume");d.tab("after.tabs",1);
             d.row("after.items",1);d.click("after.remove");d.row("after.items",0);d.click("after.remove");
             d.type("after.disposition","交回收处登记处理");d.type("after.reason","顾客希望换随行杯");d.type("after.replacement","82000004");d.type("after.outQty","1");
-            d.click("after.add");d.click("after.save");d.click("after.preview");d.click("after.cash");d.click("after.confirm");
+            d.click("after.add");d.click("after.save");d.click("after.preview");d.click("after.confirm");
             d.check(d.read("after.settlement").contains("Completed"),"Replacement operation completed with revised disposition");
             var link=read(c->one(c,"select superseded_by from op_intent where request_key=?",old)).get("SUPERSEDED_BY");
             d.check(link!=null && !link.equals(old),"Sealed "+old+" points to replacement "+link);
-            d.click("nav.recovery");d.type("recovery.key",old);d.click("recovery.check");d.check(d.read("recovery.state").equals("Replaced request"),"Original operation still identifies its replacement");
+            d.click("nav.recovery");d.click("recovery.scan");
+            JTable checks=d.table("recovery.results");
+            for(int row=0;row<checks.getRowCount();row++)if(String.valueOf(checks.getValueAt(row,2)).contains("Replaced"))d.row("recovery.results",row);
+            d.click("recovery.check");d.check(d.read("recovery.state").contains("Replaced"),"Original payment is marked as replaced without exposing a request key");
+            d.click("recovery.scan");
         }else if(!branch.equals("lost")){
             d.check(visible.contains("has not been posted"),"Original request persisted; business write rolled back");
-            String key=d.read("recovery.key");d.click("recovery.verified");d.click("recovery.retry");
-            d.check(d.read("recovery.state").equals("Posted")&&d.read("recovery.key").equals(key),"Explicit post reused original request "+key);
+            String key=originalKey(id);d.click("recovery.verified");d.click("recovery.retry");
+            d.check(d.read("recovery.state").equals("Posted")&&originalKey(id).equals(key),"Explicit post reused original request "+key);
         }else{
             d.check(visible.equals("Posted")&&d.read("recovery.evidence").contains("2.00"),"Lost response resolves to original payment and disposition");
         }
         exchangeFacts(id,true);
-        d.click("nav.recovery");d.type("recovery.target",id);d.type("recovery.key","");d.click("recovery.check");long settled=ordinal();
+        d.click("nav.recovery");d.type("recovery.target",id);d.click("recovery.check");long settled=ordinal();
         d.click("recovery.check");d.check(settled==ordinal(),"Second read returns posted result at unchanged ordinal "+settled);
         d.shot("ac04-reopened-"+branch);
     }
     private void language()throws Exception{
-        d.click("language");d.check(d.read("login").equals("登录"),"Sign-in translated");d.login("manager.demo");d.click("nav.inventory");d.tab("inventory.tabs",2);
+        d.shot("login-english");d.check(d.read("language.en").equals("English") && d.read("language.zh").equals("中文"),"Both language choices appear on English sign-in");
+        d.click("language.zh");d.shot("login-chinese");d.check(d.read("login").equals("登录"),"Sign-in translated");d.login("manager.demo");d.click("nav.inventory");d.tab("inventory.tabs",2);
         d.click("product.new");d.type("product.barcode","82000907");d.type("product.name","青禾方巾");d.type("product.unit","件");d.type("product.price","5.00");
         long before=ordinal();d.click("language");d.click("language");
         d.check(d.read("product.name").equals("青禾方巾")&&d.read("product.price").equals("5.00")&&d.read("identity").contains("manager.demo")&&ordinal()==before,
@@ -164,9 +177,9 @@ public final class GuiWorkdayRoutes {
     }
     private void saleRecovery()throws Exception{
         d.login("clerk.a");d.type("sale.search","82000001");d.click("sale.find");d.type("sale.qty","2");
-        d.click("sale.cash");d.ui.store().faults(point->{if(point.equals("PARTIAL"))throw new IllegalStateException("Injected rollback");});
+        d.ui.store().faults(point->{if(point.equals("PARTIAL"))throw new IllegalStateException("Injected rollback");});
         d.click("sale.confirm");d.ui.store().faults(null);
-        String original=d.read("recovery.target"),key=d.read("recovery.key");long before=ordinal();
+        String original=d.read("recovery.target"),key=originalKey(original);long before=ordinal();
         d.check(d.read("recovery.state").contains("has not been posted")&&money(original).isEmpty(),"Sale was not posted; original key "+key);
         d.click("recovery.verified");d.click("recovery.resume");
         d.check(d.table("sale.lines").getRowCount()==1&&d.read("sale.amount").contains("8.00")&&ordinal()==before,
@@ -178,7 +191,7 @@ public final class GuiWorkdayRoutes {
     private void offerConflict()throws Exception{
         d.login("manager.demo");d.click("nav.offers");d.type("offer.id","OFFER-AC07");d.type("offer.scope","82000001");d.click("offer.save");
         d.click("nav.checkout");d.type("sale.search","82000001");d.click("sale.find");d.type("sale.qty","1");
-        d.check(d.read("sale.amount").contains("3.60"),"Original quote at 90% for tissues");d.click("sale.cash");d.click("sale.confirm");
+        d.check(d.read("sale.amount").contains("3.60"),"Original quote at 90% for tissues");d.click("sale.confirm");
         String sale=d.read("sale.document").split("   ·")[0];d.click("nav.offers");
         Desktop manager=d.ui;
         Desktop.main(new String[]{"--db",d.db.toString()});

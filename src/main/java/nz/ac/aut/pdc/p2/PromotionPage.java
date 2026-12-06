@@ -21,8 +21,8 @@ final class PromotionPage extends DeskForm {
     PromotionPage(Desktop ui){
         super(ui,"Promotions","促销活动");
         JPanel shell=card(new BorderLayout(8,8));
-        offers=table("offer.list",new String[]{"Promotion","Version","Valid from","Through","Eligible barcodes"},
-                new String[]{"活动","版本","开始日期","结束日期","适用商品条码"});
+        offers=table("offer.list",new String[]{"Promotion","Offer type","Valid from","Through","Eligible barcodes"},
+                new String[]{"活动","优惠方式","开始日期","结束日期","适用商品条码"});
         shell.add(new JScrollPane(offers),BorderLayout.CENTER);
         JPanel edit=stack(), select=strip(), dates=strip(), terms=strip(), products=strip(), buttons=strip();
         select.add(entry("Promotion ID","活动编号",id)); select.add(action("offer.load","View current values","查看当前值",this::load));
@@ -50,14 +50,14 @@ final class PromotionPage extends DeskForm {
             if(!e.getValueIsAdjusting()&&offers.getSelectedRow()>=0){id.setText(String.valueOf(offers.getValueAt(offers.getSelectedRow(),0)));load();}
         });
         type.addActionListener(e->toggle());
-        ui.language(()->{type.repaint();versionLabel();});reset();
+        ui.language(()->{type.repaint();versionLabel();refresh();});reset();
     }
-    private void versionLabel(){current.setText(version==0?ui.t("New","新活动"):"v"+version);}
+    private void versionLabel(){current.setText(version==0?ui.t("New","新活动"):ui.t("Editing promotion","编辑活动"));}
     private void toggle(){boolean pct=type.getSelectedItem()==Promotion.Kind.PERCENT;percent.setEnabled(pct);threshold.setEnabled(!pct);reduction.setEnabled(!pct);}
     private void refresh(){
         List<Object[]> data=new ArrayList<>();
         for(var o:ui.sales.promotions(ui.session())){
-            Promotion p=o.promotion();data.add(new Object[]{p.promotionId(),o.version(),p.startsOn(),p.endsOn(),String.join(", ",new TreeSet<>(p.barcodes()))});
+            Promotion p=o.promotion();data.add(new Object[]{p.promotionId(),p.kind()==Promotion.Kind.PERCENT?ui.t("Percentage payable","折扣"):ui.t("Threshold reduction","满减"),p.startsOn(),p.endsOn(),String.join(", ",new TreeSet<>(p.barcodes()))});
         }rows(offers,data);
     }
     private void reset(){

@@ -10,7 +10,7 @@ final class AfterSalePage extends DeskForm {
     private final JTextField draft = field("after.id", 32), voucher=field("after.voucher",18);
     private final JTextField qty=field("after.qty",3), reason=field("after.reason",17), disposition=field("after.disposition",18);
     private final JTextField replacement=field("after.replacement",9), outQty=field("after.outQty",3);
-    private final JCheckBox opened=new JCheckBox(), quality=new JCheckBox(), cash=new JCheckBox();
+    private final JCheckBox opened=new JCheckBox(), quality=new JCheckBox();
     private final JComboBox<String> kind=named(new JComboBox<>(new String[]{"EXCHANGE","REFUND"}),"after.kind");
     private final JTable originals, entered;
     private final JLabel settlement=named(new JLabel(),"after.settlement"), detail=new JLabel(" ");
@@ -45,8 +45,8 @@ final class AfterSalePage extends DeskForm {
         reader.add(access,BorderLayout.NORTH);
         originals=table("after.scope",new String[]{"Sale line","Original sale","Product","Sale date","Sold","Unit price","Discount","Paid","Units left","Value left"},
                 new String[]{"原销售行","原单","商品","销售日期","售出","单价","优惠","实付","剩余件数","剩余金额"});
-        originals.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        int[] widths={170,170,150,150,65,80,80,80,80,88};
+        originals.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        int[] widths={104,110,172,98,62,68,62,66,72,79};
         for(int i=0;i<widths.length;i++) originals.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         right(originals,4,5,6,7,8,9);
         JPanel returned=new JPanel(new BorderLayout()); returned.setOpaque(false);
@@ -77,11 +77,11 @@ final class AfterSalePage extends DeskForm {
         summary.add(route);
         settlement.setForeground(GREEN); settlement.setFont(settlement.getFont().deriveFont(Font.BOLD,24f));
         summary.add(settlement); summary.add(detail);
-        cash.setName("after.cash"); cash.setOpaque(false); summary.add(cash);
+
         post=action("after.confirm","Confirm transaction","确认办理",this::post); primary(post); summary.add(post);
         form.add(summary,BorderLayout.SOUTH);
         tabs.addTab("",form);
-        cash.addActionListener(e->update());
+
         kind.setRenderer(new DefaultListCellRenderer(){
             @Override public Component getListCellRendererComponent(JList<?> l,Object v,int i,boolean s,boolean f){
                 JLabel r=(JLabel)super.getListCellRendererComponent(l,v,i,s,f);
@@ -92,35 +92,35 @@ final class AfterSalePage extends DeskForm {
             tabs.setTitleAt(0,ui.t("Process with voucher","凭证办理"));
             tabs.setTitleAt(1,ui.t("Items and settlement","明细与结算"));
             opened.setText(ui.t("Opened","已开封")); quality.setText(ui.t("Quality issue","质量问题"));
-            cash.setText(ui.t("Verified payment, refund or zero difference","已核实实际收款、退款或零差额"));
-            kind.repaint(); update();
+
+            kind.repaint(); if(originals!=null)showScope();update();
         });
         fresh();
     }
     private AfterSale.Input input() {return new AfterSale.Input(List.copyOf(surrenders),List.copyOf(outgoing));}
     private void fresh(){
-        id=Store.id("AS");version=0;key=Store.key();replaces=null;readKey=null;readVoucher=null;
+        id=ui.store().number("AS");version=0;key=Store.key();replaces=null;readKey=null;readVoucher=null;
         persisted=null;completed=false;scope=List.of();surrenders.clear();outgoing.clear();
-        reason.setText("");disposition.setText("");replacement.setText("");voucher.setText("");draft.setText(id);
+        reason.setText("");disposition.setText("");replacement.setText("");voucher.setText("");draft.setText(ui.store().publicNumber(id));
         tabs.setSelectedIndex(0); resetQuote(); showScope();
     }
     void closePostedTarget(String target){ if(!completed && target.equals(id)) fresh(); }
     void resume(String target,String previous){
-        AfterSale.Draft saved=ui.after.draft(ui.session(),target);
-        fresh();id=saved.id();draft.setText(id);version=saved.version();persisted=saved.input();replaces=previous;
+        AfterSale.Draft saved=ui.after.draft(ui.session(),ui.store().internalNumber(target));
+        fresh();id=saved.id();draft.setText(ui.store().publicNumber(id));version=saved.version();persisted=saved.input();replaces=previous;
         surrenders.addAll(persisted.surrenders());outgoing.addAll(persisted.outgoing());
         List<String> keys=ui.after.readKeys(ui.session(),id);
         if(!keys.isEmpty()){
             readKey=keys.get(keys.size()-1);scope=ui.after.disclose(ui.session(),id,readKey);
-            if(!scope.isEmpty()) voucher.setText(scope.get(0).saleId());
+            if(!scope.isEmpty()) voucher.setText(ui.store().publicNumber(scope.get(0).saleId()));
         }
         showScope();resetQuote();
-        ui.message("Saved draft opened · "+id,"已打开保存的草稿 · "+id);
+        ui.message("Saved draft opened · "+ui.store().publicNumber(id),"已打开保存的草稿 · "+ui.store().publicNumber(id));
     }
     private void read(boolean replay){
         if(completed) throw new IllegalStateException("Open a new draft. / 请办理新售后。");
         scope=List.of();showScope();
-        String exact=voucher.getText().trim();
+        String exact=ui.store().internalNumber(voucher.getText().trim());
         if(replay && readKey==null) throw new IllegalStateException("No read to check. / 没有可复查的读取。");
         if(!replay){ readKey=Store.key();readVoucher=exact; }
         try{
@@ -128,17 +128,20 @@ final class AfterSalePage extends DeskForm {
                     ui.after.readOriginal(ui.session(),id,replay?readVoucher:exact,List.of(),readKey);
             AfterSale.Draft saved=ui.after.draft(ui.session(),id);
             version=saved.version();persisted=saved.input();showScope();
-            ui.message("Voucher read recorded · "+readKey,"凭证读取已留痕 · "+readKey);
+            ui.message("Receipt checked. Select an item to continue.","已核对凭证，请选择要办理的商品。");
         }catch(RuntimeException failure){
-            ui.message("Read incomplete. Check the original read. "+failure.getMessage(),
-                    "读取未完成。请核对原读取。"+failure.getMessage());
+            ui.message("Read incomplete. Check the receipt and try again.","读取未完成，请核对凭证后重试。");
         }
+    }
+    private static String saleDay(String instant) {
+        return java.time.Instant.parse(instant).atZone(java.time.ZoneId.of("Asia/Shanghai")).toLocalDate().toString();
     }
     private void showScope(){
         List<Object[]> data=new ArrayList<>();
-        for(var line:scope) data.add(new Object[]{line.lineId(),line.saleId(),line.name(),line.soldAt(),
+        for(var line:scope) data.add(new Object[]{ui.store().publicNumber(line.lineId()),ui.store().publicNumber(line.saleId()),line.displayName(ui.isChinese()),saleDay(line.soldAt()),
                 line.quantity(),money(line.unitPrice()),money(line.discount()),money(line.paid()),line.remaining(),money(line.remainingAmount())});
-        rows(originals,data);if(!data.isEmpty()) originals.setRowSelectionInterval(0,0);
+        int selected=originals.getSelectedRow();rows(originals,data);
+        if(!data.isEmpty()){int r=Math.max(0,Math.min(data.size()-1,selected));originals.setRowSelectionInterval(r,r);}
     }
     private AfterSale.Original selectOriginal(){
         int row=originals.getSelectedRow();
@@ -148,7 +151,7 @@ final class AfterSalePage extends DeskForm {
     private void addLine(){
         if(completed)return;
         var line=selectOriginal();
-        String k=String.valueOf(kind.getSelectedItem()), lineId=Store.id("AL");
+        String k=String.valueOf(kind.getSelectedItem()), lineId=ui.store().number("AL");
         int units=quantity(qty.getText());String why=reason.getText(),where=disposition.getText();
         if(where.isBlank() || (!quality.isSelected() && why.isBlank()))
             throw new IllegalArgumentException("Enter the reason and actual disposition. / 请填写具体原因与交回品实际去向。");
@@ -157,21 +160,21 @@ final class AfterSalePage extends DeskForm {
             String barcode=replacement.getText().trim();int issued=quantity(outQty.getText());
 
             boolean paired=quality.isSelected()&&barcode.equals(line.barcode())&&issued==units;
-            issue=new AfterSale.Outgoing(Store.id("OUT"),barcode,issued,paired?lineId:null);
+            issue=new AfterSale.Outgoing(ui.store().number("OUT"),barcode,issued,paired?lineId:null);
         }
         surrenders.add(new AfterSale.Surrender(lineId,line.lineId(),k,units,opened.isSelected(),
                 quality.isSelected(),why,where));if(issue!=null)outgoing.add(issue);resetQuote();
     }
     private void addReplacement(){
         if(completed)return;
-        outgoing.add(new AfterSale.Outgoing(Store.id("OUT"),replacement.getText().trim(),quantity(outQty.getText()),null));resetQuote();
+        outgoing.add(new AfterSale.Outgoing(ui.store().number("OUT"),replacement.getText().trim(),quantity(outQty.getText()),null));resetQuote();
     }
     private void removeLine(){
         if(completed)return;int row=entered.getSelectedRow();if(row<0)return;
         if(row<surrenders.size()){var removed=surrenders.remove(row);outgoing.removeIf(x->removed.lineId().equals(x.qualityLineId()));}
         else outgoing.remove(row-surrenders.size());resetQuote();
     }
-    private void resetQuote(){quote=null;cash.setSelected(false);key=Store.key();update();}
+    private void resetQuote(){quote=null;key=Store.key();update();}
     private void save(){
         if(completed)return;
         AfterSale.Input now=input();
@@ -179,15 +182,15 @@ final class AfterSalePage extends DeskForm {
             ui.after.saveDraft(ui.session(),id,version,now,Store.key());
             var saved=ui.after.draft(ui.session(),id);version=saved.version();persisted=saved.input();resetQuote();
         }
-        ui.message("Draft saved · "+id+" · v"+version,"草稿已保存 · "+id+" · v"+version);
+        ui.message("Draft saved · "+ui.store().publicNumber(id),"草稿已保存 · "+ui.store().publicNumber(id));
     }
     private void preview(){
         if(completed)return;
-        quote=null;cash.setSelected(false);update();
+        quote=null;update();
         quote=ui.after.preview(ui.session(),id,version,input());update();
     }
     private void post(){
-        if(completed || quote==null || !cash.isSelected())return;
+        if(completed || quote==null)return;
         if(!input().equals(persisted)){
             String accepted=quote.basis();
             save();preview();
@@ -195,27 +198,27 @@ final class AfterSalePage extends DeskForm {
                 ui.message("Settlement changed. Review the amounts and payment facts again.",
                         "结算已变化，请重新核对金额及实际款项。");return;
             }
-            cash.setSelected(true);
+
         }
         try{
             ui.after.confirm(ui.session(),id,version,input(),quote,true,key,replaces);
-            completed=true;update();ui.message("Completed · "+id,"已完成 · "+id);
+            completed=true;update();ui.message("Completed · "+ui.store().publicNumber(id),"已完成 · "+ui.store().publicNumber(id));
         }catch(RuntimeException failed){ui.error(failed);ui.recover("AFTERSALE_CONFIRM",id,key);}
     }
     private void update(){
         if(post==null)return;
         var data=new ArrayList<Object[]>();
         for(var s:surrenders){
-            String amount="", left="";
+            String amount="", left="", original=ui.store().publicNumber(s.originalLineId());
             if(quote!=null)for(var a:quote.allocations())if(a.line().lineId().equals(s.lineId())){
-                amount=money(a.amount());left=a.remaining()+" / ¥ "+money(a.remainingAmount());
+                original=a.original().displayName(ui.isChinese())+" · "+original;amount=money(a.amount());left=a.remaining()+" / ¥ "+money(a.remainingAmount());
             }
             data.add(new Object[]{s.kind().equals("EXCHANGE")?ui.t("Exchange","换货"):ui.t("Return","退货"),
-                    s.originalLineId(),s.quantity(),s.reason(),s.disposition(),amount,left});
+                    original,s.quantity(),s.reason(),s.disposition(),amount,left});
         }
         for(var o:outgoing){
-            String amount="";if(quote!=null)for(var i:quote.issues())if(i.line().lineId().equals(o.lineId()))amount=money(i.amount());
-            data.add(new Object[]{ui.t("Replacement","替代品"),o.barcode(),o.quantity(),"","",amount});
+            String amount="", product=o.barcode();if(quote!=null)for(var i:quote.issues())if(i.line().lineId().equals(o.lineId())){amount=money(i.amount());product=i.displayName(ui.isChinese())+" · "+product;}
+            data.add(new Object[]{ui.t("Replacement","替代品"),product,o.quantity(),"","",amount});
         }
         rows(entered,data);
         String heading=quote==null?ui.t("Preview settlement","预览结算"):
@@ -224,8 +227,13 @@ final class AfterSalePage extends DeskForm {
         settlement.setText((completed?ui.t("Completed · ","已完成 · "):"")+heading+(quote==null?"":money(quote.net().abs())));
         detail.setText(quote==null?" ":ui.t("Credit ¥","原物抵扣 ¥")+money(quote.credit())+
                 ui.t("    Refund ¥","    退货退款 ¥")+money(quote.refunds())+ui.t("    Replacement ¥","    替代品 ¥")+money(quote.outgoing())+
-                (completed?"    "+id:""));
-        post.setVisible(ui.actor().role().equals("CLERK")); cash.setVisible(ui.actor().role().equals("CLERK")); post.setEnabled(!completed && quote!=null && cash.isSelected());
+                (completed?"    "+ui.store().publicNumber(id):""));
+        boolean clerk=ui.actor().role().equals("CLERK");post.setVisible(clerk && !completed);post.setEnabled(clerk && !completed && quote!=null);
+        if(quote!=null){
+            String amount=money(quote.net().abs());
+            post.setText(quote.net().signum()>0?ui.t("Confirm ¥"+amount+" received","确认已补收 ¥"+amount):
+                    quote.net().signum()<0?ui.t("Confirm ¥"+amount+" refunded","确认已退款 ¥"+amount):ui.t("Confirm even exchange","确认零差额办理"));
+        }else post.setText(ui.t("Complete transaction","完成办理"));
     }
     private void cancelDraft(){
         if(completed || !ui.confirm("Cancel this after-sales draft? Saved voucher reads remain available for audit.",

@@ -79,7 +79,7 @@ public final class GuiDriver {
         });
     }
     public void click(String id)throws Exception{
-        edt(()->{AbstractButton b=(AbstractButton)component(id);if(!b.isEnabled())throw new AssertionError("Disabled · "+id+" · "+read("status"));
+        edt(()->{AbstractButton b=(AbstractButton)component(id.equals("language")?(ui.isChinese()?"language.en":"language.zh"):id);if(!b.isEnabled())throw new AssertionError("Disabled · "+id+" · "+read("status"));
             b.doClick(0);return null;});
     }
     public void confirm(String id)throws Exception{
@@ -113,6 +113,33 @@ public final class GuiDriver {
             Graphics2D g=result.createGraphics();try{ui.printAll(g);}finally{g.dispose();}return result;
         });
         ImageIO.write(image,"png",output.resolve(name+".png").toFile());
+        edt(()->{audit(ui);return null;});
+        log("  Checked visible labels and rendered table/combo values in "+name+".png");
+    }
+    private static void checkText(String value) {
+        if(Desktop.technical(value))throw new AssertionError("Technical text visible in desktop: "+value);
+    }
+    private static void rendered(Component c){
+        if(c instanceof JLabel label)checkText(label.getText());
+        if(c instanceof AbstractButton button)checkText(button.getText());
+        if(c instanceof JTextComponent field)checkText(field.getText());
+    }
+    @SuppressWarnings({"rawtypes","unchecked"})
+    private static void audit(Component c) {
+        if(!c.isShowing())return;
+        rendered(c);
+        if(c instanceof JTable table){
+            for(int col=0;col<table.getColumnCount();col++){
+                checkText(String.valueOf(table.getColumnModel().getColumn(col).getHeaderValue()));
+                for(int row=0;row<table.getRowCount();row++)
+                    rendered(table.prepareRenderer(table.getCellRenderer(row,col),row,col));
+            }
+        }else if(c instanceof JComboBox combo && combo.getRenderer()!=null){
+            rendered(combo.getRenderer().getListCellRendererComponent(new JList<>(),combo.getSelectedItem(),-1,false,false));
+        }else if(c instanceof JTabbedPane tabs){
+            for(int i=0;i<tabs.getTabCount();i++)checkText(tabs.getTitleAt(i));
+        }
+        if(c instanceof Container panel)for(Component child:panel.getComponents())audit(child);
     }
     public void log(String s)throws IOException{
         System.out.println(s);

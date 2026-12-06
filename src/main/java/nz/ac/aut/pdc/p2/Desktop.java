@@ -13,6 +13,18 @@ import javax.swing.border.EmptyBorder;
 
 /** Delivered Swing entry point. The frame owns display state; only services touch the database. */
 public final class Desktop extends JFrame {
+    private static final java.util.regex.Pattern INTERNAL_TEXT = java.util.regex.Pattern.compile(
+            "(?is)\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b"
+            + "|\\{\\s*\"[A-Za-z_][\\w.]*\"\\s*:|\\b(?:SQLSTATE|SQLException|COMMIT_ORDINAL|REQUEST_KEY|CANONICAL_INPUT|OP_INTENT|OP_RESULT|DETAIL_SNAPSHOT|AMOUNT_SIGNED)\\b"
+            + "|\\bSELECT\\s+.{1,80}?\\s+FROM\\s+|\\b(?:java\\.sql|org\\.apache\\.derby)\\.");
+    static boolean technical(String text) { return text!=null && INTERNAL_TEXT.matcher(text).find(); }
+    private static void recordFailure(Path database, Throwable problem) {
+        Path log=database.toAbsolutePath().resolveSibling("desktop-errors.log");
+        try (var writer=new java.io.PrintWriter(java.nio.file.Files.newBufferedWriter(log,
+                java.nio.charset.StandardCharsets.UTF_8,java.nio.file.StandardOpenOption.CREATE,java.nio.file.StandardOpenOption.APPEND))){
+            writer.println(java.time.Instant.now());problem.printStackTrace(writer);
+        } catch (java.io.IOException unavailable) { problem.printStackTrace(System.err); }
+    }
     private final Store store;
     private Store.Session session;
     private Store.Actor actor;
@@ -49,7 +61,8 @@ public final class Desktop extends JFrame {
                 frame.setVisible(true);
             });
         } catch (Exception error) {
-            String message = "Unable to open the store database. / 无法打开门店数据库。\n" + chosen + "\n" + error.getMessage();
+            recordFailure(chosen,error);
+            String message = "Unable to open this store. Its files have been kept for recovery.\n无法打开此门店，已保留文件供恢复。\n" + chosen;
             System.err.println(message);
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null, message, "Supermarket", JOptionPane.ERROR_MESSAGE));
         }
@@ -86,6 +99,7 @@ public final class Desktop extends JFrame {
         setLocationRelativeTo(null);
         loginPage();
     }
+    public boolean isChinese() { return chinese; }
     public Store store() { return store; }
     public Store.Session session() { return session; }
     public Store.Actor actor() { return actor; }
@@ -115,10 +129,17 @@ public final class Desktop extends JFrame {
     }
     void error(RuntimeException ex) {
         String full = ex.getMessage();
-        if (full == null || full.isBlank()) full = ex.getClass().getSimpleName();
-        String[] parts = full.split(" / ", 2);
-        message(parts[0], parts.length == 2 ? parts[1] : "操作未完成 · " + full);
-        status.setForeground(DeskForm.ERROR);
+        boolean databaseFailure=false;
+        for(Throwable cause=ex;cause!=null;cause=cause.getCause())if(cause instanceof java.sql.SQLException
+                ||cause instanceof com.fasterxml.jackson.core.JsonProcessingException)databaseFailure=true;
+        if(databaseFailure || technical(full) || full==null || !full.contains(" / ")) {
+            recordFailure(store.path,ex);
+            message("The operation could not be completed. Reopen the document to check its status.",
+                    "办理未完成。请重新打开这张单据，查看办理结果。");
+        } else {
+            String[] parts=full.split(" / ",2);
+            message(parts[0],parts[1]);
+        }        status.setForeground(DeskForm.ERROR);
     }
     public boolean confirm(String en, String zh) {
         Object[] choices = { t("Continue", "继续"), t("Go back", "返回") };
@@ -157,16 +178,44 @@ public final class Desktop extends JFrame {
             identity.setName("identity"); identity.setForeground(Color.WHITE);
             actions.add(identity);
         }
-        JButton lang = button("中文", "English", () -> {
-            chinese = !chinese;
-            for (Runnable update : List.copyOf(translations)) update.run();
-            revalidate(); repaint();
-        });
-        actions.add(DeskForm.named(lang, "language"));
         if (actor != null)
             actions.add(DeskForm.named(button("Sign out", "退出登录", this::logout), "logout"));
+        actions.add(languageSelector());
         head.add(actions, BorderLayout.EAST);
         return head;
+    }
+
+    private JPanel languageSelector() {
+        JPanel selector = new JPanel(new GridLayout(1, 2));
+        selector.setName("language");
+        selector.setOpaque(false);
+        ButtonGroup group = new ButtonGroup();
+        for (boolean zh : new boolean[]{false,true}) {
+            JToggleButton option = new JToggleButton(zh ? "中文" : "English");
+            option.setName(zh ? "language.zh" : "language.en");
+            option.setMnemonic(zh ? KeyEvent.VK_Z : KeyEvent.VK_E);
+            option.setFont(option.getFont().deriveFont(Font.BOLD));
+            option.setContentAreaFilled(false);
+            option.setOpaque(true);
+            option.setPreferredSize(new Dimension(80,33));
+            option.setBorder(BorderFactory.createLineBorder(new Color(196,215,209)));
+            group.add(option);
+            selector.add(option);
+            language(() -> {
+                boolean active=chinese==zh;
+                option.setSelected(active);
+                option.setBackground(active ? Color.WHITE : DeskForm.INK);
+                option.setForeground(active ? DeskForm.INK : Color.WHITE);
+                option.getAccessibleContext().setAccessibleDescription(active ? t("Current language","当前语言") : t("Choose language","选择语言"));
+            });
+            option.addActionListener(e -> {
+                if(chinese==zh)return;
+                chinese=zh;
+                for(Runnable update : List.copyOf(translations))update.run();
+                revalidate();repaint();
+            });
+        }
+        return selector;
     }
 
     private void loginPage() {
@@ -229,7 +278,7 @@ public final class Desktop extends JFrame {
         if (!actor.role().equals("CLERK"))
             page(nav, "offers", "Promotions", "促销活动", new PromotionPage(this));
         page(nav, "history", "History", "历史", historyPage);
-        page(nav, "recovery", "Original operation result", "原操作结果", recoveryPage);
+        page(nav, "recovery", "Check payments", "查询收退款", recoveryPage);
         showPage(actor.role().equals("CLERK") ? "checkout" : "inventory");
         recoveryPage.scan(true);
         revalidate(); repaint();

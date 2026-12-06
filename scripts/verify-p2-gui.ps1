@@ -80,7 +80,7 @@ try {
         Invoke-GuiCase GuiSalesRoutes 'sales/ac05' @('ac05','ac05-reopen')
     }
     if ($Suite -in 'All','Inventory') {
-        foreach ($stage in 'shortage','discrepancy','receipt-faults') { Invoke-GuiCase InventoryGuiProbe "inventory/$stage" @($stage) }
+        foreach ($stage in 'shortage','discrepancy','receipt-faults','catalog-labels') { Invoke-GuiCase InventoryGuiProbe "inventory/$stage" @($stage) }
         Invoke-GuiCase InventoryGuiProbe 'inventory/cloth' @('cloth-save','cloth-review')
         Invoke-GuiCase InventoryGuiProbe 'inventory/no-image' @('cloth-no-image')
         Invoke-GuiCase InventoryGuiProbe 'inventory/reversal' @('reversal-start','reversal-reopen')

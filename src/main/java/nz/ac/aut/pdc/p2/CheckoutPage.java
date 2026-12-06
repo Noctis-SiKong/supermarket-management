@@ -15,7 +15,7 @@ final class CheckoutPage extends DeskForm {
     private final JLabel state = new JLabel(), amount = named(new JLabel(), "sale.amount");
     private final JLabel doc = named(new JLabel(), "sale.document"), offers = new JLabel(" ");
     private final JTable lines;
-    private final JCheckBox cash = named(new JCheckBox(), "sale.cash");
+    private final JLabel receiptLabel;
     private final JButton commit, add, remove, cancel;
     private final JPanel controls = card(new BorderLayout(4, 5));
     private final Map<String,Sales.Item> basket = new LinkedHashMap<>();
@@ -29,21 +29,36 @@ final class CheckoutPage extends DeskForm {
         super(ui, "Checkout", "收银台");
         JPanel body = new JPanel(new BorderLayout(8, 8));
         body.setOpaque(false);
-        JPanel picker = strip();
+        JPanel picker = new JPanel(new GridBagLayout()); picker.setOpaque(false);
         products.setMaximumRowCount(12);
         products.setRenderer(new DefaultListCellRenderer() {
             @Override public Component getListCellRendererComponent(JList<?> list,Object value,int index,boolean selected,boolean focus) {
                 JLabel label=(JLabel)super.getListCellRendererComponent(list,value,index,selected,focus);
-                if (value instanceof Inventory.Product p) label.setText(p.barcode() + "   " + p.name());
+                if (value instanceof Inventory.Product p) label.setText(p.barcode() + "   " + p.displayName(CheckoutPage.this.ui.isChinese()));
                 return label;
             }
         });
-        picker.add(entry("Barcode or name", "条码或名称", search));
-        picker.add(action("sale.find", "Find", "查找", this::loadProducts));
-        picker.add(entry("Product", "商品", products)); picker.add(entry("Quantity", "数量", qty));
         add = action("sale.add", "Add to basket", "加入购物篮", this::addItem);
-        picker.add(add);
-        controls.add(picker, BorderLayout.NORTH);
+        JButton find=action("sale.find", "Find", "查找", this::loadProducts);
+        for(JComponent control:List.of(search,find,products,qty,add)){
+            Dimension pref=control.getPreferredSize();
+            control.setPreferredSize(new Dimension(control==products?270:control==find?80:control==add?158:pref.width,34));
+        }
+        JComponent[] inputs={entry("Barcode or name","条码或商品名",search),find,entry("Product","商品",products),entry("Quantity","数量",qty),add};
+        Runnable arrange=()->{
+            boolean narrow=getWidth()>0 && getWidth()<860;
+            picker.removeAll();
+            for(int i=0;i<inputs.length;i++){
+                GridBagConstraints c=new GridBagConstraints();
+                c.gridx=narrow&&i>=2?i-2:i; c.gridy=narrow&&i>=2?1:0;
+                c.anchor=GridBagConstraints.SOUTHWEST;c.insets=new Insets(3,4,3,4);
+                picker.add(inputs[i],c);
+            }
+            GridBagConstraints space=new GridBagConstraints();space.gridx=narrow?3:5;space.weightx=1;space.fill=GridBagConstraints.HORIZONTAL;
+            picker.add(Box.createHorizontalGlue(),space);picker.revalidate();
+        };
+        arrange.run();
+        addComponentListener(new java.awt.event.ComponentAdapter(){public void componentResized(java.awt.event.ComponentEvent e){arrange.run();}});        controls.add(picker, BorderLayout.NORTH);
         JPanel feedback = strip(); feedback.add(stock); feedback.add(validation);
         validation.setForeground(ERROR); controls.add(feedback, BorderLayout.SOUTH);
         body.add(controls, BorderLayout.NORTH);
@@ -62,11 +77,11 @@ final class CheckoutPage extends DeskForm {
         state.setFont(state.getFont().deriveFont(Font.BOLD, 16f));
         amount.setFont(amount.getFont().deriveFont(Font.BOLD, 32f));
         amount.setForeground(GREEN); doc.setName("sale.document");
-        total.add(state); total.add(amount); total.add(doc); till.add(total, BorderLayout.WEST);
+        receiptLabel=ui.label("Receipt number","小票号"); receiptLabel.setLabelFor(doc);
+        JPanel receiptLine=new JPanel(new FlowLayout(FlowLayout.LEADING,0,0));receiptLine.setOpaque(false);receiptLine.add(receiptLabel);receiptLine.add(Box.createHorizontalStrut(8));receiptLine.add(doc);
+        state.setAlignmentX(Component.LEFT_ALIGNMENT);amount.setAlignmentX(Component.LEFT_ALIGNMENT);receiptLine.setAlignmentX(Component.LEFT_ALIGNMENT);
+        total.add(state); total.add(amount); total.add(receiptLine); till.add(total, BorderLayout.WEST);
         JPanel choices = stack();
-        cash.setOpaque(false);
-        ui.language(() -> cash.setText(ui.t("Payment received from customer", "已收到顾客款项")));
-        choices.add(cash);
         commit = action("sale.confirm", "Confirm payment and complete sale", "确认收款并完成销售", this::post);
         primary(commit); choices.add(commit);
         cancel = action("sale.cancel", "Cancel sale", "取消销售", this::cancelOrNew);
@@ -75,7 +90,7 @@ final class CheckoutPage extends DeskForm {
         products.addActionListener(e -> { if (!updating && !posted) recalculate(); });
         watch(qty, () -> { if (!updating && !posted) recalculate(); });
         search.addActionListener(e -> loadProducts());
-        cash.addActionListener(e -> updatePayment());
+
         ui.language(this::render);
         reset(null, null);
     }
@@ -95,10 +110,10 @@ final class CheckoutPage extends DeskForm {
         }
     }
     private void reset(String docId, String previous) {
-        target = docId == null ? Store.id("SALE") : docId; key = Store.key(); replaces = previous;
+        target = docId == null ? ui.store().number("SALE") : docId; key = Store.key(); replaces = previous;
         posted = false; quoted = List.of(); quote = null; basket.clear(); stableLines.clear();
-        updating = true; qty.setText(""); search.setText(""); cash.setSelected(false); updating = false;
-        controls.setVisible(true); cash.setVisible(true); commit.setVisible(true); remove.setVisible(true);
+        updating = true; qty.setText(""); search.setText(""); updating = false;
+        controls.setVisible(true); commit.setVisible(true); remove.setVisible(true);
         loadProducts();
     }
     void closePostedTarget(String id) { if (!posted && id.equals(target)) reset(null, null); }
@@ -113,7 +128,7 @@ final class CheckoutPage extends DeskForm {
     }
     private Inventory.Product selected() { return (Inventory.Product)products.getSelectedItem(); }
     private void recalculate() {
-        quote=null; quoted=List.of(); validation.setText(" "); cash.setSelected(false);
+        quote=null; quoted=List.of(); validation.setText(" ");
         try {
             Map<String,Sales.Item> current = new LinkedHashMap<>(basket);
             Inventory.Product p = selected();
@@ -122,12 +137,12 @@ final class CheckoutPage extends DeskForm {
                 Sales.Item old=current.get(p.barcode());
                 if(old!=null) n += old.quantity();
                 if(n>p.shelf()) {
-                    String en = p.name()+" · Only "+p.shelf()+" "+p.unit()+" on shelf, "+n+" requested.";
-                    String zh = p.name()+" · 在架仅 "+p.shelf()+" "+p.unit()+"，需要 "+n+" "+p.unit()+"。";
+                    String en = p.displayName(false)+" · Only "+p.displayQuantity(Math.toIntExact(p.shelf()),false)+" on shelf, "+n+" requested.";
+                    String zh = p.displayName(true)+" · 在架仅 "+p.shelf()+" "+p.displayUnit(true)+"，需要 "+n+" "+p.displayUnit(true)+"。";
                     validation.putClientProperty("en",en); validation.putClientProperty("zh",zh);
                     throw new IllegalArgumentException(en+" / "+zh);
                 }
-                String line=stableLines.computeIfAbsent(p.barcode(), b -> Store.id("SL"));
+                String line=stableLines.computeIfAbsent(p.barcode(), b -> ui.store().number("SL"));
                 current.put(p.barcode(),new Sales.Item(line,p.barcode(),n));
             }
             if (!current.isEmpty()) {
@@ -155,16 +170,16 @@ final class CheckoutPage extends DeskForm {
     private void render() {
         if (commit==null) return;
         Inventory.Product p=selected();
-        stock.setText(p==null?ui.t("No matching product", "未找到商品"):ui.t("W · Warehouse ","W · 在仓 ")+p.warehouse()+
-                ui.t("      S · On shelf ","      S · 在架可售 ")+p.shelf()+"      ¥ "+money(p.price())+" / "+p.unit());
+        stock.setText(p==null?ui.t("No matching product", "未找到商品"):ui.t("In warehouse (W)  ","仓库中（W） ")+p.warehouse()+
+                ui.t("      On shelf (S)  ","      货架可售（S） ")+p.shelf()+"      ¥ "+money(p.price())+" / "+p.displayUnit(ui.isChinese()));
         Object en=validation.getClientProperty("en"), zh=validation.getClientProperty("zh");
         validation.setText(en==null?" ":ui.t(en.toString(),zh.toString()));
         state.setText(posted?ui.t("Completed","已完成"):ui.t("Awaiting payment","待收款"));
         amount.setText((posted?ui.t("Received  ¥ ","实收  ¥ "):ui.t("Due  ¥ ","应收  ¥ "))+
                 (quote==null?"0.00":money(quote.paid())));
-        doc.setText(posted?target+"   ·   "+ui.actor().id():ui.t("Sale number   ","销售单号   ")+target);
+        receiptLabel.setVisible(posted);doc.setVisible(posted);doc.setText(posted?ui.store().publicNumber(target):"");
         List<Object[]> data=new ArrayList<>();
-        if(quote!=null) for(var line:quote.lines()) data.add(new Object[]{line.name(),line.quantity()+" "+line.unit(),
+        if(quote!=null) for(var line:quote.lines()) data.add(new Object[]{line.displayName(ui.isChinese()),units(line.quantity(),line.displayUnit(ui.isChinese()),ui.isChinese()),
                 money(line.price()),money(line.gross()),money(line.discount()),money(line.paid())});
         if(quote==null) for(var item:quoted)
             data.add(new Object[]{item.barcode(),item.quantity(),"","","",""});
@@ -174,16 +189,21 @@ final class CheckoutPage extends DeskForm {
                 String.join("   ·   ",quote.candidates().stream().map(c->c.promotion()+" ¥"+money(c.paid())).toList())
                 +"   →   "+quote.promotion():ui.t("No promotion", "无促销"));
         cancel.setText(posted?ui.t("New sale","新销售"):ui.t("Cancel sale","取消销售"));
-        updatePayment();
+        products.repaint();updatePayment();
     }
-    private void updatePayment() { commit.setEnabled(!posted && quote!=null && cash.isSelected()); }
+    private void updatePayment() {
+        String total=quote==null?"":money(quote.paid());
+        commit.setText(quote==null?ui.t("Confirm payment and finish sale","确认收款并完成销售"):
+                ui.t("Confirm ¥"+total+" received and finish sale","确认收款 ¥"+total+" 并完成销售"));
+        commit.setEnabled(!posted && quote!=null);
+    }
     private void post() {
-        if(quote==null || !cash.isSelected() || posted) return;
+        if(quote==null || posted) return;
         commit.setEnabled(false);
         try {
             ui.sales.confirm(ui.session(),target,quoted,quote,true,key,replaces);
-            posted=true; controls.setVisible(false); cash.setVisible(false); remove.setVisible(false); commit.setVisible(false);
-            render(); ui.message("Sale completed · "+target,"销售已完成 · "+target);
+            posted=true; controls.setVisible(false); remove.setVisible(false); commit.setVisible(false);
+            render(); ui.message(" ", " ");
         } catch(RuntimeException problem) {
             ui.error(problem);
             ui.recover("SALE_CONFIRM",target,key);

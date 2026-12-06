@@ -30,8 +30,8 @@ final class HistoryPage extends DeskForm {
         }));
         JPanel records=card(new BorderLayout(6,6));records.add(queryBar,BorderLayout.NORTH);records.add(new JScrollPane(documents),BorderLayout.CENTER);
         tabs.addTab("",records);
-        moves=List.of();movements=table("history.movements",new String[]{"Document number","Line","Operator","Position","Change","Commit order"},
-                new String[]{"来源单号","来源行","经办人","位置","变动","提交序"});
+        moves=List.of();movements=table("history.movements",new String[]{"Document number","Handled by","Location","Change","Time"},
+                new String[]{"来源单号","经办人","库存位置","变动","时间"});
         if(!ui.actor().role().equals("CLERK")){
             JPanel movementList=card(new BorderLayout());JPanel search=strip();
             search.add(entry("Product barcode","商品条码",product));
@@ -65,100 +65,126 @@ final class HistoryPage extends DeskForm {
         for(String k:keys)if(row.get(k)!=null)return row.get(k).toString();return "";
     }
     void refresh(){
-        docs=ui.history.list(ui.session(),query.getText().trim());
+        docs=ui.history.list(ui.session(),ui.store().internalNumber(query.getText().trim()));
         renderDocs();mode.show(body,"list");
     }
     private void renderDocs(){
         var data=new ArrayList<Object[]>();
-        for(var d:docs)data.add(new Object[]{value(d,"DOCUMENT_ID"),term(value(d,"KIND")),term(value(d,"STATUS")),
-                value(d,"CONFIRMED_BY","CREATED_BY"),value(d,"CONFIRMED_AT","CREATED_AT")});
+        for(var d:docs)data.add(new Object[]{number(value(d,"DOCUMENT_ID")),term(value(d,"KIND")),term(value(d,"STATUS")),
+                value(d,"CONFIRMED_BY","CREATED_BY"),time(d,"CONFIRMED_AT","CREATED_AT")});
         rows(documents,data);
     }
     void movements(String barcode){product.setText(barcode);tabs.setSelectedIndex(1);trace();}
     private void trace(){
         moves=ui.history.movements(ui.session(),product.getText().trim());
         var data=new ArrayList<Object[]>();
-        for(var m:moves)data.add(new Object[]{value(m,"DOCUMENT_ID"),value(m,"SOURCE_LINE_ID","LINE_ID"),
-                value(m,"ACTOR_ID","CONFIRMED_BY","CREATED_BY"),value(m,"POSITION"),value(m,"QUANTITY_DELTA"),value(m,"COMMIT_ORDINAL")});
+        for(var m:moves)data.add(new Object[]{number(value(m,"DOCUMENT_ID")),
+                value(m,"ACTOR_ID","CONFIRMED_BY","CREATED_BY"),place(value(m,"POSITION")),value(m,"QUANTITY_DELTA"),time(m,"COMPLETED_AT")});
         rows(movements,data);
     }
     private void open(String id){
         selected=null;facts.setText("");
-        selected=ui.history.detail(ui.session(),id);renderDetail();mode.show(body,"detail");
+        selected=ui.history.detail(ui.session(),ui.store().internalNumber(id));renderDetail();mode.show(body,"detail");
     }
-    private String term(String code){
-        return switch(code){
-            case "SALE"->ui.t("Sale","销售");case "AFTERSALE"->ui.t("After-sales","售后");case "TRANSFER"->ui.t("Replenishment","上架");
-            case "OPENING"->ui.t("Opening stock","期初");case "RECEIPT"->ui.t("Goods receipt","收货");case "LOSS"->ui.t("Loss","报损");
-            case "REVERSAL"->ui.t("Reversal","冲销");case "CONFIRMED"->ui.t("Completed","已完成");case "CANCELLED"->ui.t("Cancelled","已取消");
-            case "PENDING_REVIEW"->ui.t("Pending review","待审核");case "DRAFT"->ui.t("Draft","草稿");case "RETURNED"->ui.t("Returned","已退回");
-            case "SALE_CONFIRM"->ui.t("Confirm sale","确认销售");case "AFTERSALE_CONFIRM"->ui.t("Confirm after-sales","确认售后");case "READ_FOR_AFTERSALE"->ui.t("Voucher read","凭证读取");case "SURRENDER"->ui.t("Surrendered item","交回品");case "REPLACEMENT"->ui.t("Replacement","替代品");case "PENDING"->ui.t("Pending","待处理");
-            default->code;
+
+    private String term(String name){
+        return switch(name){
+            case "SALE","SALE_CONFIRM" -> ui.t("Sale","销售");
+            case "AFTERSALE","AFTERSALE_CONFIRM" -> ui.t("Return or exchange","退换货");
+            case "TRANSFER" -> ui.t("Move to shelf","上架");
+            case "OPENING" -> ui.t("Opening stock","期初库存");
+            case "RECEIPT","RECEIPT_APPROVE" -> ui.t("Goods received","收货");
+            case "RECEIPT_SUBMIT" -> ui.t("Sent for review","提交审核");
+            case "RECEIPT_SAVE","AFTERSALE_DRAFT" -> ui.t("Draft saved","草稿已保存");
+            case "RECEIPT_RETURN","NEEDS_CORRECTION" -> ui.t("Returned for correction","退回补正");
+            case "LOSS","LOSS_REGISTER" -> ui.t("Goods lost or damaged","报损");
+            case "LOSS_CORRECTION","CORRECTION" -> ui.t("Correction","修正登记");
+            case "REVERSAL","REVERSE" -> ui.t("Whole-document reversal","整单冲销");
+            case "CONFIRMED","APPROVED" -> ui.t("Completed","已完成");
+            case "CANCELLED" -> ui.t("Cancelled","已取消");
+            case "VOIDED","REVERSED" -> ui.t("Reversed","已冲销");
+            case "PENDING_REVIEW" -> ui.t("Pending review","待审核");
+            case "DRAFT" -> ui.t("Draft","草稿");
+            case "READ_FOR_AFTERSALE" -> ui.t("Original receipt read","已读取顾客凭证");
+            case "SURRENDER" -> ui.t("Returned goods","交回商品");
+            case "REPLACEMENT" -> ui.t("Replacement goods","换出商品");
+            case "REFUND" -> ui.t("Refund","退款");
+            case "EXCHANGE" -> ui.t("Exchange credit","换货抵扣");
+            default -> ui.t("Store transaction","门店业务");
         };
     }
+    private String number(String id){return id.isEmpty()?"":ui.store().publicNumber(id);}
+    private String time(Map<String,Object> row,String... keys){
+        for(String key:keys)if(row.get(key) instanceof java.sql.Timestamp ts)
+            return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(java.time.ZoneId.of("Asia/Shanghai")).format(ts.toInstant());
+        return "";
+    }
+    private String place(String p){return p.equals("W")?ui.t("Warehouse","仓库"):ui.t("Shelf","货架");}
     private void renderDetail(){
-        var b=new StringBuilder();
-        Map<String,Object> h=selected.header();
-        b.append(term(value(h,"KIND"))).append("   ·   ").append(term(value(h,"STATUS"))).append('\n')
-                .append(value(h,"DOCUMENT_ID")).append('\n').append(ui.t("Operator   ","经办人   "))
-                .append(value(h,"CONFIRMED_BY","CREATED_BY")).append("      ").append(value(h,"CONFIRMED_AT","CREATED_AT")).append('\n');
-        for(String key:List.of("TARGET_DOCUMENT_ID","REVERSED_BY","AUTHORIZED_BY","REASON"))
-            if(h.get(key)!=null)b.append(caption(key)).append("   ").append(h.get(key)).append('\n');
-        append(b,"Document lines","单据明细",selected.lines());append(b,"Money","款项",selected.money());
-        append(b,"Stock movements","库存流水",selected.stock());append(b,"Document events","业务记录",selected.events());
+        var h=selected.header();var b=new StringBuilder();
+        b.append(term(value(h,"KIND"))).append("   ·   ").append(term(value(h,"STATUS"))).append('\n');
+        line(b,ui.t("Receipt number","单号"),number(value(h,"DOCUMENT_ID")));
+        line(b,ui.t("Handled by","经办人"),value(h,"CONFIRMED_BY","CREATED_BY")+"    "+time(h,"CONFIRMED_AT","CREATED_AT"));
+        line(b,ui.t("Original document","相关原单"),number(value(h,"TARGET_DOCUMENT_ID")));
+        line(b,ui.t("Reversed under","冲销单号"),number(value(h,"REVERSED_BY")));
+        line(b,ui.t("Authorized by","授权人"),value(h,"AUTHORIZED_BY"));
+        line(b,ui.t("Reason","原因"),value(h,"REASON"));
+        for(var entry:selected.money())if(entry.get("AMOUNT_SIGNED") instanceof java.math.BigDecimal amount){
+            line(b,amount.signum()>0?ui.t("Received","实收"):amount.signum()<0?ui.t("Refunded","已退款"):ui.t("No payment difference","零差额"),
+                    "¥ "+money(amount.abs()));
+        }
+        for(var item:selected.lines())appendItem(b,item);
+        if(!selected.stock().isEmpty())b.append('\n').append(ui.t("Stock changes","库存变动")).append('\n');
+        for(var entry:selected.stock()){
+            int quantity=((Number)entry.get("QUANTITY_DELTA")).intValue();
+            b.append(value(entry,"BARCODE")).append("   ·   ").append(place(value(entry,"POSITION"))).append("   ")
+                    .append(quantity>0?"+":"").append(quantity).append('\n');
+        }
+        if(!selected.events().isEmpty())b.append('\n').append(ui.t("Activity","办理经过")).append('\n');
+        for(var ev:selected.events()){
+            b.append(time(ev,"OCCURRED_AT")).append("    ").append(value(ev,"ACTOR_ID")).append("    ").append(term(value(ev,"ACTION"))).append('\n');
+            if("READ_FOR_AFTERSALE".equals(ev.get("ACTION"))&&ev.get("DETAIL_SNAPSHOT")!=null)try{
+                var audit=Store.JSON.readTree(value(ev,"DETAIL_SNAPSHOT"));
+                line(b,ui.t("Original receipt","顾客凭证"),number(audit.path("sale").asText("")));
+                var scope=new ArrayList<String>();
+                for(var id:audit.path("returned_sale_line_ids"))scope.add(number(id.asText()));
+                line(b,ui.t("Receipt lines read","本次读取的原行"),String.join(", ",scope));
+            }catch(java.io.IOException invalid){line(b,ui.t("Voucher read","凭证读取"),ui.t("Saved","已留存"));}
+        }
         facts.setText(b.toString());facts.setCaretPosition(0);
     }
-    private void append(StringBuilder b,String en,String zh,List<Map<String,Object>> records){
-        if(records.isEmpty())return;b.append('\n').append(ui.t(en,zh)).append('\n');
-        for(var row:records){
-            var parts=new ArrayList<String>();
-            row.forEach((k,v)->{
-                if(v!=null && !k.equals("DOCUMENT_ID") && !k.equals("DRAFT_INPUT") && !k.equals("REQUEST_KEY")){
-                    parts.add(caption(k)+"  "+display(k,v));
-                }
-            });
-            b.append(String.join("    ·    ",parts)).append('\n');
+    private void appendItem(StringBuilder b,Map<String,Object> item){
+        String name=Sales.presentName(item,ui.isChinese()),unit=Sales.presentUnit(item,ui.isChinese()),code=value(item,"BARCODE");
+        if(value(item,"PRODUCT_NAME_SNAPSHOT").isBlank()){
+            String current=value(item,ui.isChinese()?"CURRENT_NAME_ZH":"CURRENT_NAME_EN");
+            if(!current.isBlank())name=current+ui.t(" (current name)","（现用商品名）");
+            unit=value(item,ui.isChinese()?"CURRENT_UNIT_ZH":"CURRENT_UNIT_EN");
         }
+        b.append('\n').append(name.isBlank()?code:name+"  ("+code+")").append("    × ").append(value(item,"QUANTITY"));
+        if(!unit.isBlank())b.append(" ").append(unit);
+        b.append('\n');
+        if("SALE".equals(item.get("LINE_KIND")))line(b,ui.t("Receipt line","小票行号"),number(value(item,"LINE_ID")));
+        line(b,ui.t("Original receipt line","原销售行号"),number(value(item,"ORIGINAL_SALE_LINE_ID")));
+        amount(b,ui.t("Unit price","单价"),item.get("UNIT_PRICE_SNAPSHOT"));
+        amount(b,ui.t("Discount","优惠"),item.get("DISCOUNT_AMOUNT"));
+        amount(b,ui.t("Paid for this line","本行实付"),item.get("PAID_AMOUNT"));
+        line(b,ui.t("Offer at checkout","成交时优惠"),offer(value(item,"PROMOTION_SNAPSHOT")));
+        amount(b,term(value(item,"SETTLEMENT_KIND")),item.get("APPLIED_AMOUNT"));
+        amount(b,ui.t("Replacement value","换出商品金额"),item.get("REPLACEMENT_AMOUNT"));
+        if(item.get("REMAINING_UNITS")!=null)line(b,ui.t("Still available to return","仍可退换"),
+                value(item,"REMAINING_UNITS")+" "+unit+"   /   ¥ "+value(item,"REMAINING_AMOUNT"));
+        line(b,ui.t("Where returned goods went","交回品去向"),value(item,"ACTUAL_DISPOSITION","DISPOSITION"));
     }
-    private String display(String key,Object value){
-        if(key.equals("PROMOTION_SNAPSHOT")){
-            if(value.equals("NONE"))return ui.t("No promotion","无促销");
-            try{
-                var p=Store.JSON.readTree(value.toString());
-                String terms=p.path("kind").asText().equals("PERCENT")
-                        ?ui.t("Pay ","按原价支付 ")+p.path("payPercent").decimalValue().toPlainString()+"%"
-                        :ui.t("Spend ¥","满 ¥")+p.path("threshold").asText()+ui.t(", reduce ¥","，减 ¥")+p.path("reduction").asText();
-                return p.path("id").asText()+"   "+terms+"   "+p.path("startsOn").asText()+" — "+p.path("endsOn").asText();
-            }catch(Exception ignored){return value.toString();}
-        }
-        if(key.equals("AMOUNT_SIGNED") && value instanceof java.math.BigDecimal n)
-            return (n.signum()>0?"+":"")+money(n);
-        if(key.equals("LINE_KIND")||key.equals("ACTION")||key.equals("DISPOSITION_STATE"))return term(value.toString());
-        return value.toString();
+    private String offer(String snapshot){
+        if(snapshot.isBlank())return "";
+        if(snapshot.equals("NONE"))return ui.t("No promotion","无促销");
+        try{
+            var p=Store.JSON.readTree(snapshot);
+            String terms=p.path("kind").asText().equals("PERCENT")?ui.t("Pay ","支付原价的 ")+p.path("payPercent").decimalValue().toPlainString()+"%":
+                    ui.t("Spend ¥","满 ¥")+p.path("threshold").asText()+ui.t(", save ¥","，减 ¥")+p.path("reduction").asText();
+            return terms+"   ("+p.path("id").asText()+")";
+        }catch(java.io.IOException ex){return ui.t("Offer applied","已享受优惠");}
     }
-    private String caption(String name){
-        return switch(name){
-            case "LINE_ID","SOURCE_LINE_ID"->ui.t("Line","行号");case "LINE_KIND","KIND"->ui.t("Type","类型");
-            case "BARCODE"->ui.t("Barcode","条码");case "QUANTITY"->ui.t("Quantity","数量");case "DISPOSITION"->ui.t("Disposition","实际去向");
-            case "AMOUNT","AMOUNT_SIGNED"->ui.t("Amount","金额");case "QUANTITY_DELTA"->ui.t("Change","变动");
-            case "POSITION"->ui.t("Position","位置");case "COMMIT_ORDINAL"->ui.t("Commit order","提交序");
-            case "ACTOR_ID","OPERATOR_ID"->ui.t("Operator","经办人");case "DETAIL_SNAPSHOT"->ui.t("Details","详情");
-            case "OCCURRED_AT"->ui.t("Time","时间");case "ACTION"->ui.t("Action","操作");case "UNIT_PRICE"->ui.t("Unit price","单价");
-            case "PROMOTION_SNAPSHOT"->ui.t("Offer at sale","成交促销");
-            case "PRODUCT_NAME_SNAPSHOT"->ui.t("Product at sale","成交商品名");case "UNIT_SNAPSHOT"->ui.t("Unit","包装单位");
-            case "UNIT_PRICE_SNAPSHOT"->ui.t("Price at sale","成交时单价");case "GROSS_AMOUNT"->ui.t("Gross","原价合计");
-            case "ACTUAL_DISPOSITION"->ui.t("Actual disposition","实际去向");case "DISPOSITION_STATE"->ui.t("Disposition status","处置状态");
-            case "SOURCE_POSITION"->ui.t("Source position","来源位置");case "ORIGIN"->ui.t("Origin","来源");case "LOSS_ID"->ui.t("Loss record","报损记录");
-            case "EVENT_ID"->ui.t("Event number","事件号");case "VERSION"->ui.t("Version","版本");case "ORIGINAL_SALE_LINE_ID"->ui.t("Original sale line","原销售行");
-            case "REVERSED_BY","REVERSE_OF_ID"->ui.t("Reversal link","冲销关联");case "TARGET_DOCUMENT_ID"->ui.t("Original document","原单");
-            case "AUTHORIZED_BY"->ui.t("Authorized by","授权人");case "REASON"->ui.t("Reason","原因");
-            case "REMAINING_UNITS"->ui.t("Units remaining","剩余件数");case "REMAINING_AMOUNT"->ui.t("Value remaining","剩余金额");
-            case "SETTLEMENT_KIND"->ui.t("Settlement type","结算类型");case "APPLIED_AMOUNT"->ui.t("Refund or credit","退款或抵扣");
-            case "REPLACEMENT_AMOUNT"->ui.t("Replacement value","替代品货值");case "USED_UNITS"->ui.t("Units used","已核销数量");case "USED_AMOUNT"->ui.t("Value used","已核销金额");
-            case "MONEY_ENTRY_ID"->ui.t("Payment entry","款项流水号");case "LEG_KEY","EVENT_KEY"->ui.t("Entry reference","流水标识");
-            case "STOCK_ENTRY_ID"->ui.t("Stock movement","库存流水号");case "TRANSFER_KEY"->ui.t("Transfer reference","上架调拨号");
-            case "ACTUAL_PAID","PAID","PAID_AMOUNT"->ui.t("Paid","实付");case "DISCOUNT_AMOUNT"->ui.t("Discount","优惠");
-            default -> name.toLowerCase(java.util.Locale.ROOT).replace('_',' ');
-        };
-    }
+    private void amount(StringBuilder b,String label,Object n){if(n instanceof java.math.BigDecimal v)line(b,label,"¥ "+money(v));}
+    private static void line(StringBuilder b,String label,String val){if(val!=null&&!val.isBlank())b.append(label).append("    ").append(val).append('\n');}
 }
