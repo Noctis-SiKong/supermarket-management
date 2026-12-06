@@ -1,5 +1,6 @@
 package nz.ac.aut.pdc.p2;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.time.*;
@@ -21,10 +22,17 @@ public final class AfterSale {
     }
     public record Draft(String id,long version,Input input) {}
     public record Original(String saleId,String lineId,String barcode,String name,String soldAt,int quantity,BigDecimal unitPrice,
-                           BigDecimal discount,BigDecimal paid,int remaining,BigDecimal remainingAmount,String promotion) {}
+                           BigDecimal discount,BigDecimal paid,int remaining,BigDecimal remainingAmount,String promotion,
+                           @JsonIgnore Sales.ProductText text) {
+        public String displayName(boolean chinese){return text==null?name:text.name(chinese,barcode,name);}
+        public String displayUnit(boolean chinese){return text==null?"":text.unit(chinese);}
+    }
     public record Allocation(Surrender line,Original original,BigDecimal amount,int beforeQuantity,BigDecimal beforeMoney,
                              int remaining,BigDecimal remainingAmount) {}
-    public record Issue(Outgoing line,String name,BigDecimal price,BigDecimal amount) {}
+    public record Issue(Outgoing line,String name,BigDecimal price,BigDecimal amount,@JsonIgnore Sales.ProductText text) {
+        public String displayName(boolean chinese){return text==null?name:text.name(chinese,line.barcode(),name);}
+        public String displayUnit(boolean chinese){return text==null?"":text.unit(chinese);}
+    }
     public record Quote(List<Allocation> allocations,List<Issue> issues,BigDecimal credit,BigDecimal refunds,BigDecimal outgoing,
                         BigDecimal net,String basis) {}
     public record ConfirmInput(String target,long version,Input input,String basis,boolean cashConfirmed) {}
@@ -182,9 +190,9 @@ public final class AfterSale {
         int ordinaryIssues=0;
         for(var l:input.outgoing()) {
             id(l.lineId());quantity(l.quantity()); require(ids.add(l.lineId()),"Repeated line / 行号重复");
-            var product=product(c,l.barcode());var price=money(product,"SELLING_PRICE");
+            var product=Inventory.product(c,l.barcode());var price=product.price();
             var amount=price.multiply(BigDecimal.valueOf(l.quantity()));
-            issues.add(new Issue(l,str(product,"NAME"),price,amount));
+            issues.add(new Issue(l,product.name(),price,amount,Sales.ProductText.from(product)));
             aggregate.merge(l.barcode(),l.quantity(),Math::addExact);
             outgoing=outgoing.add(amount);
             if(l.qualityLineId()==null) ordinaryIssues++;
@@ -235,8 +243,12 @@ public final class AfterSale {
             var shelfBalances=new TreeMap<String,Long>();
             for(var i:q.issues()) {
                 var l=i.line();line(tx,l.lineId(),"REPLACEMENT",l.barcode(),l.quantity(),null);
-                Sql.update(c,"insert into replacement values(?,?,?,?,?,?,?)",l.lineId(),tx.target(),i.name(),i.price(),i.amount(),
-                        l.qualityLineId()==null?"ORDINARY":"QUALITY",l.qualityLineId());
+                Sql.update(c,"""
+                        insert into replacement(line_id,aftersale_id,product_name_snapshot,unit_price_snapshot,replacement_amount,
+                        exchange_kind,quality_redemption_id,product_name_en_snapshot,product_name_zh_snapshot,unit_en_snapshot,unit_zh_snapshot)
+                        values(?,?,?,?,?,?,?,?,?,?,?)
+                        """,l.lineId(),tx.target(),i.name(),i.price(),i.amount(),l.qualityLineId()==null?"ORDINARY":"QUALITY",
+                        l.qualityLineId(),i.text().nameEn(),i.text().nameZh(),i.text().unitEn(),i.text().unitZh());
                 issueStock(tx,l.lineId(),l.quantity());
                 shelfBalances.put(l.barcode(),Sql.balance(c,l.barcode(),"S"));
             }

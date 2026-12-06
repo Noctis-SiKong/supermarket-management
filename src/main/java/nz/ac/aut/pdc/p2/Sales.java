@@ -1,5 +1,6 @@
 package nz.ac.aut.pdc.p2;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.Date;
@@ -13,8 +14,31 @@ import static nz.ac.aut.pdc.p2.SalesDao.*;
 /** Checkout and whole-promotion maintenance application services. */
 public final class Sales {
     public record Item(String lineId,String barcode,int quantity) {}
+    /** Presentation-only snapshots stay out of payment-intent fingerprints and the original monetary receipt. */
+    public record ProductText(String nameEn,String nameZh,String unitEn,String unitZh,String originalUnit) {
+        static ProductText from(Inventory.Product p) {
+            return new ProductText(p.displayName(false),p.displayName(true),p.displayUnit(false),p.displayUnit(true),p.unit());
+        }
+        static ProductText from(Map<String,Object> row) {
+            return new ProductText(str(row,"PRODUCT_NAME_EN_SNAPSHOT"),str(row,"PRODUCT_NAME_ZH_SNAPSHOT"),
+                    str(row,"UNIT_EN_SNAPSHOT"),str(row,"UNIT_ZH_SNAPSHOT"),str(row,"UNIT_SNAPSHOT"));
+        }
+        String name(boolean chinese,String barcode,String raw) {
+            return Inventory.displayName(Objects.toString(barcode,""),Objects.toString(raw,""),chinese?nameZh:nameEn,chinese);
+        }
+        String unit(boolean chinese) {
+            return Inventory.displayUnit(Objects.toString(originalUnit,""),chinese?unitZh:unitEn,chinese);
+        }
+    }
+    public static String presentName(Map<String,Object> row,boolean chinese) {
+        return ProductText.from(row).name(chinese,str(row,"BARCODE"),str(row,"PRODUCT_NAME_SNAPSHOT"));
+    }
+    public static String presentUnit(Map<String,Object> row,boolean chinese) {return ProductText.from(row).unit(chinese);}
     public record SaleLine(String lineId,String barcode,String name,String unit,int quantity,BigDecimal price,
-                           BigDecimal gross,BigDecimal discount,BigDecimal paid,boolean eligible) {}
+                           BigDecimal gross,BigDecimal discount,BigDecimal paid,boolean eligible,@JsonIgnore ProductText text) {
+        public String displayName(boolean chinese){return text==null?name:text.name(chinese,barcode,name);}
+        public String displayUnit(boolean chinese){return text==null?unit:text.unit(chinese);}
+    }
     public record Candidate(String promotion,BigDecimal paid) {}
     public record Quote(List<SaleLine> lines,BigDecimal gross,BigDecimal discount,BigDecimal paid,String promotion,
                         List<Candidate> candidates,String basis) {}
@@ -74,13 +98,13 @@ public final class Sales {
             combined.merge(item.barcode(),item,(first,second)->new Item(first.lineId(),first.barcode(),Math.addExact(first.quantity(),second.quantity())));
         }
         var pricingLines=new ArrayList<Pricing.Line>();
-        var units=new HashMap<String,String>();
+        var products=new HashMap<String,Inventory.Product>();
         for(var item:combined.values()) {
             quantity(item.quantity());
-            var row=product(c,item.barcode());
+            var p=Inventory.product(c,item.barcode());
             shelf(c,item.barcode(),item.quantity());
-            units.put(item.lineId(),str(row,"UNIT"));
-            pricingLines.add(new Pricing.Line(item.lineId(),item.barcode(),str(row,"NAME"),money(row,"SELLING_PRICE"),item.quantity()));
+            products.put(item.lineId(),p);
+            pricingLines.add(new Pricing.Line(item.lineId(),item.barcode(),p.name(),p.price(),item.quantity()));
         }
         Date day=Date.valueOf(now.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate());
         var active=offers(c,"where starts_on<=? and ends_on>=?",day,day).stream().map(Offer::promotion).toList();
@@ -94,8 +118,9 @@ public final class Sales {
         var lines=new ArrayList<SaleLine>();
         for(int i=0;i<pricingLines.size();i++) {
             var l=pricingLines.get(i);var r=result.lines().get(i);
-            lines.add(new SaleLine(l.lineId(),l.barcode(),l.productName(),units.get(l.lineId()),l.quantity(),l.unitPrice(),
-                    r.grossAmount(),r.discountAmount(),r.paidAmount(),r.promotionApplicable()));
+            var p=products.get(l.lineId());
+            lines.add(new SaleLine(l.lineId(),l.barcode(),l.productName(),p.unit(),l.quantity(),l.unitPrice(),
+                    r.grossAmount(),r.discountAmount(),r.paidAmount(),r.promotionApplicable(),ProductText.from(p)));
         }
         String snap=promotionSnapshot(result.promotion());
         String basis=digest(List.of(lines,candidates,snap));
@@ -127,8 +152,7 @@ public final class Sales {
                     q.gross(),q.discount(),q.paid());
             for(var l:q.lines()) {
                 line(tx,l.lineId(),"SALE",l.barcode(),l.quantity(),null);
-                Sql.update(tx.c(),"insert into sale_line values(?,?,?,?,?,?,?,?,?)",l.lineId(),l.name(),l.unit(),l.price(),l.eligible()?1:0,
-                        calc.snapshot(),l.gross(),l.discount(),l.paid());
+                insertSaleLine(tx.c(),l,calc.snapshot());
                 issueStock(tx,l.lineId(),l.quantity());
                 store.hit("PARTIAL");
             }
@@ -141,9 +165,20 @@ public final class Sales {
         });
     }
 
+    private static void insertSaleLine(Connection c,SaleLine l,String promotion) throws Exception {
+        Sql.update(c,"""
+                insert into sale_line(line_id,product_name_snapshot,unit_snapshot,unit_price_snapshot,eligible,promotion_snapshot,
+                gross_amount,discount_amount,paid_amount,product_name_en_snapshot,product_name_zh_snapshot,unit_en_snapshot,unit_zh_snapshot)
+                values(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,l.lineId(),l.name(),l.unit(),l.price(),l.eligible()?1:0,promotion,l.gross(),l.discount(),l.paid(),
+                l.text().nameEn(),l.text().nameZh(),l.text().unitEn(),l.text().unitZh());
+    }
+
     static void seedSale(Connection c) throws Exception {
-        var p=product(c,"82000003");
+        var p=Inventory.product(c,"82000003");
+        BigDecimal paid=new BigDecimal("16.00");
+        var l=new SaleLine("SL-DEMO-01",p.barcode(),p.name(),p.unit(),2,p.price(),paid,ZERO,paid,false,ProductText.from(p));
         Sql.update(c,"insert into sale values('SALE-DEMO-01',NULL,'NONE',16,0,16,1)");
-        Sql.update(c,"insert into sale_line values('SL-DEMO-01',?,?,8,0,'NONE',16,0,16)",str(p,"NAME"),str(p,"UNIT"));
+        insertSaleLine(c,l,"NONE");
     }
 }

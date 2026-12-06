@@ -23,9 +23,9 @@ public final class GuiSalesRoutes {
     }
     private static String key(){return Store.key();}
     private static BigDecimal money(String s){return new BigDecimal(s);}
-    private void product(Store.Session manager,String code,String name,String price,int count){
+    private void product(Store.Session manager,String code,String name,String englishName,String price,int count){
         var inv=new Inventory(store);
-        inv.saveProduct(manager,key(),new Inventory.ProductEdit(code,name,"件",money(price),null,0));
+        inv.saveProduct(manager,key(),new Inventory.ProductEdit(code,name,"件",money(price),null,0,englishName,"item",name,"件"));
         inv.opening(manager,key(),Store.id("OPEN"),new Inventory.StockForm(code,"S",count,"Counted sealed display units"));
     }
     private long count(String sql,Object...args){
@@ -49,7 +49,8 @@ public final class GuiSalesRoutes {
     }
     private void stockBoxes(Store.Session manager){
         String[] names={"青禾方盒","晴湾方盒","林溪方盒"};
-        for(int i=0;i<3;i++)product(manager,"8200030"+(i+1),names[i],"10.00",1);
+        String[] english={"Qinghe square box","Qingwan square box","Linxi square box"};
+        for(int i=0;i<3;i++)product(manager,"8200030"+(i+1),names[i],english[i],"10.00",1);
     }
     private void putOffer(String id,Promotion.Kind kind)throws Exception{
         d.click("offer.new");d.type("offer.id",id);
@@ -68,8 +69,14 @@ public final class GuiSalesRoutes {
         d.check(d.read("sale.amount").contains("20.00") && size("sale.lines")==3,"Three lines, winning checkout payable 20.00");
         List<String> discounts=new ArrayList<>();for(int i=0;i<3;i++)discounts.add(cell("sale.lines",i,4));
         Collections.sort(discounts);d.check(discounts.equals(List.of("3.33","3.33","3.34")),"Displayed discounts "+discounts);
+        d.check(cell("sale.lines",0,0).equals("Qinghe square box") && cell("sale.lines",0,1).contains("item"),"English product and package unit");
+        long languageOrdinal=ordinal();
+        d.click("language");
+        d.check(cell("sale.lines",0,0).equals("青禾方盒") && cell("sale.lines",0,1).contains("件"),"Chinese product and package unit");
+        d.click("language");
+        d.check(ordinal()==languageOrdinal && d.read("sale.amount").contains("20.00"),"Language changes retain basket and price without a write");
         d.shot("ac03-offer-comparison");long seq=ordinal();
-        d.click("sale.cash");d.click("sale.confirm");
+        d.click("sale.confirm");
         String target=d.read("sale.document").split(" +")[0];d.check(ordinal()==seq+1,"Sale confirmation D2 "+seq+" -> "+ordinal());
         historyDetail(target);d.shot("ac03-offer-history");
         var snapshots=store.read(d.ui.session(),(c,a)->Sql.rows(c,"select s.line_id,s.discount_amount,s.paid_amount from sale_line s join doc_line l on s.line_id=l.line_id where l.document_id=? order by s.line_id",target));
@@ -86,7 +93,8 @@ public final class GuiSalesRoutes {
     }
     private void mixed(boolean refundFirst)throws Exception{
         d.login("manager.demo");var manager=d.ui.session();
-        product(manager,"82000401","混合结算原商品","4.00",3);product(manager,"82000402","替换商品","3.33",1);
+        product(manager,"82000401","混合结算原商品","Original item","4.00",3);
+        product(manager,"82000402","替换商品","Replacement item","3.33",1);
         var sales=new Sales(store);
         sales.savePromotion(manager,new Promotion("REDUCE-2",Promotion.Kind.REDUCTION,null,money("12.00"),money("2.00"),null,
                 "2000-01-01","2099-12-31",Set.of("82000401")),0,key());
@@ -98,7 +106,7 @@ public final class GuiSalesRoutes {
         d.click("after.save");d.click("after.preview");d.check(d.read("after.settlement").contains("6.67"),"Net refund 6.67");
         d.check(cell("after.items",refundFirst?1:0,5).equals("3.33"),"Exchange credit 3.33 regardless of entered order");
         d.shot(d.stage+"-preview");long seq=ordinal();
-        d.click("after.cash");d.click("after.confirm");d.check(d.read("after.settlement").contains("Completed"),"After-sale completed in GUI "+id);
+        d.click("after.confirm");d.check(d.read("after.settlement").contains("Completed"),"After-sale completed in GUI "+id);
         d.check(ordinal()==seq+1,"Completed exactly once D2 "+seq+" -> "+ordinal());
         d.check(count("select count(*) from money_entry where document_id=? and amount_signed=-6.67",id)==1,"Exactly one -6.67");
         d.check(count("select count(*) from loss_record k join doc_line l on l.line_id=k.source_line_id where l.document_id=?",id)==2,"Two surrendered lines record disposition");

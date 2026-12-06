@@ -114,7 +114,7 @@ final class SalesDao {
         }
         return new AfterSale.Original(str(row,"DOCUMENT_ID"),line,str(row,"BARCODE"),str(row,"PRODUCT_NAME_SNAPSHOT"),
                 ((Timestamp)row.get("CONFIRMED_AT")).toInstant().toString(),num(row,"QUANTITY"),money(row,"UNIT_PRICE_SNAPSHOT"),
-                money(row,"DISCOUNT_AMOUNT"),money(row,"PAID_AMOUNT"),remaining,available,str(row,"PROMOTION_SNAPSHOT"));
+                money(row,"DISCOUNT_AMOUNT"),money(row,"PAID_AMOUNT"),remaining,available,str(row,"PROMOTION_SNAPSHOT"),Sales.ProductText.from(row));
     }
     static List<String> traceSet(Map<String,Object> row) {
         var values=JsonCodec.tree(str(row,"DETAIL_SNAPSHOT")).required("returned_sale_line_ids");
