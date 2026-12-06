@@ -21,11 +21,17 @@ enum SnapshotReplacement {
     private static final long MAX_DELAY_MILLIS = 100;
 
     void install(Path prepared, Path target) throws IOException {
-        long start = System.nanoTime();
+        long deadline = System.nanoTime() + WINDOW_NANOS;
         long delayMillis = 10;
+        IOException lastDenial = null;
         for (int attempt = 1; ; attempt++) {
             if (Thread.currentThread().isInterrupted()) {
-                throw terminal("interrupted before move", attempt, new InterruptedIOException("Snapshot writer interrupted"));
+                InterruptedIOException stopped = new InterruptedIOException("Snapshot writer interrupted before move");
+                stopped.initCause(lastDenial);
+                throw terminal("interrupted before move", attempt - 1, stopped);
+            }
+            if (lastDenial != null && deadline - System.nanoTime() <= 0) {
+                throw terminal("retry window exhausted", attempt - 1, lastDenial);
             }
             try {
                 Files.move(prepared, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -34,15 +40,18 @@ enum SnapshotReplacement {
                 if (!canRetry(prepared, target, failure)) {
                     throw terminal("failed", attempt, failure);
                 }
-                long remaining = WINDOW_NANOS - (System.nanoTime() - start);
+                lastDenial = failure;
+                long remaining = deadline - System.nanoTime();
                 if (remaining <= 0) {
                     throw terminal("retry window exhausted", attempt, failure);
                 }
                 long wait = Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(delayMillis));
                 LOG.log(Level.FINE, name() + " atomic move denied, attempt=" + attempt
-                        + ", retry delay nanos=" + wait, failure);
+                        + ", maximum retry delay nanos=" + wait, failure);
                 try {
-                    TimeUnit.NANOSECONDS.sleep(wait);
+                    // Observers and scheduling can consume the budget between the refusal and the wait.
+                    remaining = deadline - System.nanoTime();
+                    if (remaining > 0) TimeUnit.NANOSECONDS.sleep(Math.min(wait, remaining));
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     InterruptedIOException stopped = new InterruptedIOException("Snapshot writer interrupted during retry");
