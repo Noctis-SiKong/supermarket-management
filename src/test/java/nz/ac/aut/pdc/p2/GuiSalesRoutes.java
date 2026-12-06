@@ -44,6 +44,8 @@ public final class GuiSalesRoutes {
     private void captureRows(String target)throws Exception{
         var result=store.read(d.ui.session(),(c,a)->Sql.rows(c,"select i.kind,i.request_key,r.commit_ordinal,r.receipt_snapshot from op_intent i left join op_result r on i.request_key=r.request_key where i.target_id=? order by r.commit_ordinal",target));
         d.log("target="+target+" | requests/posted effects="+Store.json(result));
+        var traces=store.read(d.ui.session(),(c,a)->Sql.rows(c,"select t.draft_id,t.event_id,e.version,t.reader_id,t.sale_id,t.request_key,e.detail_snapshot from read_trace t join doc_event e on e.event_id=t.event_id where t.draft_id=? order by e.version",target));
+        if(!traces.isEmpty())d.log("Controlled-read audit "+Store.json(traces));
     }
     private void stockBoxes(Store.Session manager){
         String[] names={"青禾方盒","晴湾方盒","林溪方盒"};

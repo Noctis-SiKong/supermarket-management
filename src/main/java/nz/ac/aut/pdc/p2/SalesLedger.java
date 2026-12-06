@@ -55,7 +55,13 @@ final class SalesLedger {
         var event=Sql.one(c,"select detail_snapshot from doc_event where document_id=? and action=? and actor_id=? and occurred_at=?",
                 target,kind,r.get("ACTOR_ID"),r.get("CONFIRMED_AT"));
         if(event.isEmpty() || !key.equals(JsonCodec.tree(str(event,"DETAIL_SNAPSHOT")).path("key").asText()))return false;
-        var balances=receipt.required("shelf").fields();
+        Set<String> affected=new TreeSet<>();
+        for(var stock:Sql.rows(c,"select distinct l.barcode from stock_entry s join doc_line l on l.line_id=s.source_line_id where s.commit_ordinal=?",ordinal))
+            affected.add(str(stock,"BARCODE"));
+        Set<String> recorded=new TreeSet<>();
+        receipt.required("shelf").fieldNames().forEachRemaining(recorded::add);
+        if(!affected.equals(recorded))return false;
+        var balances=receipt.required("shelf").properties().iterator();
         while(balances.hasNext()) {
             var item=balances.next();
             if(item.getValue().asLong()!=Sql.count(c,"select coalesce(sum(cast(s.quantity_delta as bigint)),0) from stock_entry s join doc_line l on s.source_line_id=l.line_id where l.barcode=? and s.position='S' and s.commit_ordinal<=?",
@@ -72,7 +78,8 @@ final class SalesLedger {
     }
     private static boolean verifySale(Connection c,String target,long ordinal,JsonNode input,JsonNode receipt) throws Exception {
         var sale=Sql.one(c,"select * from sale where document_id=?",target);
-        if(sale.isEmpty() || !same(receipt.required("amount"),money(sale,"PAID_TOTAL")) || !input.required("cashConfirmed").asBoolean())return false;
+        if(sale.isEmpty() || !same(receipt.required("amount"),money(sale,"PAID_TOTAL")) || !input.required("cashConfirmed").asBoolean()
+                || !receipt.required("promotion").asText().equals(str(sale,"PROMOTION_SNAPSHOT")))return false;
         var basket=new LinkedHashMap<String,Sales.Item>();
         for(var node:input.required("items")) {
             var item=JsonCodec.read(node.toString(),Sales.Item.class);
@@ -88,6 +95,9 @@ final class SalesLedger {
             var item=basket.remove(str(fact,"BARCODE"));
             if(item==null || !item.lineId().equals(str(fact,"LINE_ID")) || num(fact,"QUANTITY")!=item.quantity()
                     || !l.required("barcode").asText().equals(item.barcode()) || l.required("quantity").asInt()!=item.quantity()
+                    || !l.required("name").asText().equals(str(fact,"PRODUCT_NAME_SNAPSHOT"))
+                    || !l.required("unit").asText().equals(str(fact,"UNIT_SNAPSHOT"))
+                    || l.required("eligible").asBoolean()!=(num(fact,"ELIGIBLE")==1)
                     || !same(l.required("price"),money(fact,"UNIT_PRICE_SNAPSHOT")) || !same(l.required("gross"),money(fact,"GROSS_AMOUNT"))
                     || !same(l.required("discount"),money(fact,"DISCOUNT_AMOUNT")) || !same(l.required("paid"),money(fact,"PAID_AMOUNT"))
                     || !issued(c,ordinal,item.lineId(),item.quantity()))return false;
@@ -106,30 +116,65 @@ final class SalesLedger {
         var expected=receipt.required("dispositions");
         if(consumed.size()!=form.surrenders().size() || expected.size()!=consumed.size())return false;
         var amounts=new HashMap<String,BigDecimal>();
+        var ordered=new ArrayList<>(form.surrenders());
+        ordered.sort(Comparator.comparing(AfterSale.Surrender::kind).thenComparing(AfterSale.Surrender::lineId));
+        var running=new HashMap<String,Quota>();
         BigDecimal net=ZERO;
-        for(var line:form.surrenders()) {
+        for(var line:ordered) {
             var r=consumed.stream().filter(row->line.lineId().equals(row.get("SOURCE_LINE_ID"))).findFirst().orElse(Map.of());
             if(r.isEmpty() || !line.originalLineId().equals(r.get("ORIGINAL_SALE_LINE_ID")) || !line.kind().equals(r.get("KIND"))
                     || line.quantity()!=num(r,"QUANTITY") || !line.disposition().equals(r.get("DISPOSITION"))
                     || (line.opened()?1:0)!=num(r,"OPENED") || (line.quality()?1:0)!=num(r,"QUALITY_PROBLEM")
                     || !Objects.equals(line.reason(),r.get("REASON_TEXT")))return false;
+            var quota=running.get(line.originalLineId());
+            if(quota==null)quota=before(c,line.originalLineId(),ordinal);
+            quota=new Quota(quota.quantity()-line.quantity(),quota.amount().subtract(money(r,"AMOUNT")));
+            running.put(line.originalLineId(),quota);
             boolean matches=false;
             for(var e:expected) if(line.lineId().equals(e.path("line").asText()) && line.originalLineId().equals(e.path("original").asText())
                     && line.disposition().equals(e.path("disposition").asText()) && str(r,"LOSS_ID").equals(e.path("loss").asText())
-                    && same(e.required("amount"),money(r,"AMOUNT")) && line.quantity()==e.path("quantity").asInt())matches=true;
+                    && same(e.required("amount"),money(r,"AMOUNT")) && line.quantity()==e.path("quantity").asInt()
+                    && quota.quantity()==e.required("remaining").asInt() && same(e.required("remainingAmount"),quota.amount()))matches=true;
             if(!matches)return false;
             if("PENDING".equals(r.get("DISPOSITION_STATE")) && !line.disposition().equals(r.get("CURRENT_DISPOSITION")))return false;
             var amount=money(r,"AMOUNT");amounts.put(line.lineId(),amount);net=net.subtract(amount);
         }
         if(Sql.count(c,"select count(*) from replacement where aftersale_id=?",target)!=form.outgoing().size()
                 || Sql.count(c,"select count(*) from stock_entry where commit_ordinal=?",ordinal)!=form.outgoing().size())return false;
+        var recordedIssues=receipt.required("issues");
+        if(recordedIssues.size()!=form.outgoing().size())return false;
         for(var line:form.outgoing()) {
             var r=Sql.one(c,"select l.barcode,l.quantity,p.* from doc_line l join replacement p on l.line_id=p.line_id where p.line_id=? and p.aftersale_id=?",
                     line.lineId(),target);
             if(r.isEmpty() || !line.barcode().equals(r.get("BARCODE")) || line.quantity()!=num(r,"QUANTITY")
                     || !Objects.equals(line.qualityLineId(),r.get("QUALITY_REDEMPTION_ID")) || !issued(c,ordinal,line.lineId(),line.quantity()))return false;
+            boolean matches=false;
+            for(var issue:recordedIssues){
+                if(line.equals(JsonCodec.read(issue.required("line").toString(),AfterSale.Outgoing.class))
+                        && issue.required("name").asText().equals(str(r,"PRODUCT_NAME_SNAPSHOT"))
+                        && same(issue.required("amount"),money(r,"REPLACEMENT_AMOUNT"))
+                        && same(issue.required("price"),money(r,"UNIT_PRICE_SNAPSHOT")))matches=true;
+            }
+            if(!matches)return false;
             net=net.add(line.qualityLineId()==null?money(r,"REPLACEMENT_AMOUNT"):amounts.get(line.qualityLineId()));
         }
         return same(receipt.required("amount"),net);
+    }
+
+    private record Quota(int quantity,BigDecimal amount) {}
+    /** Reconstruct the original entitlement just before this successful confirmation, even after later releases. */
+    private static Quota before(Connection c,String original,long ordinal)throws Exception {
+        var initial=Sql.one(c,"select l.quantity,s.paid_amount from sale_line s join doc_line l on l.line_id=s.line_id where s.line_id=?",original);
+        int quantity=num(initial,"QUANTITY");
+        BigDecimal amount=money(initial,"PAID_AMOUNT");
+        for(var entry:Sql.rows(c,"""
+                select l.quantity,r.amount,r.effect from redemption r join doc_line l on r.source_line_id=l.line_id
+                join op_result op on op.request_key=r.request_key where r.original_sale_line_id=? and op.commit_ordinal<?
+                """,original,ordinal)){
+            int sign="CONSUME".equals(entry.get("EFFECT"))?1:-1;
+            quantity-=sign*num(entry,"QUANTITY");
+            amount=amount.subtract(money(entry,"AMOUNT").multiply(BigDecimal.valueOf(sign)));
+        }
+        return new Quota(quantity,amount);
     }
 }

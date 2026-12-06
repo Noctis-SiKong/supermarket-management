@@ -178,6 +178,38 @@ public class SalesDatabaseTest {
         assertEquals(1,shelf("82000003"));
     }
 
+    @Test public void ordinaryExchangeCombinesTwoSalesAndOnlyCoveredLinesCanBeSettled() {
+        product("82000501","4.00",1);product("82000502","6.00",1);product("82000503","12.00",1);
+        for(int i=1;i<=2;i++){
+            var items=List.of(new Sales.Item("SL-"+i,"8200050"+i,1));
+            sales.confirm(b,"SALE-"+i,items,sales.quote(b,items),true,k());
+        }
+        String draft="AS-COMBINED";after.readOriginal(a,draft,"SL-1",List.of(),k());
+        var input=new AfterSale.Input(List.of(surrender("C1","SL-1","EXCHANGE",1),surrender("C2","SL-2","EXCHANGE",1)),
+                List.of(new AfterSale.Outgoing("ONE-OUT","82000503",1,null)));
+        long start=ordinal();
+        refuses(()->after.preview(a,draft,1,input),"Read this original line");
+        assertEquals(start,ordinal());
+        after.readOriginal(a,draft,"SL-2",List.of(),k());
+        var quote=after.preview(a,draft,1,input);assertEquals(d("10.00"),quote.credit());assertEquals(d("2.00"),quote.net());
+        String key=k();after.confirm(a,draft,1,input,quote,true,key);
+        assertEquals(2,count("select count(*) from redemption where request_key=? and effect='CONSUME'",key));
+        assertEquals(1,count("select count(*) from replacement where aftersale_id=? and quality_redemption_id is null",draft));
+        assertEquals(1,count("select count(*) from money_entry where request_key=? and amount_signed=2",key));
+    }
+
+    @Test public void reconciliationReconstructsReceiptTimeQuotasAndDetectsAnAlteredReceipt() throws Exception {
+        String id="AS-ORIGINAL",key=k();var input=cup(id,1,false);prepared(id,input);
+        var result=after.confirm(a,id,2,input,after.preview(a,id,2,input),true,key);
+        var second=cup("AS-LATER",1,true);prepared("AS-LATER",second);
+        after.confirm(a,"AS-LATER",2,second,after.preview(a,"AS-LATER",2,second),true,k());
+        assertTrue(db.read(a,(c,actor)->SalesLedger.verify(c,"AFTERSALE_CONFIRM",id,key,result)));
+        var changed=Store.JSON.readTree(result);
+        ((com.fasterxml.jackson.databind.node.ObjectNode)changed.required("dispositions").get(0)).put("remainingAmount",999);
+        db.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,"update op_result set receipt_snapshot=? where request_key=?",changed.toString(),key));
+        assertEquals("PENDING",new Finance(db).reconcile(a,"AFTERSALE_CONFIRM",id,key).state());
+    }
+
     private interface Post { void run(); }
     private static boolean outcome(Post post){try{post.run();return true;}catch(RuntimeException ex){System.out.println("Contender outcome "+ex.getMessage());return false;}}
     private void contest(boolean quota,boolean firstRollsBack) throws Exception {
