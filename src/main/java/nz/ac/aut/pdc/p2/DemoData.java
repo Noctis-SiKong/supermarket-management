@@ -29,6 +29,7 @@ final class DemoData {
         if(stage<0 || !Integer.valueOf(1).equals(state.get("SCHEMA_VERSION")) || !Integer.valueOf(1).equals(state.get("DATASET_VERSION")))
             throw new IllegalStateException("Unsupported bootstrap version");
         LocalDate date=((java.sql.Date)state.get("SEED_DATE")).toLocalDate();
+        validateProgress(c,stage);
         for(int i=stage+1;i<STAGES.length;i++) {
             switch(STAGES[i]) {
                 case "CATALOG" -> catalog(c);
@@ -42,6 +43,19 @@ final class DemoData {
             c.commit(); Startup.checkpoint.accept(STAGES[i]);
         }
         validateSources(c,true);
+    }
+
+    private static void validateProgress(Connection c,int stage) throws Exception {
+        long expected=Math.min(3,Math.max(0,stage-1));
+        if(Sql.count(c,"SELECT COUNT(*) FROM op_result")!=expected || Sql.count(c,"SELECT last_ordinal FROM commit_counter")!=expected)
+            throw new IllegalStateException("Bootstrap stage and committed results disagree");
+        if(stage>=1 && (Sql.count(c,"SELECT COUNT(*) FROM account")!=4 || Sql.count(c,"SELECT COUNT(*) FROM product")!=4))
+            throw new IllegalStateException("Incomplete grading catalog");
+        if(stage>=2 && Sql.count(c,"SELECT COUNT(*) FROM stock_entry WHERE commit_ordinal=1")!=5)
+            throw new IllegalStateException("Incomplete opening stock");
+        if(stage>=3 && Sql.count(c,"SELECT COUNT(*) FROM money_entry WHERE document_id='SALE-DEMO-01' AND amount_signed=16")!=1)
+            throw new IllegalStateException("Incomplete historical sale");
+        if(stage>=4) validateSources(c,true);
     }
 
     private static Timestamp time(LocalDate date) {

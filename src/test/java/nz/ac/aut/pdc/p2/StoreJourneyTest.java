@@ -41,4 +41,15 @@ public class StoreJourneyTest {
         assertEquals("preserve original",Files.readString(original));
         System.out.println("Preserved abnormal copy: "+db);
     }
+
+    @Test public void publishedDatabaseWithMissingBusinessTableIsPreservedAndWritesAreBlocked() throws Exception {
+        var db=database("missing-table");
+        try(var store=Store.open(db)) {
+            store.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,"DROP TABLE replacement"));
+        }
+        IllegalStateException ex=assertThrows(IllegalStateException.class,()->Store.open(db));
+        assertTrue(ex.getMessage(),ex.getMessage().contains("Missing table REPLACEMENT"));
+        assertTrue(Files.isRegularFile(db.resolve("service.properties")));
+        System.out.println("Preserved damaged Derby copy: "+db);
+    }
 }

@@ -83,6 +83,16 @@ final class Startup {
             var stage=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
             if(!Integer.valueOf(1).equals(stage.get("SCHEMA_VERSION")) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
                     || !"READY".equals(stage.get("STAGE"))) throw new IllegalStateException("Incompatible or incomplete database");
+            Set<String> tables=new HashSet<>();
+            try(var rs=c.getMetaData().getTables(null,"APP","%",new String[]{"TABLE"})) {
+                while(rs.next()) tables.add(rs.getString("TABLE_NAME"));
+            }
+            for(String required:List.of("ACCOUNT","COMMIT_COUNTER","SEED_STATE","PRODUCT","DOCUMENT","DOC_LINE","DOC_EVENT",
+                    "OP_INTENT","OP_RESULT","STOCK_ENTRY","MONEY_ENTRY","RECEIPT","RECEIPT_REVIEW","RECEIPT_IMAGE_SLOT",
+                    "ATTACHMENT","LOSS_RECORD","LOSS_CORRECTION","REVERSAL","SALE","SALE_LINE","PROMOTION","PROMOTION_SCOPE",
+                    "AFTERSALE","REDEMPTION","REPLACEMENT","READ_TRACE")) {
+                if(!tables.contains(required)) throw new IllegalStateException("Missing table "+required);
+            }
             DemoData.validateSources(c,false);
             long count=Sql.count(c,"SELECT COUNT(*) FROM op_result");
             long highest=Sql.count(c,"SELECT COALESCE(MAX(commit_ordinal),0) FROM op_result");
