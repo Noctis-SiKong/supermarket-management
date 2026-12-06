@@ -75,9 +75,7 @@ final class ReceiptPage extends DeskForm {
         recheck.setVisible(false);tools.add(recheck);
         body.add(tools);body.add(Box.createVerticalStrut(10));
         JPanel meta=new JPanel(new BorderLayout(10,0));meta.setOpaque(false);meta.add(heading("Delivery lines","到货明细"),BorderLayout.WEST);
-        state.setFont(state.getFont().deriveFont(Font.BOLD,16f));
-        state.setBorder(BorderFactory.createEmptyBorder(5,14,5,14));
-        meta.add(state,BorderLayout.EAST);
+        state.setFont(state.getFont().deriveFont(Font.BOLD,14f));state.setForeground(GREEN);meta.add(state,BorderLayout.EAST);
         meta.setAlignmentX(Component.LEFT_ALIGNMENT);receiptMeta.add(meta);linePanel.add(receiptMeta,BorderLayout.NORTH);
         table=table("receipt.lines",new String[]{"Product","Barcode","Delivered quantity"},new String[]{"商品","条码","本次到货数量"});
         table.putClientProperty("FlatLaf.style","selectionBackground: #c9e8da; selectionForeground: #113f32; selectionInactiveBackground: #c9e8da; selectionInactiveForeground: #113f32");
