@@ -1,0 +1,19 @@
+Stage discrepancy | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-discrepancy-1796532007068\store | JVM 67212
+  Signed in as manager.demo
+  Product saved: 82000902
+  Opening posted: Posted · OPEN-4b7813f6-6658-4aad-b653-8ae68e621309
+  82000902 W/S=5/5
+  Signed in as clerk.a
+  Transfer posted Posted · TR-136fa9cc-0821-469a-825a-347f6fa16460
+  82000902 W/S=0/8
+  Signed in as manager.demo
+  Source TR-136fa9cc-0821-469a-825a-347f6fa16460 points to clerk.a
+  Source SALE-671f1ffe-78a7-4144-a89d-1472ab3ad1d2 points to clerk.a
+  82000902 W/S=0/8
+  Physical fixture 7; book 8 and ordinal unchanged after both source reads
+  TR-136fa9cc-0821-469a-825a-347f6fa16460 {REQUEST_KEY=043ea919-0f46-42ac-a765-c14a0a93773d, KIND=TRANSFER, ACTOR_ID=clerk.a, COMMIT_ORDINAL=7, EXPECTED_VERSION=null, SUPERSEDED_BY=null}
+  {LINE_ID=L-95b28ed9-02d7-4a7a-888b-b561abe1322b, BARCODE=82000902, POSITION=W, QUANTITY_DELTA=-5, REVERSE_OF_ID=null}
+  {LINE_ID=L-95b28ed9-02d7-4a7a-888b-b561abe1322b, BARCODE=82000902, POSITION=S, QUANTITY_DELTA=5, REVERSE_OF_ID=null}
+  SALE-671f1ffe-78a7-4144-a89d-1472ab3ad1d2 {REQUEST_KEY=e03de148-e7da-45cb-a12a-08e128c7b114, KIND=SALE_CONFIRM, ACTOR_ID=clerk.a, COMMIT_ORDINAL=8, EXPECTED_VERSION=null, SUPERSEDED_BY=null}
+  {LINE_ID=SL-9c696d54-5192-452e-8616-fb8fd497dc5f, BARCODE=82000902, POSITION=S, QUANTITY_DELTA=-2, REVERSE_OF_ID=null}
+PASS discrepancy

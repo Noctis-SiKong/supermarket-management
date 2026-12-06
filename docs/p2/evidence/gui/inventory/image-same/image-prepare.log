@@ -1,0 +1,7 @@
+Stage image-prepare | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-image-same-1796532071923\store | JVM 114360
+  Signed in as manager.demo
+  Product saved: 82000902
+  Prepared replacement has no committed v2
+  RCV-70ecba51-9b4c-4d78-aeb5-e8255fbbb761 {REQUEST_KEY=14655834-3486-46cf-bd6e-68fb1f891b2b, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=5, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
+  RCV-70ecba51-9b4c-4d78-aeb5-e8255fbbb761 {REQUEST_KEY=a9043aea-e075-4b56-9a73-61f80de69c7c, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=null, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
+PASS image-prepare · halting JVM before draft business transaction

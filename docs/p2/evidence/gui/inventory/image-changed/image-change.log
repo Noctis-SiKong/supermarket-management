@@ -1,0 +1,9 @@
+Stage image-change | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-image-changed-1796532071923\store | JVM 84676
+  Signed in as manager.demo
+  Selected original stored in v2
+  Exactly one successful replacement
+  Superseded original intents=1
+  RCV-402ba461-a998-4f14-9ac7-b053ac8d0cbc {REQUEST_KEY=eea4536f-5abf-4ee6-a22b-068bfe91a7ec, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=5, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
+  RCV-402ba461-a998-4f14-9ac7-b053ac8d0cbc {REQUEST_KEY=c3fa5d1f-a15b-40f3-9a87-a013d96fb05d, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=null, EXPECTED_VERSION=1, SUPERSEDED_BY=9076d815-2c0d-4db9-a957-8597c2fffae7}
+  RCV-402ba461-a998-4f14-9ac7-b053ac8d0cbc {REQUEST_KEY=9076d815-2c0d-4db9-a957-8597c2fffae7, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=6, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
+PASS image-change

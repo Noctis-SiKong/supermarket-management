@@ -1,0 +1,5 @@
+Stage product-reopen | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-product-1796532071924\store | JVM 56368
+  New JVM restores default English
+  Signed in as manager.demo
+  Reloaded product has new name at 5.00
+PASS product-reopen

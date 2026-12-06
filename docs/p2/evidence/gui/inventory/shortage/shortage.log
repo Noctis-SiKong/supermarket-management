@@ -1,0 +1,11 @@
+Stage shortage | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-shortage-1796532007068\store | JVM 25428
+  Signed in as manager.demo
+  Product saved: 82000902
+  82000902 W/S=2/0
+  Signed in as clerk.a
+  Deficit: 82000902 (W): 3 requested, 2 available
+  Clerk denied source
+  Signed in as manager.demo
+  Manager traces original operator; reads and cancellation add no commit
+  82000902 W/S=2/0
+PASS shortage

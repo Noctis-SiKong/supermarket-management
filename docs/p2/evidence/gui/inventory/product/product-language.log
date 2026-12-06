@@ -1,0 +1,11 @@
+Stage product-language | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-product-1796532071924\store | JVM 96480
+  English default
+  Signed in as manager.demo
+  Language switches retained form and identity with zero postings
+  One product save
+  Same barcode searchable in English
+  Product saved: 82000915
+  Whole stale product edit rejected
+  Reload displayed current price
+  Logout retains Chinese
+PASS product-language

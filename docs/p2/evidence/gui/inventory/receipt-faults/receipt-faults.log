@@ -1,0 +1,15 @@
+Stage receipt-faults | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-receipt-faults-1796532007068\store | JVM 57328
+  Signed in as manager.demo
+  Product saved: 82000902
+  Opening posted: Posted · OPEN-0fc04762-2853-4b1b-8c2c-4820610a0394
+  Rolled-back submission produced no ordinal
+  Reopened previous draft
+  Original saved image intact
+  82000902 W/S=5/0
+  82000902 W/S=8/0
+  Recovered effective approval
+  RCV-4de74bf4-e285-471c-a366-577d87de7e72 {REQUEST_KEY=5e8ab1a0-1254-4f71-864c-99e97f8316de, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=6, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
+  RCV-4de74bf4-e285-471c-a366-577d87de7e72 {REQUEST_KEY=56ee58cc-b222-48d4-b6c7-393fa11b08d5, KIND=RECEIPT_SUBMIT, ACTOR_ID=manager.demo, COMMIT_ORDINAL=7, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
+  RCV-4de74bf4-e285-471c-a366-577d87de7e72 {REQUEST_KEY=ff9af182-38ff-455b-bda5-2e9dbf02b8cf, KIND=RECEIPT_APPROVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=8, EXPECTED_VERSION=2, SUPERSEDED_BY=null}
+  {LINE_ID=RL-018d52e4-965e-48e3-a483-9ea0aaac02da, BARCODE=82000902, POSITION=W, QUANTITY_DELTA=3, REVERSE_OF_ID=null}
+PASS receipt-faults
