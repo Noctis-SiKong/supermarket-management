@@ -1,0 +1,22 @@
+Candidate 5294b52bc7d1f5c9e9f74003f847fcef03d9efc6
+Clean checkout D:\AUT\PDC\04-课程作业\Project_1\_build\desktop-eight-5294b52b\project (no target)
+Start 2026-12-07T01:54:00.5689481+08:00
+JAVA_HOME=C:\Users\11040\AppData\Roaming\.minecraft\runtime\java-runtime-gamma-snapshot
+JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8
+MAVEN_ARGS=-Dmaven.repo.local=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-maven-cache
+Command .\mvnw.cmd -B --no-transfer-progress --offline verify
+wrapperVersion=3.3.4
+distributionType=only-script
+distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.zip
+distributionSha256Sum=0d7125e8c91097b36edb990ea5934e6c68b4440eef4ea96510a0f6815e7eeadb
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
+Maven home: C:\Users\11040\.m2\wrapper\dists\apache-maven-3.9.11\03d7e36a140982eea48e22c1dcac01d8862b2550b2939e09a0809bbc5182a5bc
+Java version: 17.0.8, vendor: Microsoft, runtime: C:\Users\11040\AppData\Roaming\.minecraft\runtime\java-runtime-gamma-snapshot
+Default locale: zh_CN, platform encoding: UTF-8
+OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
+Exit 0
+End 2026-12-07T01:57:36.2118732+08:00
+Assembly SHA-256 7E9C1F7844A8E1FF3106C6180B4DF61DE1B77BEAD39F4945522B05299192622A
+GUI command .\scripts\verify-p2.ps1 -Offline -Gui -LauncherOnly
+GUI exit 0

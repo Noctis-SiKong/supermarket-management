@@ -1,0 +1,6 @@
+Tested code 5294b52bc7d1f5c9e9f74003f847fcef03d9efc6
+Review launcher in the clean tested checkout: project/run.cmd
+Review executable in that checkout: project/target/supermarket-management-2.0.0-jar-with-dependencies.jar
+Verified executable SHA-256: 7E9C1F7844A8E1FF3106C6180B4DF61DE1B77BEAD39F4945522B05299192622A
+Existing development target JAR SHA-256: DB8E782ABDB6D8AF00AE59137A24BFE27AAF5ECA553A7870930508E1A819FBD2
+At handoff the existing OpenCorrection process held the prior JAR open in the development target. Use the clean tested checkout for this review.

@@ -1,5 +1,9 @@
 # Running and verifying P2
 
+## Windows desktop revision and consolidated review
+
+The local Windows candidate uses code and tests from `5294b52bc7d1f5c9e9f74003f847fcef03d9efc6`. Its assembly SHA-256 is `7E9C1F7844A8E1FF3106C6180B4DF61DE1B77BEAD39F4945522B05299192622A`. The eight changes cover the receiving, inventory, after-sales, history, reconciliation and promotions desks. The evidence distinguishes the automated run, developer visual inspection and the pending chief-designer and consolidated user review. [Results, commands and business accounts](evidence/desktop-revision/README.md) · [Same-size screen comparisons](evidence/desktop-revision/comparison/index.html) · [Role and page walkthrough](evidence/desktop-revision/page-walkthrough.csv)
+
 ## Windows reopening of the current receipt
 
 The Windows package from `1eaf7d26051159aefd0522f0419564fd8dacbf0a`, JAR SHA-256 `DB8E782ABDB6D8AF00AE59137A24BFE27AAF5ECA553A7870930508E1A819FBD2`, kept the clerk's unsaved two units, note and replacement image when the active receipt number was opened again. Derby still held three units and the original image until the clerk saved. The normal build passed 289/289 JUnit cases. All 111 packaged desktop stages, both business routes and the additional layout check passed. On 7 December 2026 the reviewer accepted the overall workflow for both receiving-desk tasks and recorded concerns about receipt identification and button alignment. [Human review outcomes and limits of the observations](evidence/correction-current/README.md#separate-human-reviews) · [Tested code, counts, evidence and commands](evidence/correction-current/README.md) · [Old failure and new input checks](evidence/correction-current/input-results.md) · [AC01–AC07 and recovery](evidence/correction-current/p2-results.md)
