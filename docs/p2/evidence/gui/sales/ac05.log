@@ -1,0 +1,26 @@
+Stage ac05 | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-verification-r3\gui-databases\sales\ac05\store | JVM 107856
+  Signed in as clerk.a
+  Clerk A ordinary list excludes B's sale
+  Own history includes A's sale
+  Line voucher returned only second line
+  Original read replay remains one event
+  Independent second read has its own trace
+target=AS-93e4413c-4b42-4fe9-930b-e6019eda77c9 | requests/posted effects=[{"COMMIT_ORDINAL":12,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"status\":\"RECORDED\",\"target\":\"AS-93e4413c-4b42-4fe9-930b-e6019eda77c9\"}","REQUEST_KEY":"19770370-3040-44cd-a0af-e5b8e02599fb"},{"COMMIT_ORDINAL":13,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"status\":\"RECORDED\",\"target\":\"AS-93e4413c-4b42-4fe9-930b-e6019eda77c9\"}","REQUEST_KEY":"d87cef40-14c8-4697-bac6-9ee51104f30e"}]
+Controlled-read audit [{"DETAIL_SNAPSHOT":"{\"returned_sale_line_ids\":[\"SL-BOX-2\"],\"sale\":\"SALE-BOX\",\"key\":\"19770370-3040-44cd-a0af-e5b8e02599fb\"}","DRAFT_ID":"AS-93e4413c-4b42-4fe9-930b-e6019eda77c9","EVENT_ID":"EV-aa79f1fb-eefc-4ffa-93a7-63073a0c9cf7","READER_ID":"clerk.a","REQUEST_KEY":"19770370-3040-44cd-a0af-e5b8e02599fb","SALE_ID":"SALE-BOX","VERSION":1},{"DETAIL_SNAPSHOT":"{\"returned_sale_line_ids\":[\"SL-BOX-2\"],\"sale\":\"SALE-BOX\",\"key\":\"d87cef40-14c8-4697-bac6-9ee51104f30e\"}","DRAFT_ID":"AS-93e4413c-4b42-4fe9-930b-e6019eda77c9","EVENT_ID":"EV-929ab2fd-87e6-41a7-9bfa-5f4efe682313","READER_ID":"clerk.a","REQUEST_KEY":"d87cef40-14c8-4697-bac6-9ee51104f30e","SALE_ID":"SALE-BOX","VERSION":2}]
+  Two immutable traces retained on cancelled draft
+  Exact sale voucher returns three rows
+  Whole-voucher replay reuses trace
+target=AS-0a413e00-c5f2-4912-80ba-debe10277b9f | requests/posted effects=[{"COMMIT_ORDINAL":15,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"status\":\"RECORDED\",\"target\":\"AS-0a413e00-c5f2-4912-80ba-debe10277b9f\"}","REQUEST_KEY":"ca2683dd-679d-4861-a15b-a37cacef4efe"}]
+Controlled-read audit [{"DETAIL_SNAPSHOT":"{\"returned_sale_line_ids\":[\"SL-BOX-1\",\"SL-BOX-2\",\"SL-BOX-3\"],\"sale\":\"SALE-BOX\",\"key\":\"ca2683dd-679d-4861-a15b-a37cacef4efe\"}","DRAFT_ID":"AS-0a413e00-c5f2-4912-80ba-debe10277b9f","EVENT_ID":"EV-7765510e-ed78-478a-a017-e25c0fa47843","READER_ID":"clerk.a","REQUEST_KEY":"ca2683dd-679d-4861-a15b-a37cacef4efe","SALE_ID":"SALE-BOX","VERSION":1}]
+  Saved, untraced empty draft deleted
+  Trace failure discloses zero lines and commits zero events
+  Failed read has no saved scope
+  Dropped read response has one trace and zero disclosed rows
+Lost read awaits reopen, draft=AS-e1d7bd11-1fde-4b32-bcf8-c0aaa6f824b4
+  Signed in as manager.demo
+  manager.demo sees B's original sale in store history
+  manager.demo sees A's sale in store history
+  Signed in as admin.demo
+  admin.demo sees B's original sale in store history
+  admin.demo sees A's sale in store history
+PASS ac05

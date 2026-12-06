@@ -1,0 +1,16 @@
+Stage ac03-refund-first | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-verification-r3\gui-databases\sales\ac03-refund-first\store | JVM 76156
+  Signed in as manager.demo
+  Signed in as clerk.a
+  Initial original line 3 units / 10.00
+  Net refund 6.67
+  Exchange credit 3.33 regardless of entered order
+  After-sale completed in GUI AS-1cfd502a-facb-430e-8d2d-88ccf9d9f6a7
+  Completed exactly once D2 11 -> 12
+  Exactly one -6.67
+  Two surrendered lines record disposition
+  Issued last replacement from shelf
+target=AS-1cfd502a-facb-430e-8d2d-88ccf9d9f6a7 | requests/posted effects=[{"COMMIT_ORDINAL":10,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"status\":\"RECORDED\",\"target\":\"AS-1cfd502a-facb-430e-8d2d-88ccf9d9f6a7\"}","REQUEST_KEY":"6a328380-fee4-4a3a-a737-f4d91c810a84"},{"COMMIT_ORDINAL":11,"KIND":"AFTERSALE_SAVE","RECEIPT_SNAPSHOT":"{\"version\":2,\"target\":\"AS-1cfd502a-facb-430e-8d2d-88ccf9d9f6a7\"}","REQUEST_KEY":"25951aa5-1064-4242-93aa-f30fdde2a7a2"},{"COMMIT_ORDINAL":12,"KIND":"AFTERSALE_CONFIRM","RECEIPT_SNAPSHOT":"{\"target\":\"AS-1cfd502a-facb-430e-8d2d-88ccf9d9f6a7\",\"issues\":[{\"line\":{\"lineId\":\"OUT-8b0f0782-a3f4-4b6d-af9e-85f3d6ca9f6f\",\"barcode\":\"82000402\",\"quantity\":1,\"qualityLineId\":null},\"name\":\"替换商品\",\"price\":3.33,\"amount\":3.33}],\"actor\":\"clerk.a\",\"dispositions\":[{\"remaining\":2,\"disposition\":\"柜台留存，待交店长\",\"amount\":3.33,\"quantity\":1,\"remainingAmount\":6.67,\"original\":\"SL-THREE\",\"loss\":\"LOSS-feb14ec2-7886-432a-ba02-c72a16b73465\",\"line\":\"AL-b1147c0a-7690-4a59-8412-85b41a8d2ff0\"},{\"remaining\":0,\"disposition\":\"柜台留存，待交店长\",\"amount\":6.67,\"quantity\":2,\"remainingAmount\":0.00,\"original\":\"SL-THREE\",\"loss\":\"LOSS-c79279f8-9114-4615-8d7d-15d5047be9a0\",\"line\":\"AL-3332cfc5-9c8a-48c0-92b8-81cdeafa436b\"}],\"ordinal\":12,\"amount\":-6.67,\"shelf\":{\"82000402\":0}}","REQUEST_KEY":"e6aef2ed-663e-4b8f-a3dd-6c2ddc456411"}]
+Controlled-read audit [{"DETAIL_SNAPSHOT":"{\"returned_sale_line_ids\":[\"SL-THREE\"],\"key\":\"6a328380-fee4-4a3a-a737-f4d91c810a84\",\"sale\":\"SALE-THREE\"}","DRAFT_ID":"AS-1cfd502a-facb-430e-8d2d-88ccf9d9f6a7","EVENT_ID":"EV-33cc753a-4577-4315-b360-9a8512a299d6","READER_ID":"clerk.a","REQUEST_KEY":"6a328380-fee4-4a3a-a737-f4d91c810a84","SALE_ID":"SALE-THREE","VERSION":1}]
+  Current original line 0 units / 0.00
+  Exhausted original refused, no new effects
+PASS ac03-refund-first
