@@ -57,7 +57,7 @@ public final class GuiWorkdayRoutes {
         d.check(d.read("sale.amount").contains("8.00")&&d.table("sale.lines").getValueAt(0,1).toString().contains("2"),"Awaiting payment for two packs; due 8.00; W/S "+ws("82000001"));
         d.shot("checkout-before-payment");d.click("sale.confirm");d.shot("checkout-completed");
         String sale=d.read("sale.document").split("   ·")[0];
-        d.check(sale.startsWith("SALE-")&&d.read("sale.amount").contains("实收")&&ws("82000001").equals("10/3"),"Completed "+sale+" W/S 10/3 "+money(sale));
+        d.check(sale.startsWith("SALE-")&&d.read("sale.amountLabel").contains("实收")&&ws("82000001").equals("10/3"),"Completed "+sale+" W/S 10/3 "+money(sale));
         remember("sale",sale);
         remember("date",read(c->one(c,"select created_at from document where document_id='SALE-DEMO-01'").get("CREATED_AT").toString()));
     }

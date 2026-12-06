@@ -110,7 +110,9 @@ public final class GuiDriver {
     public void shot(String name)throws Exception{
         BufferedImage image=edt(()->{
             ui.validate();BufferedImage result=new BufferedImage(ui.getWidth(),ui.getHeight(),BufferedImage.TYPE_INT_RGB);
-            Graphics2D g=result.createGraphics();try{ui.printAll(g);}finally{g.dispose();}return result;
+            Graphics2D g=result.createGraphics();try{
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);ui.printAll(g);}finally{g.dispose();}return result;
         });
         ImageIO.write(image,"png",output.resolve(name+".png").toFile());
         edt(()->{audit(ui);return null;});
@@ -128,6 +130,12 @@ public final class GuiDriver {
     private static void audit(Component c) {
         if(!c.isShowing())return;
         rendered(c);
+        if(c instanceof AbstractButton b && java.util.Set.of("language.en","language.zh","sale.add","sale.find","sale.confirm").contains(b.getName()==null?"":b.getName())){
+            Insets in=b.getInsets();
+            int available=b.getWidth()-in.left-in.right;
+            if(b.getFontMetrics(b.getFont()).stringWidth(b.getText())>available+1)
+                throw new AssertionError("Clipped button: "+b.getText()+" at "+b.getWidth()+" px");
+        }
         if(c instanceof JTable table){
             for(int col=0;col<table.getColumnCount();col++){
                 checkText(String.valueOf(table.getColumnModel().getColumn(col).getHeaderValue()));
