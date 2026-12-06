@@ -15,14 +15,30 @@ public final class History {
             +"(SELECT 1 FROM doc_event ev WHERE ev.document_id=d.document_id AND ev.actor_id=?)))";
 
     public List<Map<String,Object>> list(Store.Session session,String filter) {
-        String text=filter==null?"":store.internalNumber(filter.trim()).toUpperCase(Locale.ROOT);
+        String text=filter==null?"":filter.trim();
+        DocumentKind kind=DocumentKind.matching(text);
+        java.time.LocalDate date=businessDate(text);
+        String term=store.internalNumber(text).toUpperCase(Locale.ROOT);
         return store.read(session,(c,a)->{
-            String q="SELECT "+HEAD+" FROM document d WHERE (LOCATE(?,UPPER(d.document_id))>0 OR LOCATE(?,d.kind)>0 "
-                    +"OR LOCATE(?,CHAR(DATE(d.created_at)))>0 OR CAST(? AS VARCHAR(256))='') ";
-            var args=new ArrayList<Object>(List.of(text,text,text,text));
+            String q="SELECT "+HEAD+" FROM document d WHERE 1=1 ";
+            var args=new ArrayList<Object>();
+            if(kind!=null){
+                q+="AND d.kind=? ";args.add(kind.name());
+            } else if(date!=null){
+                q+="AND COALESCE(d.confirmed_at,d.created_at)>=? AND COALESCE(d.confirmed_at,d.created_at)<? ";
+                for(var day:List.of(date,date.plusDays(1)))
+                    args.add(java.sql.Timestamp.from(day.atStartOfDay(Startup.BUSINESS_ZONE).toInstant()));
+            } else if(!text.isEmpty()){
+                q+="AND (LOCATE(?,UPPER(d.document_id))>0 OR LOCATE(?,d.kind)>0 OR LOCATE(?,CHAR(DATE(COALESCE(d.confirmed_at,d.created_at))))>0) ";
+                args.addAll(List.of(term,term,term));
+            }
             if(a.role().equals("CLERK")) {q+="AND "+OWN;args.addAll(List.of(a.id(),a.id(),a.id()));}
             return Sql.rows(c,q+" ORDER BY d.created_at DESC,d.document_id",args.toArray());
         });
+    }
+    private static java.time.LocalDate businessDate(String text) {
+        if(text.length()!=10)return null;
+        try{return java.time.LocalDate.parse(text);}catch(java.time.format.DateTimeParseException e){return null;}
     }
     public Detail detail(Store.Session session,String number) {
         String id=store.internalNumber(number);

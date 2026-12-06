@@ -65,7 +65,7 @@ final class HistoryPage extends DeskForm {
         for(String k:keys)if(row.get(k)!=null)return row.get(k).toString();return "";
     }
     void refresh(){
-        docs=ui.history.list(ui.session(),ui.store().internalNumber(query.getText().trim()));
+        docs=ui.history.list(ui.session(),query.getText());
         renderDocs();mode.show(body,"list");
     }
     private void renderDocs(){
@@ -88,18 +88,18 @@ final class HistoryPage extends DeskForm {
     }
 
     private String term(String name){
+        var kind=DocumentKind.matching(name);
+        if(kind!=null)return ui.t(kind.english,kind.chinese);
         return switch(name){
-            case "SALE","SALE_CONFIRM" -> ui.t("Sale","销售");
-            case "AFTERSALE","AFTERSALE_CONFIRM" -> ui.t("Return or exchange","退换货");
-            case "TRANSFER" -> ui.t("Move to shelf","上架");
-            case "OPENING" -> ui.t("Opening stock","期初库存");
-            case "RECEIPT","RECEIPT_APPROVE" -> ui.t("Goods received","收货");
+            case "SALE_CONFIRM" -> term("SALE");
+            case "AFTERSALE_CONFIRM" -> term("AFTERSALE");
+            case "RECEIPT_APPROVE" -> term("RECEIPT");
             case "RECEIPT_SUBMIT" -> ui.t("Sent for review","提交审核");
             case "RECEIPT_SAVE","AFTERSALE_DRAFT" -> ui.t("Draft saved","草稿已保存");
             case "RECEIPT_RETURN","NEEDS_CORRECTION" -> ui.t("Returned for correction","退回补正");
-            case "LOSS","LOSS_REGISTER" -> ui.t("Goods lost or damaged","报损");
-            case "LOSS_CORRECTION","CORRECTION" -> ui.t("Correction","修正登记");
-            case "REVERSAL","REVERSE" -> ui.t("Whole-document reversal","整单冲销");
+            case "LOSS_REGISTER" -> term("LOSS");
+            case "CORRECTION" -> term("LOSS_CORRECTION");
+            case "REVERSE" -> term("REVERSAL");
             case "CONFIRMED","APPROVED" -> ui.t("Completed","已完成");
             case "CANCELLED" -> ui.t("Cancelled","已取消");
             case "VOIDED","REVERSED" -> ui.t("Reversed","已冲销");
