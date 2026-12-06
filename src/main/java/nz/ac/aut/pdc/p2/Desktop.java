@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import com.formdev.flatlaf.FlatLaf;
+import com.formdev.flatlaf.FlatLightLaf;
 
 /** Delivered Swing entry point. The frame owns display state; only services touch the database. */
 public final class Desktop extends JFrame {
@@ -69,17 +71,30 @@ public final class Desktop extends JFrame {
     }
 
     private static void installTheme() {
-        Font font = new Font("Microsoft YaHei UI", Font.PLAIN, 14);
-        for (Object key : List.copyOf(UIManager.getDefaults().keySet())) {
-            if (UIManager.get(key) instanceof Font)
-                UIManager.put(key, new javax.swing.plaf.FontUIResource(font));
-        }
-        UIManager.put("Table.background", Color.WHITE);
-        UIManager.put("Table.selectionBackground", new Color(209, 235, 226));
-        UIManager.put("Table.selectionForeground", DeskForm.INK);
-        UIManager.put("Table.gridColor", DeskForm.RULE);
-        UIManager.put("TextField.margin", new Insets(4, 6, 4, 6));
-        UIManager.put("Button.margin", new Insets(5, 10, 5, 10));
+        FlatLaf.registerCustomDefaultsSource("nz.ac.aut.pdc.p2.theme");
+        FlatLightLaf.setup();
+        Font font = javax.swing.text.StyleContext.getDefaultStyleContext().getFont("Microsoft YaHei UI",Font.PLAIN,14);
+        UIManager.put("defaultFont",new javax.swing.plaf.FontUIResource(font));
+        JFrame.setDefaultLookAndFeelDecorated(true);
+    }
+
+    /** A shopping basket, used for both the system window icon and the store header. */
+    private static java.awt.image.BufferedImage storeIcon(int size) {
+        var image=new java.awt.image.BufferedImage(size,size,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g=image.createGraphics();
+        try {
+            g.scale(size/36d,size/36d);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(DeskForm.GREEN);
+            g.fillRoundRect(0,0,36,36,12,12);
+            g.setColor(Color.WHITE);
+            g.setStroke(new BasicStroke(1.9f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+            g.drawLine(12,15,17,9); g.drawLine(24,15,20,10);
+            g.drawLine(8,16,28,16);
+            g.drawPolyline(new int[]{10,12,24,26},new int[]{17,26,26,17},4);
+            g.drawLine(16,19,16,22);g.drawLine(20,19,20,22);
+        } finally { g.dispose(); }
+        return image;
     }
 
     Desktop(Store store) {
@@ -90,6 +105,7 @@ public final class Desktop extends JFrame {
         this.finance = new Finance(store);
         this.history = new History(store);
         setName("supermarket");
+        setIconImage(storeIcon(64));
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override public void windowClosing(WindowEvent e) { closeApplication(); }
@@ -126,6 +142,7 @@ public final class Desktop extends JFrame {
         status.setForeground(DeskForm.GREEN);
         status.setText(t(en, zh));
         status.setToolTipText(status.getText());
+        status.setVisible(!status.getText().isBlank());
     }
     void error(RuntimeException ex) {
         String full = ex.getMessage();
@@ -139,7 +156,8 @@ public final class Desktop extends JFrame {
         } else {
             String[] parts=full.split(" / ",2);
             message(parts[0],parts[1]);
-        }        status.setForeground(DeskForm.ERROR);
+        }
+        status.setForeground(DeskForm.ERROR);
     }
     public boolean confirm(String en, String zh) {
         Object[] choices = { t("Continue", "继续"), t("Go back", "返回") };
@@ -154,7 +172,7 @@ public final class Desktop extends JFrame {
         setContentPane(root);
         status.setName("status");
         status.setOpaque(true);
-        status.setBackground(Color.WHITE);
+        status.setBackground(DeskForm.CANVAS);
         status.setBorder(new EmptyBorder(7, 16, 7, 16));
         root.add(status, BorderLayout.SOUTH);
         language(() -> {
@@ -164,48 +182,54 @@ public final class Desktop extends JFrame {
     }
     private JPanel header() {
         JPanel head = new JPanel(new BorderLayout(18, 0));
-        head.setBackground(DeskForm.INK);
-        head.setBorder(new EmptyBorder(11, 18, 11, 18));
+        head.setBackground(Color.WHITE);
+        head.setBorder(new EmptyBorder(9, 24, 6, 20));
         JLabel name = label("Supermarket", "超市货物管理系统");
-        name.setForeground(Color.WHITE);
-        name.setFont(name.getFont().deriveFont(Font.BOLD, 20f));
+        name.setIcon(new ImageIcon(storeIcon(34)));
+        name.setIconTextGap(10);
+        name.setForeground(DeskForm.INK);
+        name.setFont(name.getFont().deriveFont(Font.BOLD, 19f));
         head.add(name, BorderLayout.WEST);
         JPanel actions = DeskForm.strip();
         if (actor != null) {
             String en = switch(actor.role()) { case "CLERK" -> "Clerk"; case "MANAGER" -> "Store manager"; default -> "Administrator"; };
             String zh = switch(actor.role()) { case "CLERK" -> "店员"; case "MANAGER" -> "店长"; default -> "管理员"; };
             JLabel identity = label(actor.id() + "  ·  " + en, actor.id() + "  ·  " + zh);
-            identity.setName("identity"); identity.setForeground(Color.WHITE);
+            identity.setName("identity"); identity.setForeground(DeskForm.MUTED);
             actions.add(identity);
         }
-        if (actor != null)
-            actions.add(DeskForm.named(button("Sign out", "退出登录", this::logout), "logout"));
+        if (actor != null) {
+            var logout=DeskForm.named(button("Sign out", "退出登录", this::logout),"logout");
+            logout.putClientProperty("JButton.buttonType","borderless");
+            actions.add(logout);
+        }
         actions.add(languageSelector());
         head.add(actions, BorderLayout.EAST);
         return head;
     }
 
     private JPanel languageSelector() {
-        JPanel selector = new JPanel(new GridLayout(1, 2));
+        JPanel selector = DeskForm.card(new GridLayout(1, 2,2,0));
         selector.setName("language");
-        selector.setOpaque(false);
+        selector.setBackground(DeskForm.CANVAS);
+        selector.setBorder(new EmptyBorder(3,3,3,3));
         ButtonGroup group = new ButtonGroup();
         for (boolean zh : new boolean[]{false,true}) {
             JToggleButton option = new JToggleButton(zh ? "中文" : "English");
             option.setName(zh ? "language.zh" : "language.en");
             option.setMnemonic(zh ? KeyEvent.VK_Z : KeyEvent.VK_E);
             option.setFont(option.getFont().deriveFont(Font.BOLD));
-            option.setContentAreaFilled(false);
-            option.setOpaque(true);
-            option.setPreferredSize(new Dimension(80,33));
-            option.setBorder(BorderFactory.createLineBorder(new Color(196,215,209)));
+            option.setMargin(new Insets(2,7,2,7));
+            int optionWidth=Math.max(84,option.getFontMetrics(option.getFont()).stringWidth("English")+24);
+            option.setPreferredSize(new Dimension(optionWidth,30));
+            option.putClientProperty("FlatLaf.style","arc: 12; borderWidth: 0; focusWidth: 1; selectedBackground: #086550; selectedForeground: #ffffff");
             group.add(option);
             selector.add(option);
             language(() -> {
                 boolean active=chinese==zh;
                 option.setSelected(active);
-                option.setBackground(active ? Color.WHITE : DeskForm.INK);
-                option.setForeground(active ? DeskForm.INK : Color.WHITE);
+                option.setBackground(active ? DeskForm.GREEN : DeskForm.CANVAS);
+                option.setForeground(active ? Color.WHITE : DeskForm.INK);
                 option.getAccessibleContext().setAccessibleDescription(active ? t("Current language","当前语言") : t("Choose language","选择语言"));
             });
             option.addActionListener(e -> {
@@ -260,8 +284,9 @@ public final class Desktop extends JFrame {
         add(header(), BorderLayout.NORTH);
         getRootPane().setDefaultButton(null);
         JPanel center = new JPanel(new BorderLayout());
-        JPanel nav = new JPanel(new FlowLayout(FlowLayout.LEADING, 5, 3));
+        JPanel nav = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0));
         nav.setBackground(Color.WHITE);
+        nav.setBorder(new EmptyBorder(1,21,8,12));
         deck = new JPanel(pages);
         center.add(nav, BorderLayout.NORTH); center.add(deck, BorderLayout.CENTER);
         add(center, BorderLayout.CENTER);
@@ -285,6 +310,8 @@ public final class Desktop extends JFrame {
     }
     private void page(JPanel nav, String id, String en, String zh, JComponent panel) {
         JButton b = DeskForm.named(button(en, zh, () -> showPage(id)), "nav." + id);
+        b.setMargin(new Insets(5,12,5,12));
+        b.putClientProperty("FlatLaf.style","arc: 16; borderWidth: 0; focusWidth: 1; hoverBackground: #eaf4ee");
         navigation.put(id, b); nav.add(b); deck.add(panel, id);
     }
     void showPage(String id) {
@@ -293,7 +320,12 @@ public final class Desktop extends JFrame {
             return;
         }
         pages.show(deck, id); currentPage = id;
-        navigation.forEach((key, btn) -> btn.setForeground(key.equals(id) ? DeskForm.GREEN : DeskForm.INK));
+        navigation.forEach((key,btn)->{
+            boolean selected=key.equals(id);
+            btn.setBackground(selected?DeskForm.MINT:Color.WHITE);
+            btn.setForeground(selected?DeskForm.GREEN:DeskForm.MUTED);
+            btn.setFont(btn.getFont().deriveFont(selected?Font.BOLD:Font.PLAIN));
+        });
         if (id.equals("history")) historyPage.refresh();
         if (id.equals("checkout")) checkout.refreshStock();
     }

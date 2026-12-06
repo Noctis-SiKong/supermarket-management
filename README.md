@@ -4,7 +4,7 @@ This Java 17 desktop application runs a single store with warehouse and shelf in
 
 ## Start the application
 
-On Windows, double-click **run.cmd** in the project root. Use **run.command** on macOS or `sh run.sh` on Linux. A full JDK 17 or later is required. The first source build uses the included Maven Wrapper and downloads the declared build dependencies. The executable JAR includes the Derby Embedded engine, its shared runtime and Jackson.
+On Windows, double-click **run.cmd** in the project root. Use **run.command** on macOS or `sh run.sh` on Linux. A full JDK 17 or later is required. The first source build uses the included Maven Wrapper and downloads the declared build dependencies. The executable JAR includes Derby Embedded, its shared runtime, Jackson and the FlatLaf Swing theme.
 
 ```powershell
 .\mvnw.cmd -B --no-transfer-progress verify

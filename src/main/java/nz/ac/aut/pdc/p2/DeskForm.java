@@ -11,18 +11,18 @@ import javax.swing.table.*;
 
 /** Common, keyboard-accessible form controls for the local store workbench. */
 class DeskForm extends JPanel {
-    static final Color INK = new Color(28, 45, 56), MUTED = new Color(72, 92, 99),
-            GREEN = new Color(0, 103, 82), PAPER = Color.WHITE, CANVAS = new Color(239, 244, 241),
-            RULE = new Color(208, 220, 215), ERROR = new Color(151, 48, 36);
+    static final Color INK = new Color(0x182C29), MUTED = new Color(0x526963),
+            GREEN = new Color(0x086550), PAPER = Color.WHITE, CANVAS = new Color(0xF3F6F4),
+            RULE = new Color(0xDCE5E1), MINT = new Color(0xE0F1E9), ERROR = new Color(0xA5332E);
     final Desktop ui;
 
     DeskForm(Desktop ui, String en, String zh) {
         super(new BorderLayout(12, 12));
         this.ui = ui;
         setBackground(CANVAS);
-        setBorder(new EmptyBorder(16, 20, 12, 20));
+        setBorder(new EmptyBorder(20, 24, 16, 24));
         JLabel title = ui.label(en, zh);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 24f));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
         title.setForeground(INK);
         add(title, BorderLayout.NORTH);
     }
@@ -43,9 +43,22 @@ class DeskForm extends JPanel {
         return panel;
     }
     static JPanel card(LayoutManager layout) {
-        JPanel panel = new JPanel(layout);
+        JPanel panel = new JPanel(layout) {
+            @Override protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D ink=(Graphics2D)g.create();
+                try {
+                    ink.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                    ink.setColor(getBackground());
+                    ink.fillRoundRect(0,0,getWidth()-1,getHeight()-1,22,22);
+                    ink.setColor(RULE);
+                    ink.drawRoundRect(0,0,getWidth()-1,getHeight()-1,22,22);
+                } finally { ink.dispose(); }
+            }
+        };
+        panel.setOpaque(false);
         panel.setBackground(PAPER);
-        panel.setBorder(new CompoundBorder(new LineBorder(RULE), new EmptyBorder(12, 14, 12, 14)));
+        panel.setBorder(new EmptyBorder(15, 18, 15, 18));
         return panel;
     }
     static JTextField field(String id, int columns) {
@@ -55,6 +68,8 @@ class DeskForm extends JPanel {
         JPanel box = new JPanel(new BorderLayout(3, 3));
         box.setOpaque(false);
         JLabel label = ui.label(en, zh);
+        label.setForeground(MUTED);
+        label.setFont(label.getFont().deriveFont(Font.PLAIN,13f));
         label.setLabelFor(control);
         box.add(label, BorderLayout.NORTH);
         box.add(control, BorderLayout.CENTER);
@@ -66,9 +81,9 @@ class DeskForm extends JPanel {
     static void primary(JButton button) {
         button.setBackground(GREEN);
         button.setForeground(Color.WHITE);
-        button.setOpaque(true);
+        button.putClientProperty("FlatLaf.style","arc: 18; borderWidth: 0; focusWidth: 2; hoverBackground: #075640; pressedBackground: #084634");
+        button.setMargin(new Insets(8,16,8,16));
         button.setFont(button.getFont().deriveFont(Font.BOLD));
-        button.setBorder(new CompoundBorder(new LineBorder(GREEN), new EmptyBorder(8, 12, 8, 12)));
     }
     static void watch(JTextField field, Runnable action) {
         field.getDocument().addDocumentListener(new DocumentListener() {
@@ -88,8 +103,8 @@ class DeskForm extends JPanel {
         };
         JTable table = named(new JTable(model), id);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(29);
-        table.setShowVerticalLines(false);
+        table.setRowHeight(33);
+        table.setShowGrid(false);
         table.setFillsViewportHeight(true);
         table.getTableHeader().setReorderingAllowed(false);
         ui.language(() -> {
