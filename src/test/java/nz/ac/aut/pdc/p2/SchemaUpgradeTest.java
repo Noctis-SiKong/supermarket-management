@@ -29,6 +29,7 @@ public class SchemaUpgradeTest {
                 }
                 Sql.update(c,"DROP TABLE number_alias");Sql.update(c,"DROP TABLE product_text");
                 Sql.update(c,"DROP SEQUENCE business_number RESTRICT");
+                Sql.update(c,"ALTER TABLE op_intent DROP COLUMN transfer_rolled_back_at RESTRICT");
                 Sql.update(c,"UPDATE seed_state SET schema_version=1 WHERE singleton_id=1");
                 return null;
             });

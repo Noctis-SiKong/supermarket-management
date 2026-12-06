@@ -112,11 +112,28 @@ public final class Store implements AutoCloseable {
         return transaction(Connection.TRANSACTION_SERIALIZABLE,c->action.apply(c,actor(c,session)));
     }
     <T> T transaction(int isolation,Jdbc<T> action) {
+        return transaction(isolation,action,null);
+    }
+    private <T> T transaction(int isolation,Jdbc<T> action,Jdbc<?> afterKnownRollback) {
         if(closed) throw new IllegalStateException("Store is closed / 数据库已关闭");
         try(Connection c=Startup.connect(path,false)) {
             c.setTransactionIsolation(isolation); c.setAutoCommit(false);
-            try {T value=action.apply(c); c.commit(); return value;}
-            catch(Exception | Error e) {try {c.rollback();} catch(SQLException ex){e.addSuppressed(ex);} throw e;}
+            boolean commitAttempted=false;
+            try {
+                T value=action.apply(c);commitAttempted=true;c.commit();return value;
+            } catch(Exception | Error e) {
+                try {
+                    c.rollback();
+                    if(!commitAttempted && afterKnownRollback!=null) {
+                        afterKnownRollback.apply(c);
+                        c.commit();
+                    }
+                } catch(Exception recordFailure){
+                    e.addSuppressed(recordFailure);
+                    try {c.rollback();} catch(SQLException cleanup){e.addSuppressed(cleanup);}
+                }
+                throw e;
+            }
         } catch(RuntimeException e) {throw e;}
         catch(Exception e) {throw new IllegalStateException("Database operation failed / 数据库操作失败 ("+e.getMessage()+")",e);}
     }
@@ -156,7 +173,12 @@ public final class Store implements AutoCloseable {
                 Sql.update(c,"UPDATE commit_counter SET last_ordinal=? WHERE singleton_id=1",next);
                 hit("BEFORE_BUSINESS_COMMIT");
                 return snapshot;
-            });
+            },"TRANSFER".equals(kind)?c->{
+                Actor original=actor(c,s);
+                return Sql.update(c,"UPDATE op_intent SET transfer_rolled_back_at=CURRENT_TIMESTAMP "+
+                        "WHERE request_key=? AND kind='TRANSFER' AND actor_id=? AND target_id=? "+
+                        "AND NOT EXISTS (SELECT 1 FROM op_result WHERE request_key=?)",key,original.id(),target,key);
+            }:null);
             hit("AFTER_COMMIT");
             return result;
         } finally {guard.lock.unlock(); release(target,guard);}
@@ -172,6 +194,8 @@ public final class Store implements AutoCloseable {
                     var state=Transfers.inspect(c,a,target,null).state();
                     if(state!=Transfers.State.POSTED && state!=Transfers.State.ROLLED_BACK)
                         throw new IllegalStateException("Check the original shelf entry / 请先核对原上架操作");
+                    if(state==Transfers.State.ROLLED_BACK)Sql.update(c,
+                            "UPDATE op_intent SET transfer_rolled_back_at=NULL WHERE request_key=?",key);
                 }
                 if(Finance.financial(kind)) {
                     var evidence=Finance.inspect(c,a,kind,target,key);

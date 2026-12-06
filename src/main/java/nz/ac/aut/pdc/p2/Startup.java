@@ -82,7 +82,7 @@ final class Startup {
         try {
             var stage=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
             int schema=stage.get("SCHEMA_VERSION") instanceof Number n?n.intValue():0;
-            if((schema!=1 && schema!=2) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
+            if((schema<1 || schema>3) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
                     || !"READY".equals(stage.get("STAGE"))) throw new IllegalStateException("Incompatible or incomplete database");
             Set<String> tables=new HashSet<>();
             try(var rs=c.getMetaData().getTables(null,"APP","%",new String[]{"TABLE"})) {
@@ -101,7 +101,14 @@ final class Startup {
                 throw new IllegalStateException("Inconsistent commit ordinals");
             if(schema==1) SchemaV2.upgrade(c);
             SchemaV2.validate(c);
+            if(schema<3)upgradeTransferEvidence(c);
+            Sql.rows(c,"SELECT transfer_rolled_back_at FROM op_intent WHERE 1=0");
             c.commit();
         } catch(Exception e) {c.rollback();throw e;}
+    }
+    static void upgradeTransferEvidence(Connection c) throws Exception {
+        Sql.update(c,"ALTER TABLE op_intent ADD COLUMN transfer_rolled_back_at TIMESTAMP");
+        if(Sql.update(c,"UPDATE seed_state SET schema_version=3 WHERE singleton_id=1 AND schema_version=2")!=1)
+            throw new IllegalStateException("Unexpected transfer schema version");
     }
 }

@@ -27,11 +27,12 @@ final class DemoData {
         var state=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
         int stage=Arrays.asList(STAGES).indexOf(state.get("STAGE"));
         int schema=((Number)state.get("SCHEMA_VERSION")).intValue();
-        if(stage<0 || (schema!=1 && schema!=2) || !Integer.valueOf(1).equals(state.get("DATASET_VERSION")))
+        if(stage<0 || schema<1 || schema>3 || !Integer.valueOf(1).equals(state.get("DATASET_VERSION")))
             throw new IllegalStateException("Unsupported bootstrap version");
         LocalDate date=((java.sql.Date)state.get("SEED_DATE")).toLocalDate();
         validateProgress(c,stage);
-        if(schema==1){SchemaV2.upgrade(c);c.commit();}
+        if(schema==1)SchemaV2.upgrade(c);
+        if(schema<3){Startup.upgradeTransferEvidence(c);c.commit();}
         for(int i=stage+1;i<STAGES.length;i++) {
             switch(STAGES[i]) {
                 case "CATALOG" -> catalog(c);

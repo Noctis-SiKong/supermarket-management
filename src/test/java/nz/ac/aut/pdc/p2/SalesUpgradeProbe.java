@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.nio.file.*;
 import java.util.*;
 
-/** Run prepare with a v1 JAR, exit, then run retry with v2 on the same saved Derby path. */
+/** Run prepare with a v1 JAR, exit, then run retry with the current JAR on the same saved Derby path. */
 public final class SalesUpgradeProbe {
     private static final String DRAFT="AS-PREP",KEY="00000000-0000-4000-a001-000000000001";
     public static void main(String[] args)throws Exception{
@@ -18,7 +18,7 @@ public final class SalesUpgradeProbe {
             long schema=db.read(a,(c,actor)->Sql.count(c,"select schema_version from seed_state"));
             System.out.printf("phase=%s pid=%d schema=%d database=%s actor=clerk.a target=%s original=SL-DEMO-01 key=%s%n",
                     args[1],ProcessHandle.current().pid(),schema,path,DRAFT,KEY);
-            if(schema!=(prepare?1:2))throw new AssertionError("Unexpected schema");
+            if(schema!=(prepare?1:3))throw new AssertionError("Unexpected schema");
             if(prepare){
                 after.readOriginal(a,DRAFT,"SL-DEMO-01",List.of(),Store.key());
                 var form=new AfterSale.Input(List.of(new AfterSale.Surrender("IN","SL-DEMO-01","EXCHANGE",1,false,false,"Customer request","Hold for manager")),

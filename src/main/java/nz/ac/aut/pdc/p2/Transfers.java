@@ -93,7 +93,7 @@ public final class Transfers {
                 "LEFT JOIN op_result r ON i.request_key=r.request_key WHERE i.kind='TRANSFER' AND i.target_id=?",target);
         var doc=Sql.one(c,"SELECT * FROM document WHERE document_id=?",target);
         if(entries.isEmpty()&&doc.isEmpty())
-            return new Check(expected==null?State.NOT_FOUND:State.ROLLED_BACK,expected,null);
+            return new Check(expected==null?State.NOT_FOUND:State.UNKNOWN,expected,null);
         var unknown=new Check(State.UNKNOWN,expected,null);
         if(entries.size()!=1)return unknown;
         var intent=entries.get(0);
@@ -106,7 +106,9 @@ public final class Transfers {
         Operation op=input.has("lines")?new Operation(target,key,Store.JSON.treeToValue(input,Form.class),null):
                 single(target,key,Store.JSON.treeToValue(input,Inventory.StockForm.class));
         if(expected!=null&&!op.equals(expected))return unknown;
-        if(intent.get("COMMIT_ORDINAL")==null)return doc.isEmpty()?new Check(State.ROLLED_BACK,op,null):unknown;
+        if(intent.get("COMMIT_ORDINAL")==null)
+            return doc.isEmpty() && intent.get("TRANSFER_ROLLED_BACK_AT")!=null?new Check(State.ROLLED_BACK,op,null):unknown;
+        if(intent.get("TRANSFER_ROLLED_BACK_AT")!=null)return unknown;
         if(!target.equals(intent.get("DOCUMENT_ID"))||!"TRANSFER".equals(doc.get("KIND"))||
                 !actor.id().equals(doc.get("CONFIRMED_BY"))||!Objects.equals(doc.get("CONFIRMED_AT"),intent.get("COMPLETED_AT")))return unknown;
         String saved=str(intent,"RECEIPT_SNAPSHOT");
