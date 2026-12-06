@@ -109,6 +109,19 @@ public final class DeskWalkthroughProbe {
         align("after.voucher","after.read");
         capture("voucher","Exact original voucher field and read action");
         g.tab("after.tabs",1);
+        if(!baseline)g.edt(()->{
+            @SuppressWarnings("unchecked")
+            JComboBox<String> kind=(JComboBox<String>)g.component("after.kind");
+            int available=kind.getWidth()-kind.getInsets().right;
+            for(Component child:kind.getComponents())if(child instanceof JButton arrow && child.isVisible())
+                available=Math.min(available,arrow.getX());
+            Component label=kind.getRenderer().getListCellRendererComponent(new JList<>(),
+                    (String)kind.getSelectedItem(),-1,false,false);
+            available-=kind.getInsets().left;
+            g.check(label.getPreferredSize().width<=available,"After-sales type fits the closed selector: "+
+                    label.getPreferredSize().width+" of "+available+" px");
+            return null;
+        });
         capture("aftersale-lines","Returned line, reason, disposition, replacement, preview and settlement");
         if(!clerk) {
             g.click("nav.offers");

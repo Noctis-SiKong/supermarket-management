@@ -91,18 +91,19 @@ final class AfterSalePage extends DeskForm {
         form.add(summary,BorderLayout.SOUTH);
         tabs.addTab("",form);
 
-        kind.setRenderer(new DefaultListCellRenderer(){
-            @Override public Component getListCellRendererComponent(JList<?> l,Object v,int i,boolean s,boolean f){
-                JLabel r=(JLabel)super.getListCellRendererComponent(l,v,i,s,f);
-                r.setText("EXCHANGE".equals(v)?AfterSalePage.this.ui.t("Exchange","换货"):AfterSalePage.this.ui.t("Return","退货"));return r;
-            }
-        });
         ui.language(()->{
+            kind.setRenderer(new DefaultListCellRenderer(){
+                @Override public Component getListCellRendererComponent(JList<?> l,Object v,int i,boolean s,boolean f){
+                    super.getListCellRendererComponent(l,v,i,s,f);
+                    setText("EXCHANGE".equals(v)?AfterSalePage.this.ui.t("Exchange","换货")
+                            :AfterSalePage.this.ui.t("Return","退货"));return this;
+                }
+            });
             tabs.setTitleAt(0,ui.t("Process with voucher","凭证办理"));
             tabs.setTitleAt(1,ui.t("Items and settlement","明细与结算"));
             opened.setText(ui.t("Opened","已开封")); quality.setText(ui.t("Quality issue","质量问题"));
 
-            kind.repaint(); if(originals!=null)showScope();update();showCurrent();
+            if(originals!=null)showScope();update();showCurrent();
         });
         fresh();
     }
