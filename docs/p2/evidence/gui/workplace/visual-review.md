@@ -64,4 +64,20 @@ After the A/B comparison the reviewer selected the two-column version for delive
 
 > 保留 A，两栏版继续作为正式界面
 
-The reviewer has given their overall verdict. Their independent answers to the guided amount and receipt-number questions and their receiving-page observations are still pending. For the guided exercise, show the pair in order and record what the reviewer notices first and where they hesitate. Then ask them to point out the amount due, completed receipt number and amount received. On receiving, ask them to find the delivered quantity, pending status, warehouse and shelf quantities, and original image. Ask them to find the same delivery line at narrow width. [Wide receiving page](../inventory/cloth/ac02-review-wide.png) · [Narrow delivery lines](../inventory/cloth/ac02-review-narrow-lines.png) · [Narrow original image](../inventory/cloth/ac02-review-narrow-image.png)
+The reviewer gave an overall verdict on checkout. Their individual answers to the guided amount and receipt-number questions were not recorded.
+
+## Receiving feedback
+
+> 能不能转换成中文，英文我看起来没有中文直观，所以感觉会有偏差
+
+> 提一嘴你的窄窗明细里面下面’已逐渐复点‘这个是中文，可你明明是en版本啊
+
+The English review fixture had supplied Chinese text for the clerk’s recount. The two review fixtures now enter the explanation in the language being assessed. Reopening the receipt checks the exact text originally entered. [English recount](../inventory/cloth/ac02-review-wide.png) · [Chinese recount](../inventory/cloth/zh/receipt-wide-zh.png)
+
+> 到货明细那里，我觉得是不是有点挤了？当你进货种类很多时候呢？你这里看着好像只能放下3个种类，如果大于3种你应该怎么搞？，这块需要优化
+
+The previous table had a fixed 98-pixel preferred height. The new review exercise uses one delivery with 24 distinct products. The reviewer can follow the visible line range, locate a product by name or barcode, read its delivered quantity and stock, and return to it after checking the original. Human follow-up on this revision is pending. [Chinese wide receipt](../inventory/many-lines/receipt-24-wide-zh.png) · [Last line in the Chinese narrow window](../inventory/many-lines/receipt-24-narrow-zh.png)
+
+> 那么你这个收获票据拉伸了，如果每次收货不一样，你这个图片也一会大一会小，这对观感来说是不是一种烦恼？
+
+The former wide layout stretched the image card to match the height of the lines. Its thumbnail also left low-resolution scans at their smaller natural dimensions. The new review compares landscape, portrait and lower-resolution originals on short and long deliveries at the same window size. The image stays centred in a fixed preview, and the original opens at its own pixel dimensions for inspecting small print. [Wide landscape](../inventory/image-layout/receipt-image-wide-landscape-zh.png) · [Same window, portrait](../inventory/image-layout/receipt-image-wide-portrait-zh.png) · [Measurements and original-image checks](../inventory/image-layout/receipt-image-layout.log)

@@ -1,0 +1,235 @@
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< nz.ac.aut.pdc:supermarket-management >----------------
+[INFO] Building Supermarket Management P2 2.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (require-jdk17) @ supermarket-management ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ supermarket-management ---
+[INFO] Copying 4 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ supermarket-management ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 162 source files with javac [debug release 17] to target\classes
+[INFO] /D:/AUT/PDC/04-课程作业/Project_1/_build/p2-receiving-cd12a61b/project/src/main/java/nz/ac/aut/pdc/supermarket/i18n/Texts.java: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\src\main\java\nz\ac\aut\pdc\supermarket\i18n\Texts.java使用或覆盖了已过时的 API。
+[INFO] /D:/AUT/PDC/04-课程作业/Project_1/_build/p2-receiving-cd12a61b/project/src/main/java/nz/ac/aut/pdc/supermarket/i18n/Texts.java: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ supermarket-management ---
+[INFO] skip non existing resourceDirectory D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ supermarket-management ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 83 source files with javac [debug release 17] to target\test-classes
+[INFO] /D:/AUT/PDC/04-课程作业/Project_1/_build/p2-receiving-cd12a61b/project/src/test/java/nz/ac/aut/pdc/supermarket/app/LanguageRuntimeTest.java: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\src\test\java\nz\ac\aut\pdc\supermarket\app\LanguageRuntimeTest.java使用或覆盖了已过时的 API。
+[INFO] /D:/AUT/PDC/04-课程作业/Project_1/_build/p2-receiving-cd12a61b/project/src/test/java/nz/ac/aut/pdc/supermarket/app/LanguageRuntimeTest.java: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ supermarket-management ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junit4.JUnit4Provider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+[INFO] Running nz.ac.aut.pdc.build.FrameworkSmokeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.227 s -- in nz.ac.aut.pdc.build.FrameworkSmokeTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.AttachmentTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.237 s -- in nz.ac.aut.pdc.infrastructure.AttachmentTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.DraftDeletionTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.465 s -- in nz.ac.aut.pdc.infrastructure.DraftDeletionTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.ReconstructingValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.156 s -- in nz.ac.aut.pdc.infrastructure.ReconstructingValidatorTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.StoreTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.227 s -- in nz.ac.aut.pdc.infrastructure.StoreTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.SubmissionTimeTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.483 s -- in nz.ac.aut.pdc.infrastructure.SubmissionTimeTest
+[INFO] Running nz.ac.aut.pdc.p2.FinancialRecoveryTest
+Supersession b30e936c-2f75-4418-a3f0-3f2f4a332fdb -> 9d85cc9a-3a82-460d-a42e-b54601844751 paid {"target":"AS-TARGET","amount":2.0,"dispositions":["交回收处登记处理"]}
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.02 s -- in nz.ac.aut.pdc.p2.FinancialRecoveryTest
+[INFO] Running nz.ac.aut.pdc.p2.InventoryWorkflowTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 23.39 s -- in nz.ac.aut.pdc.p2.InventoryWorkflowTest
+[INFO] Running nz.ac.aut.pdc.p2.ReceiptPicturesTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.207 s -- in nz.ac.aut.pdc.p2.ReceiptPicturesTest
+[INFO] Running nz.ac.aut.pdc.p2.SalesDatabaseTest
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-819584949874602979\store
+Contender outcome 82000601 · Shelf shortage / 在架不足 · Requested / 申请 1 · Available / 可用 0
+JDBC contention quota=false holderRollback=false ordinal=5 -> 6
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-2192869700032402206\store
+voucher=2de7245d-3a40-4755-851a-a38eaf4ba8ad draft=AS-SECOND traced scope=SL-BOX-2
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-9322029816508038910\store
+Preexisting redemption AS-PREVIOUS request=7f421cd9-1232-40ff-bea2-ab30e5e057f6 consumed 1 unit / 8.00
+Contender outcome Insufficient original entitlement / 原行剩余额度不足
+Contenders started at 1 unit / 8.00, winner=AS-L loser=AS-R final=0 / 0.00
+JDBC contention quota=true holderRollback=false ordinal=10 -> 11
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-9149391197354231035\store
+SALE-BOX request=0a06e5e4-b30d-45d9-819e-19a657915ab8 receipt={"actor":"clerk.a","promotion":"{\"barcodes\":[\"82000301\",\"82000302\",\"82000303\"],\"endsOn\":\"2099-12-31\",\"id\":\"REDUCE-10\",\"kind\":\"REDUCTION\",\"payPercent\":null,\"priority\":null,\"reduction\":10.00,\"startsOn\":\"2000-01-01\",\"threshold\":30.00}","target":"SALE-BOX","shelf":{"82000301":0,"82000302":0,"82000303":0},"amount":20.00,"ordinal":12,"lines":[{"lineId":"SL-BOX-1","barcode":"82000301","name":"商品 82000301","unit":"件","quantity":1,"price":10.00,"gross":10.00,"discount":3.34,"paid":6.66,"eligible":true},{"lineId":"SL-BOX-2","barcode":"82000302","name":"商品 82000302","unit":"件","quantity":1,"price":10.00,"gross":10.00,"discount":3.33,"paid":6.67,"eligible":true},{"lineId":"SL-BOX-3","barcode":"82000303","name":"商品 82000303","unit":"件","quantity":1,"price":10.00,"gross":10.00,"discount":3.33,"paid":6.67,"eligible":true}]}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-9757164323921756445\store
+Contender outcome Deliberate holder rollback
+JDBC contention quota=false holderRollback=true ordinal=5 -> 6
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-6343160998359243865\store
+fault=AFTER_COMMIT target=AS-RECOVER original=134c94ed-a3ed-428e-a461-24ae0cbdfb13 posted=134c94ed-a3ed-428e-a461-24ae0cbdfb13 receipt={"actor":"clerk.a","issues":[{"line":{"lineId":"AS-RECOVER-OUT","barcode":"82000004","quantity":1,"qualityLineId":null},"name":"晴湾随行杯","price":10.00,"amount":10.00}],"target":"AS-RECOVER","shelf":{"82000004":2},"amount":2.00,"ordinal":6,"dispositions":[{"quantity":1,"amount":8.00,"disposition":"柜台暂存，待交店长","remaining":1,"line":"AS-RECOVER-IN","loss":"LOSS-56439e6b-f06f-4f4b-abf0-bc13fba8cadb","original":"SL-DEMO-01","remainingAmount":8.00}]}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-4031904935454007195\store
+mixed refundFirst=false request=7dce1018-680a-4454-9d65-a95de9d914c3 receipt={"actor":"clerk.a","issues":[{"line":{"lineId":"OUT-MIX","barcode":"82000402","quantity":1,"qualityLineId":null},"name":"商品 82000402","price":3.33,"amount":3.33}],"target":"AS-MIX","shelf":{"82000402":0},"amount":-6.67,"ordinal":11,"dispositions":[{"quantity":1,"amount":3.33,"disposition":"柜台暂存，待交店长","remaining":2,"line":"SUR-E","loss":"LOSS-13e55e18-38d2-4a16-91e7-2a68ac7cc1fe","original":"SL-MIX","remainingAmount":6.67},{"quantity":2,"amount":6.67,"disposition":"柜台暂存，待交店长","remaining":0,"line":"SUR-R","loss":"LOSS-8c2d78f6-ac1e-4572-8d91-67231e938f9f","original":"SL-MIX","remainingAmount":0.00}]}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-4604830466072527522\store
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-5928498438182296807\store
+mixed refundFirst=true request=20521c9f-8d44-4075-90cf-fe1211d44434 receipt={"actor":"clerk.a","issues":[{"line":{"lineId":"OUT-MIX","barcode":"82000402","quantity":1,"qualityLineId":null},"name":"商品 82000402","price":3.33,"amount":3.33}],"target":"AS-MIX","shelf":{"82000402":0},"amount":-6.67,"ordinal":11,"dispositions":[{"quantity":1,"amount":3.33,"disposition":"柜台暂存，待交店长","remaining":2,"line":"SUR-E","loss":"LOSS-f361a5b6-9768-4b96-8f1d-91f60a8dd5e7","original":"SL-MIX","remainingAmount":6.67},{"quantity":2,"amount":6.67,"disposition":"柜台暂存，待交店长","remaining":0,"line":"SUR-R","loss":"LOSS-22788996-9216-410f-9445-66d704c1f4f1","original":"SL-MIX","remainingAmount":0.00}]}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-13503241631873591506\store
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-10804928411920013497\store
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-11535493426356938847\store
+fault=PARTIAL target=AS-RECOVER original=065f5172-9c1b-4841-8045-521793f00177 posted=065f5172-9c1b-4841-8045-521793f00177 receipt={"actor":"clerk.a","issues":[{"line":{"lineId":"AS-RECOVER-OUT","barcode":"82000004","quantity":1,"qualityLineId":null},"name":"晴湾随行杯","price":10.00,"amount":10.00}],"target":"AS-RECOVER","shelf":{"82000004":2},"amount":2.00,"ordinal":6,"dispositions":[{"quantity":1,"amount":8.00,"disposition":"柜台暂存，待交店长","remaining":1,"line":"AS-RECOVER-IN","loss":"LOSS-ab13bb49-177b-438a-a75f-9a18bfa4b459","original":"SL-DEMO-01","remainingAmount":8.00}]}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-14357467007100880841\store
+fault=BEFORE_INTENT_COMMIT target=AS-RECOVER original=011148e0-1145-4501-9e4c-e40b49d1a353 posted=9ef1bd2b-cec8-4393-a58c-2e95e5a202ab receipt={"actor":"clerk.a","issues":[{"line":{"lineId":"AS-RECOVER-OUT","barcode":"82000004","quantity":1,"qualityLineId":null},"name":"晴湾随行杯","price":10.00,"amount":10.00}],"target":"AS-RECOVER","shelf":{"82000004":2},"amount":2.00,"ordinal":6,"dispositions":[{"quantity":1,"amount":8.00,"disposition":"柜台暂存，待交店长","remaining":1,"line":"AS-RECOVER-IN","loss":"LOSS-341a9d46-03f7-4eb0-bc18-ea452e73ff76","original":"SL-DEMO-01","remainingAmount":8.00}]}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-test-databases\sales-14220227984222555198\store
+Preexisting redemption AS-PREVIOUS request=1bc010f7-f8c5-4616-8418-2a90f9a84f01 consumed 1 unit / 8.00
+Contender outcome Deliberate holder rollback
+Contenders started at 1 unit / 8.00, winner=AS-R loser=AS-L final=0 / 0.00
+JDBC contention quota=true holderRollback=true ordinal=10 -> 11
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 37.87 s -- in nz.ac.aut.pdc.p2.SalesDatabaseTest
+[INFO] Running nz.ac.aut.pdc.p2.SalesLanguageTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.909 s -- in nz.ac.aut.pdc.p2.SalesLanguageTest
+[INFO] Running nz.ac.aut.pdc.p2.SchemaUpgradeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.455 s -- in nz.ac.aut.pdc.p2.SchemaUpgradeTest
+[INFO] Running nz.ac.aut.pdc.p2.StoreJourneyTest
+Preserved damaged Derby copy: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-runs\missing-table-77084850554085775\store
+Preserved abnormal copy: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-runs\unrecognized-5075951002025479642\store
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+db=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-runs\bootstrap-14093899348258995195\store pid=73744 phase=validate
+10.16.1.1 - (1901046) Apache Derby Embedded JDBC Driver 10.16.1.1 - (1901046)
+seed={SINGLETON_ID=1, SCHEMA_VERSION=2, DATASET_VERSION=1, SEED_DATE=2026-12-06, STAGE=READY} originalSaleDate=2026-12-05
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+db=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-runs\bootstrap-14093899348258995195\store pid=74416 phase=validate
+10.16.1.1 - (1901046) Apache Derby Embedded JDBC Driver 10.16.1.1 - (1901046)
+seed={SINGLETON_ID=1, SCHEMA_VERSION=2, DATASET_VERSION=1, SEED_DATE=2026-12-06, STAGE=READY} originalSaleDate=2026-12-05
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+db=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-runs\independent-16812417187381726130\store pid=111040 phase=workday
+barcode=0912736458 W/S=0/0 movements=0
+barcode=0912736458 W/S=2/0 movements=1
+barcode=0912736458 W/S=2/0 movements=1
+barcode=0912736458 W/S=6/0 movements=2
+barcode=0912736458 W/S=6/0 movements=2
+barcode=0912736458 W/S=3/3 movements=4
+barcode=0912736458 W/S=3/3 movements=4
+saleKey=6ae33ff0-d446-4b14-89d7-bd68f05d3326 receipt={"ordinal":10,"amount":8.00,"shelf":{"0912736458":1},"target":"SALE-W01","promotion":"NONE","actor":"clerk.a","lines":[{"lineId":"SL-W01","barcode":"0912736458","name":"澄禾棉签盒","unit":"盒","quantity":2,"price":4.00,"gross":8.00,"discount":0.00,"paid":8.00,"eligible":false}]}
+barcode=0912736458 W/S=3/1 movements=5
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+db=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\p2-runs\independent-16812417187381726130\store pid=69096 phase=reopen
+barcode=0912736458 W/S=3/1 movements=5
+history={DOCUMENT_ID=SALE-W01, KIND=SALE, STATUS=CONFIRMED, CREATED_BY=clerk.a, CREATED_AT=2026-12-06 13:37:50.378012, CONFIRMED_BY=clerk.a, CONFIRMED_AT=2026-12-06 13:37:50.378012, VERSION=1, REASON=null} money=[{MONEY_ENTRY_ID=M-0fe42043-cc0b-415d-b50d-71ccdc9fd09f, DOCUMENT_ID=SALE-W01, AMOUNT_SIGNED=8.00, REQUEST_KEY=6ae33ff0-d446-4b14-89d7-bd68f05d3326, LEG_KEY=SETTLEMENT, REVERSE_OF_ID=null}]
+stock=[{DOCUMENT_ID=OPEN-W01, LINE_ID=L-cb3cd70e-d98e-427a-ba25-d8f53be6c151, BARCODE=0912736458, STOCK_ENTRY_ID=ST-967926cc-014c-4973-9a6b-7b2dc58f6c29, POSITION=W, QUANTITY_DELTA=2, COMMIT_ORDINAL=5, ACTOR_ID=manager.demo, COMPLETED_AT=2026-12-06 13:37:50.0193151, REVERSE_OF_ID=null}, {DOCUMENT_ID=RCV-W01, LINE_ID=RL-W01, BARCODE=0912736458, STOCK_ENTRY_ID=ST-abc643f3-efbf-4f17-8c6e-ad0252d1f13f, POSITION=W, QUANTITY_DELTA=4, COMMIT_ORDINAL=8, ACTOR_ID=manager.demo, COMPLETED_AT=2026-12-06 13:37:50.2641058, REVERSE_OF_ID=null}, {DOCUMENT_ID=TR-W01, LINE_ID=L-5092cd98-1ffa-4891-bce3-5b78719a697c, BARCODE=0912736458, STOCK_ENTRY_ID=ST-f731003e-84af-420b-b516-0cd6a8506a4e, POSITION=S, QUANTITY_DELTA=3, COMMIT_ORDINAL=9, ACTOR_ID=clerk.a, COMPLETED_AT=2026-12-06 13:37:50.2921064, REVERSE_OF_ID=null}, {DOCUMENT_ID=TR-W01, LINE_ID=L-5092cd98-1ffa-4891-bce3-5b78719a697c, BARCODE=0912736458, STOCK_ENTRY_ID=ST-a3c9239b-4871-42f2-a7a8-37811d5a2ca8, POSITION=W, QUANTITY_DELTA=-3, COMMIT_ORDINAL=9, ACTOR_ID=clerk.a, COMPLETED_AT=2026-12-06 13:37:50.2921064, REVERSE_OF_ID=null}, {DOCUMENT_ID=SALE-W01, LINE_ID=SL-W01, BARCODE=0912736458, STOCK_ENTRY_ID=ST-8b4a5803-33b6-4c06-98b9-a966c5abfae8, POSITION=S, QUANTITY_DELTA=-2, COMMIT_ORDINAL=10, ACTOR_ID=clerk.a, COMPLETED_AT=2026-12-06 13:37:50.378012, REVERSE_OF_ID=null}]
+barcode=0912736458 W/S=3/1 movements=5
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.20 s -- in nz.ac.aut.pdc.p2.StoreJourneyTest
+[INFO] Running nz.ac.aut.pdc.p2.VoucherIsolationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.074 s -- in nz.ac.aut.pdc.p2.VoucherIsolationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleChangeSetAssemblerTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleChangeSetAssemblerTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleCommitValidatorTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.110 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleCommitValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftDeletionValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftDeletionValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.275 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleIntegrityValidatorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleIntegrityValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleServiceTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.041 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleSubmissionServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.030 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleSubmissionServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.QualityPairValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.QualityPairValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.QuotaCalculatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.QuotaCalculatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.QuotaViewBuilderTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.QuotaViewBuilderTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.SettlementCalculatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.SettlementCalculatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.SharedAftersaleReadTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.SharedAftersaleReadTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.AOperationsTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.779 s -- in nz.ac.aut.pdc.supermarket.app.AOperationsTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.ApplicationTest
+P1: java -jar <jar> [--lang en|zh] [--project-root <repository>] [--accounts <local-hash-json> | --init-accounts] [--check]
+Real authentication, stock and CUI. No automatic business goods. Language can also be switched with language at login or the main menu.
+STARTUP_BLOCKED: Unknown startup option.
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.173 s -- in nz.ac.aut.pdc.supermarket.app.ApplicationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.FullRuntimeTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.374 s -- in nz.ac.aut.pdc.supermarket.app.FullRuntimeTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.LanguageRuntimeTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.795 s -- in nz.ac.aut.pdc.supermarket.app.LanguageRuntimeTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.LocalAuthServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in nz.ac.aut.pdc.supermarket.auth.LocalAuthServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.SharedAuthJsonStoreTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in nz.ac.aut.pdc.supermarket.auth.SharedAuthJsonStoreTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.SharedCredentialStoreTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.auth.SharedCredentialStoreTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.SharedIdentityResolverTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.auth.SharedIdentityResolverTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.BApplicationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in nz.ac.aut.pdc.supermarket.cui.BApplicationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.CuiAppTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in nz.ac.aut.pdc.supermarket.cui.CuiAppTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.InputValidatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.cui.InputValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.ReversalIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.096 s -- in nz.ac.aut.pdc.supermarket.cui.ReversalIntegrationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.SharedIdGeneratorTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.cui.SharedIdGeneratorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.SharedOperationsIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.109 s -- in nz.ac.aut.pdc.supermarket.cui.SharedOperationsIntegrationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.SharedProductCatalogTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in nz.ac.aut.pdc.supermarket.cui.SharedProductCatalogTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.StockOperationsIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.192 s -- in nz.ac.aut.pdc.supermarket.cui.StockOperationsIntegrationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.i18n.TextCoverageTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in nz.ac.aut.pdc.supermarket.i18n.TextCoverageTest
+[INFO] Running nz.ac.aut.pdc.supermarket.i18n.TextsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in nz.ac.aut.pdc.supermarket.i18n.TextsTest
+[INFO] Running nz.ac.aut.pdc.supermarket.query.QueryServiceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in nz.ac.aut.pdc.supermarket.query.QueryServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.DependencyCheckerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.reversal.DependencyCheckerTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.ReversalCommitValidatorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.reversal.ReversalCommitValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.ReversalReceiptDependencyTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.reversal.ReversalReceiptDependencyTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.ReversalServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.116 s -- in nz.ac.aut.pdc.supermarket.reversal.ReversalServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.sales.OriginalSaleAccessTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.572 s -- in nz.ac.aut.pdc.supermarket.sales.OriginalSaleAccessTest
+[INFO] Running nz.ac.aut.pdc.supermarket.sales.PricingTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.sales.PricingTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.LossRecordTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.LossRecordTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.LossServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.LossServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.ReplenishmentServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.ReplenishmentServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.SharedStockAdapterTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.SharedStockAdapterTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.StockOperationValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.StockOperationValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.StockServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.StockServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.StockValidatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.StockValidatorTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 257, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ supermarket-management ---
+[INFO] Building jar: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\supermarket-management-2.0.0.jar
+[INFO] 
+[INFO] --- assembly:3.7.1:single (runnable-package) @ supermarket-management ---
+[INFO] Building jar: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\project\target\supermarket-management-2.0.0-jar-with-dependencies.jar
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  02:05 min
+[INFO] Finished at: 2026-12-06T13:38:03+08:00
+[INFO] ------------------------------------------------------------------------

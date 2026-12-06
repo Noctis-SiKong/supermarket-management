@@ -1,0 +1,66 @@
+Stage receipt-image-layout | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\db\inventory\image-layout\store | JVM 85252
+  Signed in as manager.demo
+Window 1160 x 780; bounds below are component rectangles in frame pixels
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=20,y=9,width=250,height=150]
+RCV-001029 · 1 lines · slot 1 · 横式送货单 · canvas java.awt.Rectangle[x=750,y=369,width=290,height=168] · action java.awt.Rectangle[x=1003,y=543,width=94,height=37]
+  Preview canvas and original action stay in place
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original bytes match SHA-256 a3e2cb535995208fc9b288d44d0fb3678331d5c33c835bd01c5e3aea6ef9b0f7
+  Checked visible labels and rendered table/combo values in receipt-image-wide-one-line-zh.png
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=100,y=9,width=90,height=150]
+RCV-001029 · 1 lines · slot 2 · 竖式送货单 · canvas java.awt.Rectangle[x=750,y=369,width=290,height=168] · action java.awt.Rectangle[x=1003,y=543,width=94,height=37]
+  Preview canvas and original action stay in place
+  Authorized original bytes match SHA-256 592b24cf94c169561fa99ed0ba5bcd66d40c6b731cfcbe169b5212c400bae438
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=20,y=9,width=250,height=150]
+RCV-001030 · 24 lines · slot 1 · 横式送货单 · canvas java.awt.Rectangle[x=750,y=369,width=290,height=168] · action java.awt.Rectangle[x=1003,y=543,width=94,height=37]
+  Preview canvas and original action stay in place
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original bytes match SHA-256 a3e2cb535995208fc9b288d44d0fb3678331d5c33c835bd01c5e3aea6ef9b0f7
+  Checked visible labels and rendered table/combo values in receipt-image-wide-landscape-zh.png
+  Original-size view java.awt.Dimension[width=1000,height=600] with all four corners reachable
+  200 x 120 fitted inside preview at java.awt.Rectangle[x=20,y=9,width=250,height=150]
+RCV-001030 · 24 lines · slot 2 · 小幅横式送货单 · canvas java.awt.Rectangle[x=750,y=369,width=290,height=168] · action java.awt.Rectangle[x=1003,y=543,width=94,height=37]
+  Preview canvas and original action stay in place
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original bytes match SHA-256 282ffb018a0e604204f9b306f251c29d1a770fe6136970c53f0bcd11a4ddab94
+  Checked visible labels and rendered table/combo values in receipt-image-wide-small-zh.png
+  Original-size view java.awt.Dimension[width=200,height=120] with all four corners reachable
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=100,y=9,width=90,height=150]
+RCV-001030 · 24 lines · slot 3 · 竖式送货单 · canvas java.awt.Rectangle[x=750,y=369,width=290,height=168] · action java.awt.Rectangle[x=1003,y=543,width=94,height=37]
+  Preview canvas and original action stay in place
+  Authorized original bytes match SHA-256 592b24cf94c169561fa99ed0ba5bcd66d40c6b731cfcbe169b5212c400bae438
+  Checked visible labels and rendered table/combo values in receipt-image-wide-portrait-zh.png
+  Original-size view java.awt.Dimension[width=600,height=1000] with all four corners reachable
+Window 740 x 690; bounds below are component rectangles in frame pixels
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=20,y=9,width=250,height=150]
+RCV-001029 · 1 lines · slot 1 · 横式送货单 · canvas java.awt.Rectangle[x=218,y=358,width=290,height=168] · action java.awt.Rectangle[x=584,y=532,width=94,height=37]
+  Preview canvas and original action stay in place
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original bytes match SHA-256 a3e2cb535995208fc9b288d44d0fb3678331d5c33c835bd01c5e3aea6ef9b0f7
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-one-line-zh.png
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=100,y=9,width=90,height=150]
+RCV-001029 · 1 lines · slot 2 · 竖式送货单 · canvas java.awt.Rectangle[x=218,y=358,width=290,height=168] · action java.awt.Rectangle[x=584,y=532,width=94,height=37]
+  Preview canvas and original action stay in place
+  Authorized original bytes match SHA-256 592b24cf94c169561fa99ed0ba5bcd66d40c6b731cfcbe169b5212c400bae438
+  1000 x 600 fitted inside preview at java.awt.Rectangle[x=20,y=9,width=250,height=150]
+RCV-001030 · 24 lines · slot 1 · 横式送货单 · canvas java.awt.Rectangle[x=218,y=358,width=290,height=168] · action java.awt.Rectangle[x=584,y=532,width=94,height=37]
+  Preview canvas and original action stay in place
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original bytes match SHA-256 a3e2cb535995208fc9b288d44d0fb3678331d5c33c835bd01c5e3aea6ef9b0f7
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-landscape-zh.png
+  Original-size view java.awt.Dimension[width=1000,height=600] with all four corners reachable
+  200 x 120 fitted inside preview at java.awt.Rectangle[x=20,y=9,width=250,height=150]
+RCV-001030 · 24 lines · slot 2 · 小幅横式送货单 · canvas java.awt.Rectangle[x=218,y=358,width=290,height=168] · action java.awt.Rectangle[x=584,y=532,width=94,height=37]
+  Preview canvas and original action stay in place
+  Landscape notes of either resolution fill the same rectangle
+  Authorized original bytes match SHA-256 282ffb018a0e604204f9b306f251c29d1a770fe6136970c53f0bcd11a4ddab94
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-small-zh.png
+  Original-size view java.awt.Dimension[width=200,height=120] with all four corners reachable
+  600 x 1000 fitted inside preview at java.awt.Rectangle[x=100,y=9,width=90,height=150]
+RCV-001030 · 24 lines · slot 3 · 竖式送货单 · canvas java.awt.Rectangle[x=218,y=358,width=290,height=168] · action java.awt.Rectangle[x=584,y=532,width=94,height=37]
+  Preview canvas and original action stay in place
+  Authorized original bytes match SHA-256 592b24cf94c169561fa99ed0ba5bcd66d40c6b731cfcbe169b5212c400bae438
+  Checked visible labels and rendered table/combo values in receipt-image-narrow-portrait-zh.png
+  Original-size view java.awt.Dimension[width=600,height=1000] with all four corners reachable
+  Viewing all images leaves successful sequence 31
+PASS receipt-image-layout

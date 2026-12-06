@@ -40,9 +40,22 @@ The [frozen interface mapping](Shared_Boundaries_and_Interface_Spec.md#82-course
 
 ## Business routes and scenario evidence
 
-### Clean Windows build and restart
+### Current Windows executable
 
-The delivery application was exported at `bd81d11d5d756e5031d9eb4b0cb4a142788c94b7` into a new directory with no compiled classes, packaged JAR or Derby store. The export used the committed source and build files. This run reused the Maven dependency cache on D:. With a cold cache, omit `-Offline` on the initial build.
+The receiving revision was exported at `cd12a61bc019ff3014c9814479f2f14d625b05f0` and built with the Wrapper in a clean directory. The executable SHA-256 is `B13496AA9B4B4D395F896C4A31352EE60454CE5C18BF3BF5A7ED6F15490F36A7`. All **257 JUnit tests** passed, comprising 38 P2 and 219 P1 tests. Two instances of the Windows launcher opened and closed the same new Derby store in sequence, with Java PIDs 95804 and 98348. [Wrapper output](evidence/verified/receiving/wrapper.log) · [JUnit suites](evidence/verified/receiving/junit-results.csv) · [Executable and launch record](evidence/verified/receiving/launcher.log)
+
+All 19 inventory GUI stages passed on 13 independent Derby stores. Two further JVMs saved and reopened the Chinese recount on a fourteenth store. The follow-up exercises the English clerk’s saved recount, navigation of a 24-product receipt, and a fixed preview of landscape and portrait originals on short and long deliveries. The earlier seven-scenario evidence is identified by its own revision below. Run the current Windows checks in PowerShell, adding `-Offline` to reuse a populated dependency cache. [Inventory stages](evidence/verified/receiving/inventory-stages.log) · [Chinese restart](evidence/gui/inventory/cloth/zh/cloth-zh-review.log)
+
+```powershell
+.\scripts\verify-p2.ps1
+.\scripts\verify-p2-gui.ps1 -Suite Inventory -SkipBuild
+```
+
+Raw reports, databases and images for this build are retained under `Project_1/_build/p2-receiving-cd12a61b`. The deliberate incomplete and unrecognized databases are in `project/target/p2-runs/missing-table-77084850554085775/store` and `project/target/p2-runs/unrecognized-5075951002025479642/store`. [Receiving review, observations and pictures](evidence/gui/inventory/README.md#long-deliveries-and-supporting-images)
+
+### Full seven-scenario Windows run
+
+The initial seven-scenario delivery was exported at `bd81d11d5d756e5031d9eb4b0cb4a142788c94b7` into a new directory with no compiled classes, packaged JAR or Derby store. The export used the committed source and build files. This run reused the Maven dependency cache on D:. With a cold cache, omit `-Offline` on the initial build.
 
 ```powershell
 .\mvnw.cmd -B --no-transfer-progress verify

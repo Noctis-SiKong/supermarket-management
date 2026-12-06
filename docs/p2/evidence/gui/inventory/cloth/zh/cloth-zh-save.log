@@ -1,4 +1,4 @@
-Stage cloth-zh-save | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\receiving-chinese-1796534335416\store | JVM 49196
+Stage cloth-zh-save | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\db\cloth-zh\store | JVM 96148
   Signed in as manager.demo
   Product saved: 82000902
   Opening posted: Posted · OPEN-001004
@@ -9,10 +9,10 @@ Stage cloth-zh-save | database D:\AUT\PDC\04-课程作业\Project_1\Project\targ
   Signed in as clerk.a
   A saved 2/B at v4
   82000902 W/S=5/0
-  RCV-001006 {REQUEST_KEY=470d0951-fc5a-4c22-a0e0-3f964bb9be45, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=6, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
-  RCV-001006 {REQUEST_KEY=26b98f90-eeed-4e2a-8bce-21dab3f10ee9, KIND=RECEIPT_SUBMIT, ACTOR_ID=manager.demo, COMMIT_ORDINAL=7, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
-  RCV-001006 {REQUEST_KEY=e23bda32-418c-4071-9538-e31865e642d1, KIND=RECEIPT_RETURN, ACTOR_ID=manager.demo, COMMIT_ORDINAL=8, EXPECTED_VERSION=2, SUPERSEDED_BY=null}
-  RCV-001006 {REQUEST_KEY=14b1fd2e-7d4d-43c9-b71d-c04d7836e4cd, KIND=RECEIPT_SAVE, ACTOR_ID=clerk.a, COMMIT_ORDINAL=9, EXPECTED_VERSION=3, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=74a23c1e-abb6-4686-b1fd-f45bd43a2fd3, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=6, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=13ea8d53-6fe7-46b7-b65e-bc89b27de0f6, KIND=RECEIPT_SUBMIT, ACTOR_ID=manager.demo, COMMIT_ORDINAL=7, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=4d7aae48-8641-42a0-a7d0-c6a9f51c057e, KIND=RECEIPT_RETURN, ACTOR_ID=manager.demo, COMMIT_ORDINAL=8, EXPECTED_VERSION=2, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=3db981b4-1fe0-473e-a20d-160a38018207, KIND=RECEIPT_SAVE, ACTOR_ID=clerk.a, COMMIT_ORDINAL=9, EXPECTED_VERSION=3, SUPERSEDED_BY=null}
   {LINE_ID=RL-001007, BARCODE=82000902, POSITION=null, QUANTITY_DELTA=null, REVERSE_OF_ID=null}
   Checked visible labels and rendered table/combo values in ac02-saved-correction.png
 PASS cloth-zh-save

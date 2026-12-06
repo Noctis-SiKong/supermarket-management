@@ -1,0 +1,51 @@
+Stage receipt-many-lines | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-receiving-cd12a61b\db\inventory\many-lines\store | JVM 105832
+  Signed in as manager.demo
+Receipt RCV-001004 prepared with 23 lines; original PNG SHA-256 9cb66dbfaa362f68ae1d6cd390e0602251998ce9da45d83742fc3281e198f9b2
+  Selected barcode 82108024 is visible within the delivery table
+  Selected barcode 82108024 is visible within the delivery table
+  24 distinct drinks submitted
+  Wide receipt shows total 24: 第 1–7 行，共 24 行
+  Selected barcode 82108001 is visible within the delivery table
+  Complete rows / total / visible height (px): [7, 24, 210]
+  receipt.warehouse value 0 is fully visible in the window
+  receipt.shelf value 0 is fully visible in the window
+  Checked visible labels and rendered table/combo values in receipt-24-wide-zh.png
+  Selected barcode 82108024 is visible within the delivery table
+  receipt.warehouse value 7 is fully visible in the window
+  receipt.shelf value 2 is fully visible in the window
+  Last visible range: 第 17–24 行，共 24 行
+  Checked visible labels and rendered table/combo values in receipt-24-last-zh.png
+  Selected final row has a visible highlight in receipt-24-last-zh.png
+  Selected barcode 82108021 is visible within the delivery table
+  Selected barcode 82108022 is visible within the delivery table
+  Selected barcode 82108023 is visible within the delivery table
+  Selected barcode 82108024 is visible within the delivery table
+  Selected barcode 82108021 is visible within the delivery table
+  Selected barcode 82108013 is visible within the delivery table
+  Selected barcode 82108013 is visible within the delivery table
+  No match provides feedback: 本单没有匹配的明细。
+  Selected barcode 82108024 is visible within the delivery table
+  Selected barcode 82108024 is visible within the delivery table
+  Pending review remains visible while reading the original
+  Narrow image tab displays the stored delivery note
+  Selected barcode 82108024 is visible within the delivery table
+  Complete rows / total / visible height (px): [5, 24, 150]
+  receipt.warehouse value 7 is fully visible in the window
+  receipt.shelf value 2 is fully visible in the window
+  Checked visible labels and rendered table/combo values in receipt-24-narrow-zh.png
+  Selected final row has a visible highlight in receipt-24-narrow-zh.png
+  Selected barcode 82108024 is visible within the delivery table
+  Language switch retains the selected product in English
+  Selected barcode 82108024 is visible within the delivery table
+  Checked visible labels and rendered table/combo values in receipt-24-narrow-en.png
+  Selected barcode 82108002 is visible within the delivery table
+  Selected barcode 82108024 is visible within the delivery table
+  All scroll, search, language and image checks leave successful sequence 32
+  Approved receipt RCV-001004 at ordinal 33
+  24 postings for 24 submitted lines
+  Last item has W19/S2 after approval
+  Approved receipt RCV-001004 at ordinal 33
+  24 postings for 24 submitted lines
+  Last item has W19/S2 after approval
+Approval key 2c3d6546-7c14-4aa6-b181-bd3369708dda retains one commit with 24 original line postings after replay and lookup
+PASS receipt-many-lines
