@@ -74,15 +74,19 @@ try {
     if (!$commit) { $commit = 'unregistered source copy' }
     "Git $commit | packaged SHA-256 $((Get-FileHash -LiteralPath $jar.FullName).Hash) | $java" | Set-Content -LiteralPath $manifest -Encoding UTF8
     if ($Suite -in 'All','Inventory','ReceiptCorrections') {
-        foreach ($scenario in 'refresh','typed','missing','foreign','cancel-returned','cancel-saved') {
+        foreach ($scenario in 'refresh','typed','missing','foreign','cancel-returned','cancel-saved',
+                              'current-typed','current-cancel-returned','current-cancel-saved') {
             Invoke-GuiCase CorrectionEditProbe "corrections/$scenario" @("correction-$scenario")
         }
-        foreach ($entry in 'refresh','open') {
+        foreach ($scenario in 'current-direct','current-after-refresh') {
+            Invoke-GuiCase CorrectionEditProbe "corrections/$scenario" @("correction-$scenario","correction-$scenario-reopen")
+        }
+        foreach ($entry in 'refresh','open','current') {
             foreach ($outcome in 'revoked','version','unverified','unverified-revoked','unverified-version') {
                 Invoke-GuiCase CorrectionAccessProbe "corrections/$entry-$outcome" @("correction-$entry-$outcome")
             }
         }
-        foreach ($scenario in 'unverified-logout','viewer-revoked') {
+        foreach ($scenario in 'unverified-logout','current-unverified-logout','viewer-revoked') {
             Invoke-GuiCase CorrectionAccessProbe "corrections/$scenario" @("correction-$scenario")
         }
     }
