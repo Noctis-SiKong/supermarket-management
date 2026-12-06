@@ -115,6 +115,7 @@ public final class AfterSale {
     public List<Original> disclose(Store.Session s,String id,String key) {
         return store.read(s,(c,a)->{
             SalesDao.draft(c,a,id);
+            store.hit("DISCLOSURE_READ");
             var trace=Sql.one(c,"""
                     select t.sale_id,e.detail_snapshot from read_trace t join doc_event e on e.event_id=t.event_id
                     where t.request_key=? and t.draft_id=? and t.reader_id=? and e.actor_id=t.reader_id
