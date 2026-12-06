@@ -98,7 +98,8 @@ public final class DocumentChoiceProbe {
         g.check(transfers.stream().anyMatch(s->s.contains(mine)&&s.contains("1 pack"))&&transfers.stream().noneMatch(s->s.contains(other)),
                 "Own transfer is identifiable; other clerk's transfer absent: "+transfers);
         g.type("stock.target",other);g.click("stock.lookup");
-        g.check(g.read("status").contains("unavailable") && g.read("stock.previewText").isBlank(),"Exact foreign transfer has no accessible result");
+        g.check(g.read("status").contains("unavailable") && g.edt(()->GuiDriver.find(g.ui,"stock.previewText")==null),
+                "Exact foreign transfer has no accessible result or visible preview");
         g.click("nav.history");g.type("history.query",mySale);g.click("history.find");
         g.check(g.table("history.list").getRowCount()==1,"Own sale visible by its number "+mySale);
         g.type("history.query",theirSale);g.click("history.find");

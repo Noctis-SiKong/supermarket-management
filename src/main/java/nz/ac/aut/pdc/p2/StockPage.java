@@ -13,8 +13,8 @@ final class StockPage extends DeskForm {
     private final DocumentPicker recent;
     private final JTextField target;
     private final RegistrationReview registration;
-    private boolean transferMode;
-    private final JTextArea result=named(new JTextArea(2,44),"stock.previewText");
+    private boolean transferMode, selectingLine;
+    private final JTextArea result=named(new JTextArea(),"stock.previewText");
     private final ArrayList<Transfers.Line> lines=new ArrayList<>();
     private final JTable table;
     private final JPanel lineTools,lookupTools;
@@ -33,7 +33,8 @@ final class StockPage extends DeskForm {
         if(!ui.actor().role().equals("ADMIN"))mode.addItem("TRANSFER");
         if(!ui.actor().role().equals("CLERK"))mode.addItem("OPENING");
         mode.setRenderer(InventoryPanel.renderer(ui));pos.setRenderer(InventoryPanel.renderer(ui));
-        JPanel body=stack(),fields=card(new GridLayout(0,2,12,7));
+        InventoryFormBody body=new InventoryFormBody();
+        JPanel fields=body.fields;
         fields.add(entry("Action","业务",mode));fields.add(entry("Product barcode","商品条码",barcode));
         fields.add(entry("Source position","库存位置",pos));fields.add(entry("Units","数量",qty));
         fields.add(entry("Opening source","期初来源",source));body.add(fields);
@@ -48,13 +49,16 @@ final class StockPage extends DeskForm {
         table.getSelectionModel().addListSelectionListener(e->{
             int i=table.getSelectedRow();
             if(!e.getValueIsAdjusting()&&i>=0&&i<lines.size()) {
-                var l=lines.get(i);barcode.setText(l.barcode());qty.setText(""+l.quantity());
+                var l=lines.get(i);
+                selectingLine=true;
+                try{barcode.setText(l.barcode());qty.setText(""+l.quantity());}
+                finally{selectingLine=false;}
             }
         });
         lineTools.add(new JScrollPane(table));body.add(lineTools);
         JPanel buttons=strip();buttons.add(previewButton=action("stock.preview","Preview balances","预览余额",this::preview));
         buttons.add(postButton=action("stock.confirm","Confirm entry","确认入账",this::post));primary(postButton);
-        buttons.add(cancelButton=action("stock.cancel","Cancel / clear","取消或清空",this::clear));
+        buttons.add(cancelButton=action("stock.cancel","Cancel / clear","取消或清空",()->{clear();ui.message("","");}));
         buttons.add(newOpening=action("stock.new","New opening entry","新办期初登记",this::newRegistration));body.add(buttons);
         result.setEditable(false);result.setLineWrap(true);result.setWrapStyleWord(true);result.setOpaque(false);body.add(result);
         recent=new DocumentPicker(ui,"stock.recent",255);recent.setEditable(true);target=named((JTextField)recent.getEditor().getEditorComponent(),"stock.target");
@@ -65,8 +69,14 @@ final class StockPage extends DeskForm {
         registration=new RegistrationReview(ui,StockRegistrations.Kind.OPENING,recent,this::showRegistration);
         recent.source(()->isTransfer()?transfers.recent(ui.session()):registration.choices());
         transferMode=isTransfer();
+        watch(barcode,this::inputChanged);watch(qty,this::inputChanged);watch(source,this::inputChanged);
+        pos.addActionListener(e->inputChanged());
         loadRecent();
-        ui.language(()->{mode.repaint();pos.repaint();controls();render();});
+        ui.language(()->{
+            mode.repaint();pos.repaint();
+            if(operation!=null&&postedNumber!=null){postedNumber=ui.store().publicNumber(operation.target());}
+            controls();render();
+        });
         mode.addActionListener(e->{
             if(isTransfer()==transferMode)return;
             transferMode=isTransfer();
@@ -95,12 +105,11 @@ final class StockPage extends DeskForm {
     private void controls(){
         boolean t=isTransfer(),editable=t?!locked():registration.drafting();
         boolean checking=!t&&(registration.pending()||registration.retryable());
-        result.setRows(t?2:5);
         mode.setEnabled(t?editable:!checking);
         pos.setEnabled(editable&&!t);source.setEnabled(editable&&!t);
         barcode.setEnabled(editable);qty.setEnabled(editable);table.setEnabled(editable);
         addButton.setEnabled(editable);changeButton.setEnabled(editable);removeButton.setEnabled(editable);
-        lineTools.setVisible(t);recent.setEnabled(t?editable:!checking);target.setEditable(t&&editable);
+        lineTools.setVisible(t);recent.setEnabled(t?editable:!checking);target.setEditable(t?editable:!checking);
         lookupButton.setEnabled(t||!registration.sending());
         previewButton.setEnabled(editable);cancelButton.setEnabled(t?outcome!=Transfers.State.UNKNOWN:editable);
         newOpening.setVisible(!t);newOpening.setEnabled(!t&&registration.posted());
@@ -124,10 +133,17 @@ final class StockPage extends DeskForm {
         if(index>=0){lines.remove(index);invalidatePreview();refreshRows();barcode.setText("");qty.setText("");}
     }
     private void refreshRows(){rows(table,lines.stream().map(l->new Object[]{l.barcode(),l.quantity()}).toList());}
+    private void inputChanged(){
+        if(!selectingLine && outcome==null && (isTransfer()||registration.drafting()) && (opening!=null||previewed!=null))
+            invalidatePreview();
+    }
     private void invalidatePreview(){
         opening=null;previewed=null;operation=null;outcome=null;postedNumber=null;balances=List.of();render();controls();
     }
-    private void clear(){lines.clear();refreshRows();single=null;qty.setText("");invalidatePreview();if(isTransfer())pos.setSelectedItem("W");}
+    private void clear(){
+        lines.clear();refreshRows();single=null;barcode.setText("");qty.setText("");source.setText("");
+        invalidatePreview();if(isTransfer())pos.setSelectedItem("W");
+    }
     private Inventory.StockForm openingForm(){return new Inventory.StockForm(barcode.getText().trim(),(String)pos.getSelectedItem(),quantity(qty.getText()),source.getText());}
     private Transfers.Form form(){
         if(!lines.isEmpty()){
@@ -151,15 +167,15 @@ final class StockPage extends DeskForm {
             balances=List.of(new Transfers.Balance(p.barcode(),p.name(),p.enName(),p.zhName(),p.warehouse(),v.warehouseAfter(),p.shelf(),v.shelfAfter()));
             opening=f;
         }
-        render();controls();
+        render();controls();ui.message("","");
     }
     private void render(){
-        if(!isTransfer()&&!registration.drafting()){result.setText(registration.details());return;}
+        if(!isTransfer()&&!registration.drafting()){InventoryFormBody.showResult(result,registration.details());return;}
         List<String> display=new ArrayList<>();
         if(postedNumber!=null)display.add(postedNumber);
         for(var b:balances)display.add(b.label(ui.isChinese())+ui.t("    Warehouse ","    在仓 ")+b.warehouseBefore()+" → "+b.warehouseAfter()
                 +ui.t("    Shelf ","    在架 ")+b.shelfBefore()+" → "+b.shelfAfter());
-        result.setText(String.join("\n",display));
+        InventoryFormBody.showResult(result,String.join("\n",display));
     }
     private void post(){
         if(!isTransfer()){

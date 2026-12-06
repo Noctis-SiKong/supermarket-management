@@ -87,15 +87,17 @@ final class InventoryPanel extends JPanel {
         case "W"->ui.t("Warehouse","在仓");case "S"->ui.t("Shelf","在架");case "clerk.a"->ui.t("Clerk A","店员 A");case "clerk.b"->ui.t("Clerk B","店员 B");case "manager.demo"->ui.t("Store manager","店长");case "admin.demo"->ui.t("Administrator","管理员");
         case "REGISTRAR"->ui.t("Original registrar","原登记人");default->value;};}
     private static final class ReversePage extends DeskForm {
-        final JTextField original=field("reverse.document",27),reason=field("reverse.reason",28);final JTextArea details=named(new JTextArea(11,45),"reverse.details");
+        final JTextField original=field("reverse.document",27),reason=field("reverse.reason",28);final JTextArea details=named(new JTextArea(),"reverse.details");
         final Reversal service;Reversal.Plan plan;
         ReversePage(Desktop ui){super(ui,"Whole-document reversal","授权整单冲销");service=new Reversal(ui.store());
-            JPanel b=stack();JPanel fields=card(new GridLayout(0,1,6,6));fields.add(entry("Original document","原单号",original));fields.add(entry("Reason for reversal","冲销原因",reason));b.add(fields);
+            InventoryFormBody b=new InventoryFormBody();JPanel fields=b.fields;fields.add(entry("Original document","原单号",original));fields.add(entry("Reason for reversal","冲销原因",reason));b.add(fields);
             JPanel buttons=strip();buttons.add(action("reverse.preview","Preview all effects","预览整单影响",this::preview));
-            buttons.add(action("reverse.confirm","Authorize whole reversal","授权并确认整单冲销",this::post));buttons.add(action("reverse.cancel","Cancel preview","取消预览",()->{plan=null;details.setText("");}));b.add(buttons);
-            details.setEditable(false);details.setLineWrap(true);details.setWrapStyleWord(true);b.add(new JScrollPane(details));scrollContent(this,b);ui.language(this::render);}
+            buttons.add(action("reverse.confirm","Authorize whole reversal","授权并确认整单冲销",this::post));buttons.add(action("reverse.cancel","Cancel preview","取消预览",this::clearPlan));b.add(buttons);
+            details.setEditable(false);details.setLineWrap(true);details.setWrapStyleWord(true);b.add(details);clearPlan();
+            watch(original,this::clearPlan);scrollContent(this,b);ui.language(this::render);}
+        void clearPlan(){plan=null;InventoryFormBody.showResult(details,"");}
         void load(String doc){original.setText(ui.store().publicNumber(doc));preview();}
-        void preview(){plan=service.preview(ui.session(),ui.store().internalNumber(original.getText().trim()));render();}
+        void preview(){clearPlan();plan=service.preview(ui.session(),ui.store().internalNumber(original.getText().trim()));render();details.setVisible(true);}
         void render(){if(plan==null)return;StringBuilder t=new StringBuilder(ui.store().publicNumber(plan.document())+"\n");
             for(var m:plan.stock())t.append(m.get("BARCODE")).append("  ").append(status(ui,(String)m.get("POSITION"))).append("  ").append(m.get("QUANTITY_DELTA")).append(" → ").append(-((Number)m.get("QUANTITY_DELTA")).longValue()).append('\n');
             for(var m:plan.money())t.append(ui.t("Money","款项")).append("   ").append(m.get("AMOUNT_SIGNED")).append(" → ").append(((BigDecimal)m.get("AMOUNT_SIGNED")).negate()).append('\n');
@@ -110,7 +112,7 @@ final class InventoryPanel extends JPanel {
         final JComboBox<String> pos=named(new JComboBox<>(new String[]{"W","S"}),"loss.position");
         final DocumentPicker recent;
         final JCheckBox pending=named(new JCheckBox(),"loss.pending");
-        final JTextArea info=named(new JTextArea(5,42),"loss.result");
+        final JTextArea info=named(new JTextArea(),"loss.result");
         final JButton open,newLoss,preview,confirm,dispose,lookup;
         final Loss service;
         final RegistrationReview registration;
@@ -126,7 +128,8 @@ final class InventoryPanel extends JPanel {
             registration=new RegistrationReview(ui,StockRegistrations.Kind.LOSS_RECORD,recent,this::showRegistration);
             recent.source(registration::choices);
             pos.setRenderer(renderer(ui));
-            JPanel body=stack(),fields=card(new GridLayout(0,2,10,8)),search=strip();
+            InventoryFormBody body=new InventoryFormBody();
+            JPanel fields=body.fields,search=strip();
             search.add(entry("Find loss by number","按号查找报损单",id));
             pageTitle.setName("loss.current");
             search.add(open=action("loss.open","Open registration","读取登记",this::openTyped));
@@ -143,19 +146,26 @@ final class InventoryPanel extends JPanel {
             dispose=action("loss.dispose","Record disposition","记录处置",this::dispose);
             if(manager)actions.add(dispose);
             body.add(actions);
-            info.setEditable(false);info.setLineWrap(true);info.setWrapStyleWord(true);info.setOpaque(false);body.add(info);
+            info.setEditable(false);info.setLineWrap(true);info.setWrapStyleWord(true);info.setOpaque(false);info.setVisible(false);body.add(info);
             lookup=action("loss.lookup","Check original result","查询原办理结果",registration::lookup);
             if(manager){
                 JPanel recovery=strip();
                 recovery.add(entry("My recent losses","本人最近报损",recent));recovery.add(lookup);body.add(recovery);
                 registration.restoreLatest();
             }
+            for(var field:List.of(code,qty,why,dest))watch(field,this::inputChanged);
+            pos.addActionListener(e->inputChanged());pending.addActionListener(e->inputChanged());
             scrollContent(this,body);
-            ui.language(()->{pos.repaint();if(!registration.drafting())info.setText(registration.details());controls();});
+            ui.language(()->{pos.repaint();if(!registration.drafting())InventoryFormBody.showResult(info,registration.details());controls();});
+        }
+        void inputChanged(){
+            if(previewed!=null&&registration.drafting()){
+                previewed=null;InventoryFormBody.showResult(info,opened==null?"":opened.reason());controls();
+            }
         }
         void newRegistration(){
             if(registration.pending()||registration.retryable())return;
-            registration.newEntry();opened=null;previewed=null;id.setText("");info.setText("");controls();code.requestFocusInWindow();
+            registration.newEntry();opened=null;previewed=null;id.setText("");InventoryFormBody.showResult(info,"");controls();code.requestFocusInWindow();
         }
         void showRegistration(){
             var op=registration.operation();
@@ -166,7 +176,7 @@ final class InventoryPanel extends JPanel {
                 code.setText(f.barcode());pos.setSelectedItem(f.position());qty.setText(""+f.quantity());
                 why.setText(f.reason());dest.setText(f.disposition());pending.setSelected(f.pending());
             }
-            info.setText(registration.details());controls();
+            InventoryFormBody.showResult(info,registration.details());controls();
             if(registration.sending()&&isShowing())paintImmediately(getVisibleRect());
         }
         void controls(){
@@ -206,7 +216,7 @@ final class InventoryPanel extends JPanel {
             registration.newEntry();opened=facts;previewed=null;id.setText(openedNumber);
             code.setText(facts.barcode());pos.setSelectedItem(facts.position());qty.setText(""+facts.quantity());
             why.setText("");dest.setText(facts.disposition());pending.setSelected(facts.state().equals("PENDING"));
-            info.setText(facts.reason());controls();
+            InventoryFormBody.showResult(info,facts.reason());controls();
         }
         void dispose(){
             String loss=opened!=null?opened.loss():registration.operation().target();
@@ -223,9 +233,9 @@ final class InventoryPanel extends JPanel {
             return new Loss.Form(code.getText().trim(),(String)pos.getSelectedItem(),quantity(qty.getText()),why.getText(),dest.getText(),pending.isSelected());
         }
         void preview(){
-            previewed=null;controls();
+            previewed=null;InventoryFormBody.showResult(info,"");controls();
             Object input=form();var d=input instanceof Loss.Form f?service.preview(ui.session(),f):service.previewCorrection(ui.session(),(Loss.Correction)input);
-            info.setText(d.barcode()+"    W → "+d.warehouseAfter()+"    S → "+d.shelfAfter());previewed=input;controls();
+            InventoryFormBody.showResult(info,d.barcode()+"    W → "+d.warehouseAfter()+"    S → "+d.shelfAfter());previewed=input;controls();
         }
         void post(){
             if(registration.pending()||registration.posted()){registration.lookup();return;}
