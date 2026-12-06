@@ -14,11 +14,14 @@ final class PromotionPage extends DeskForm {
             percent=field("offer.percent",6), threshold=field("offer.threshold",8), reduction=field("offer.reduction",8),
             priority=field("offer.priority",5), scope=field("offer.scope",20);
     private final JComboBox<Promotion.Kind> type=named(new JComboBox<>(Promotion.Kind.values()),"offer.kind");
-    private final JLabel current=new JLabel();
+    private final JLabel current=named(new JLabel(),"offer.editorState");
+    private final JLabel firstStep=named(new JLabel(),"offer.firstStep");
     private final JTable offers;
     private final JPanel parameters=new JPanel(new CardLayout());
     private List<Sales.Offer> saved=List.of();
     private boolean refreshing;
+    private boolean creating;
+    private List<?> loadedFields=List.of();
     private long version;
 
     PromotionPage(Desktop ui) {
@@ -33,7 +36,7 @@ final class PromotionPage extends DeskForm {
         JLabel heading=ui.label("Saved promotions","已保存的活动");
         heading.setFont(heading.getFont().deriveFont(Font.BOLD,16f));
         tools.add(heading,BorderLayout.CENTER);
-        tools.add(action("offer.new","New promotion","新增活动",this::reset),BorderLayout.EAST);
+        tools.add(action("offer.new","New promotion","新增活动",this::newPromotion),BorderLayout.EAST);
         list.add(tools,BorderLayout.NORTH);
         list.add(new JScrollPane(offers),BorderLayout.CENTER);
 
@@ -70,7 +73,13 @@ final class PromotionPage extends DeskForm {
     private JPanel editor() {
         var panel=card(new BorderLayout(0,12));
         current.setFont(current.getFont().deriveFont(Font.BOLD,18f));
-        panel.add(current,BorderLayout.NORTH);
+        var heading=stack();
+        current.setAlignmentX(LEFT_ALIGNMENT);
+        firstStep.setAlignmentX(LEFT_ALIGNMENT);
+        firstStep.setForeground(MUTED);
+        heading.add(current);
+        heading.add(firstStep);
+        panel.add(heading,BorderLayout.NORTH);
         var fields=transparent(new GridBagLayout());
         var constraints=new GridBagConstraints();
         constraints.gridx=0;constraints.gridy=0;constraints.weightx=1;constraints.fill=GridBagConstraints.HORIZONTAL;
@@ -107,7 +116,27 @@ final class PromotionPage extends DeskForm {
         return panel;
     }
     private void labelEditor() {
-        current.setText(version==0?ui.t("New promotion","新建活动"):ui.t("Edit promotion","编辑活动"));
+        if (creating) current.setText(ui.t("New promotion · Unsaved","正在新建活动 · 尚未保存"));
+        else current.setText(version==0?ui.t("New promotion","新建活动"):ui.t("Edit promotion","编辑活动"));
+        firstStep.setText(ui.t("Start with a promotion code.","请先填写活动编号。"));
+        firstStep.setVisible(creating);
+    }
+    private List<?> fields() {
+        return List.of(id.getText(),start.getText(),end.getText(),type.getSelectedItem(),percent.getText(),
+                threshold.getText(),reduction.getText(),priority.getText(),scope.getText());
+    }
+    private void newPromotion() {
+        if (!fields().equals(loadedFields)) {
+            String[] choices={ui.t("Discard changes","放弃修改"),ui.t("Keep editing","继续编辑")};
+            int choice=JOptionPane.showOptionDialog(this,ui.t("Discard these changes and start a new promotion?",
+                    "放弃当前修改并新建活动？"),ui.t("New promotion","新增活动"),
+                    JOptionPane.YES_NO_OPTION,JOptionPane.QUESTION_MESSAGE,null,choices,choices[1]);
+            if (choice!=0) return;
+        }
+        reset();
+        creating=true;
+        labelEditor();
+        id.requestFocusInWindow();
     }
     private void showParameters() {
         boolean percentage=type.getSelectedItem()==Promotion.Kind.PERCENT;
@@ -137,17 +166,19 @@ final class PromotionPage extends DeskForm {
     }
     private void refresh() {saved=ui.sales.promotions(ui.session());renderList();}
     private void reset() {
+        creating=false;
         version=0;id.setEditable(true);id.setText("");start.setText(LocalDate.now(ZoneId.of("Asia/Shanghai")).toString());
         end.setText(start.getText());percent.setText("90");threshold.setText("");reduction.setText("");priority.setText("");scope.setText("");
-        type.setSelectedItem(Promotion.Kind.PERCENT);labelEditor();showParameters();refresh();
+        type.setSelectedItem(Promotion.Kind.PERCENT);labelEditor();showParameters();refresh();loadedFields=fields();
     }
     private void load() {
         var o=ui.sales.promotion(ui.session(),id.getText().trim());var p=o.promotion();version=o.version();
+        creating=false;
         id.setText(p.promotionId());id.setEditable(false);type.setSelectedItem(p.kind());
         start.setText(p.startsOn());end.setText(p.endsOn());percent.setText(p.payPercent()==null?"":p.payPercent().toPlainString());
         threshold.setText(p.threshold()==null?"":money(p.threshold()));reduction.setText(p.reduction()==null?"":money(p.reduction()));
         priority.setText(p.priority()==null?"":p.priority().toString());scope.setText(String.join(", ",new TreeSet<>(p.barcodes())));
-        labelEditor();showParameters();refresh();
+        labelEditor();showParameters();refresh();loadedFields=fields();
     }
     private void save() {
         Promotion.Kind kind=(Promotion.Kind)type.getSelectedItem();
