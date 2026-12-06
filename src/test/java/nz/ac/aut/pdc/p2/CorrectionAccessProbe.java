@@ -1,6 +1,9 @@
 package nz.ac.aut.pdc.p2;
 
+import java.awt.Color;
 import java.awt.Component;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
@@ -16,6 +19,7 @@ public final class CorrectionAccessProbe {
     private final GuiDriver g;
     private final CorrectionEditFixture f;
     private final String originalNote;
+    private byte[] secondTicket;
 
     private CorrectionAccessProbe(GuiDriver driver,boolean twoImages) throws Exception {
         g=driver;
@@ -27,7 +31,8 @@ public final class CorrectionAccessProbe {
         GuiDriver.launch(args,(g,stage)->{
             var probe=new CorrectionAccessProbe(g,stage.equals("correction-viewer-revoked"));
             switch(stage){
-                case "correction-unverified-logout" -> probe.logout();
+                case "correction-unverified-logout" -> probe.logout("refresh");
+                case "correction-current-unverified-logout" -> probe.logout("current");
                 case "correction-viewer-revoked" -> probe.viewer();
                 default -> probe.query(stage);
             }
@@ -36,20 +41,19 @@ public final class CorrectionAccessProbe {
 
     private void query(String stage) throws Exception {
         String[] parts=stage.split("-");
-        boolean refresh=parts[1].equals("refresh");
-        if(!refresh&&!parts[1].equals("open"))throw new IllegalArgumentException(stage);
+        String entry=parts[1];
         boolean unavailable=parts[2].equals("unverified");
         String result=unavailable?(parts.length==4?parts[3]:"same"):parts[2];
         if(unavailable){
             g.type("receipt.quantity","12"); // Typed but never applied to the two-unit line.
-            temporarilyUnavailable(refresh);
+            temporarilyUnavailable(entry);
         }
         if(result.equals("revoked"))secondWindow(true);
         else if(result.equals("version"))secondWindow(false);
         else if(!result.equals("same"))throw new IllegalArgumentException(stage);
         var baseline=f.ledger("Immediately before original-window query; second-window change, if any, has committed");
         if(unavailable)g.click("receipt.recheck");
-        else lookup(refresh);
+        else lookup(entry);
         if(result.equals("same")){
             f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);
             g.check(g.read("receipt.quantity").equals("12"),"Recheck restored the typed 12 separately from the two applied units");
@@ -66,18 +70,26 @@ public final class CorrectionAccessProbe {
         if(result.equals("revoked"))reassignment();
         else if(result.equals("version")){
             f.open(f.id);
-            f.showForm(4,OTHER_NOTE,f.alpha,false);
+            f.showForm(4,OTHER_NOTE,secondTicket,false);
+            f.verifyOriginal(secondTicket);
             g.check(f.page().view.version()==4&&f.page().view.round().equals(f.round),
                     "Explicit reopen loaded the second window’s version 4 in the same round");
             g.check(baseline.equals(f.ledger("After reopening current authorized form")),"Reopening did not apply the old input");
         }
     }
 
-    private void lookup(boolean refresh) throws Exception {
-        if(refresh)g.click("receipt.refresh");
-        else {g.type("receipt.id","RCV-000000");g.click("receipt.open");}
+    private void lookup(String entry) throws Exception {
+        switch(entry){
+            case "refresh" -> g.click("receipt.refresh");
+            case "open" -> f.open(CorrectionEditFixture.MISSING);
+            case "current" -> {
+                g.check(f.id.equals(g.read("receipt.id")),"The open button targets the already displayed receipt "+f.id);
+                g.click("receipt.open");
+            }
+            default -> throw new IllegalArgumentException(entry);
+        }
     }
-    private void temporarilyUnavailable(boolean refresh) throws Exception {
+    private void temporarilyUnavailable(String entry) throws Exception {
         var before=f.ledger("Before injected original-form verification failure");
         var hit=new AtomicInteger();
         g.ui.store().faults(point->{
@@ -87,7 +99,7 @@ public final class CorrectionAccessProbe {
             }
         });
         try{
-            lookup(refresh);
+            lookup(entry);
             g.check(hit.get()==1,"FAULT_INJECTED RECEIPT_CORRECTION_RECHECK hits=1 on original receipt "+f.id);
             g.check(g.read("status").contains("暂时无法核对"),"The user is told that the correction cannot currently be verified");
             restrictions(true);
@@ -143,10 +155,11 @@ public final class CorrectionAccessProbe {
                 g.click("receipt.submit");
                 g.check(g.read("status").contains("提交"),"Window two resubmitted the original three units with its own explanation on "+f.id);
             }else{
-                g.row("receipt.lines",0);g.type("receipt.quantity","4");g.click("receipt.edit");
-                g.type("receipt.note",OTHER_NOTE);g.click("receipt.save");
+                Path replacement=f.ticket("delta","丁",4,new Color(95,71,155));
+                secondTicket=Files.readAllBytes(replacement);
+                f.edit(4,OTHER_NOTE,replacement);g.click("receipt.save");
                 g.check(g.read("receipt.note").equals(OTHER_NOTE)&&f.page().view.version()==4,
-                        "Window two explicitly saved version 4 with four units and its own explanation");
+                        "Window two explicitly saved version 4 with four units, its explanation and ticket D "+ReceiptImage.hash(secondTicket));
             }
             g.shot(submit?"second-window-resubmitted":"second-window-saved");
         }finally{
@@ -158,6 +171,13 @@ public final class CorrectionAccessProbe {
     private void reassignment() throws Exception {
         var store=g.ui.store();var service=new Receipt(store);
         var before=f.ledger("After original round closed");
+        var desk=f.page();
+        g.check(g.edt(()->{
+            if(!desk.choosing||!desk.docs.isEnabled()||!desk.target.getText().isEmpty()
+                    ||!"NEEDS_CORRECTION".equals(desk.queue.getSelectedItem()))return false;
+            for(int i=0;i<desk.docs.getItemCount();i++)if(f.id.equals(desk.docs.getItemAt(i)))return false;
+            return true;
+        }),"The first verification returned to My corrections and withdrew the closed receipt from the visible choices");
         g.type("receipt.id",f.id);g.click("receipt.open");
         restrictions(false);
         var options=service.choices(g.ui.session(),"NEEDS_CORRECTION");
@@ -175,8 +195,8 @@ public final class CorrectionAccessProbe {
                 "Explicit open authorized only new round "+current.round()+" at version "+current.version());
         g.check(reopenedBaseline.equals(f.ledger("After opening new round")),"Reading the new round preserved its original submission and events");
     }
-    private void logout() throws Exception {
-        temporarilyUnavailable(true);
+    private void logout(String entry) throws Exception {
+        temporarilyUnavailable(entry);
         var before=f.ledger("Before sign-out");
         var old=g.ui.session();
         g.click("logout");g.login("clerk.a");
@@ -188,6 +208,11 @@ public final class CorrectionAccessProbe {
         g.shot("new-login-original-only");
     }
     private void viewer() throws Exception {
+        var before=f.ledger("Before opening the current receipt and entering its viewer");
+        lookup("current");
+        f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);
+        g.check(before.equals(f.ledger("After opening current receipt with two image slots")),
+                "Opening the current receipt retained local beta in its original slot without saving it");
         // Start on saved slot 2. Paging backward would otherwise reveal slot 1 directly from the local replacement buffer.
         g.edt(()->{((JComboBox<?>)g.component("receipt.images")).setSelectedIndex(1);return null;});
         JDialog dialog=g.openReceiptOriginal();
