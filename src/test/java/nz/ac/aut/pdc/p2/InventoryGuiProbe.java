@@ -199,10 +199,14 @@ public final class InventoryGuiProbe {
         login("manager.demo");tab(2);g.type("product.search","82000001");g.click("product.find");
         var table=g.table("product.results");g.check("Qinghe tissues".equals(table.getValueAt(0,1))&&"pack".equals(table.getValueAt(0,2)),"Seeded English catalog shows Qinghe tissues / pack");g.shot("english-catalog");
         g.click("language");g.check("青禾纸巾".equals(table.getValueAt(0,1))&&"包".equals(table.getValueAt(0,2)),"Chinese catalog shows 青禾纸巾 / 包");
-        g.shot("chinese-catalog");g.click("language");addProduct("82000977","新商品","4");g.check("新商品".equals(table.getValueAt(0,1))&&"piece".equals(table.getValueAt(0,2)),"Untranslated product shows the original name and its known package unit");
+        g.shot("chinese-catalog");g.click("language");addProduct("82000977","新商品","4");
+        g.type("product.search","82000977");g.click("product.find");
+        g.check("新商品".equals(table.getValueAt(0,1))&&"piece".equals(table.getValueAt(0,2)),"Untranslated product shows the original name and its known package unit");
         g.row("product.results",0);g.click("product.load");g.click("product.translations");g.type("product.enName","Qinghe hand towel");g.type("product.enUnit","cloth");g.type("product.zhName","青禾方巾");g.type("product.zhUnit","件");g.click("product.save");
         g.type("product.search","towel");g.click("product.find");g.check("Qinghe hand towel".equals(table.getValueAt(0,1))&&"cloth".equals(table.getValueAt(0,2)),"Optional English name and unit are searchable and saved together");
-        g.click("language");g.check("青禾方巾".equals(table.getValueAt(0,1))&&"新商品".equals(g.read("product.name")),"Chinese display changes while the entered original stays literal");
+        g.click("language");g.row("product.results",0);g.click("product.load");
+        g.check("青禾方巾".equals(table.getValueAt(0,1))&&"新商品".equals(g.read("product.name")),"Chinese display changes while the entered original stays literal");
+        g.click("product.back");
         g.click("language");open("RCV-DEMO-01");g.check("Qinghe cotton cloth".equals(g.table("receipt.lines").getValueAt(0,0))&&g.table("receipt.lines").getValueAt(0,2).toString().contains("piece"),"English receipt displays product and package in English");
         g.check(!g.read("receipt.state").contains("v2")&&!g.read("receipt.state").contains("manager.demo"),"Receipt shows a review state and a staff role without internal revision or account ID");g.shot("english-original-receipt");
     }
@@ -210,10 +214,10 @@ public final class InventoryGuiProbe {
         g.check(g.read("login").equals("Sign in"),"English default");g.click("language");login("manager.demo");tab(2);g.click("product.new");g.type("product.barcode","82000907");g.type("product.name","青禾方巾");g.type("product.unit","件");g.type("product.price","5.00");
         long before=counter();g.click("language");g.click("language");g.check(g.read("product.name").equals("青禾方巾")&&g.read("identity").contains("manager.demo")&&before==counter(),"Language switches retained form and identity with zero postings");
         g.click("product.save");g.check(counter()==before+1,"One product save");g.shot("ac07-product-saved");g.click("language");g.type("product.search","82000907");g.click("product.find");g.check(g.table("product.results").getRowCount()==1,"Same barcode searchable in English");
-        addProduct("82000915","Initial","4");g.row("product.results",0);g.click("product.load");
+        addProduct("82000915","Initial","4");g.type("product.search","82000915");g.click("product.find");g.row("product.results",0);g.click("product.load");
         var other=g.ui.store().login("admin.demo","DemoAdmin26");g.ui.inventory.saveProduct(other,Store.key(),new Inventory.ProductEdit("82000915","Initial","件",new BigDecimal("5.00"),"",1));g.ui.store().logout(other);
         long v=counter();g.type("product.name","新名称");g.click("product.save");g.check(g.read("status").contains("changed")&&counter()==v,"Whole stale product edit rejected");g.shot("ac07-product-conflict");
-        g.click("product.load");g.check(g.read("product.price").equals("5.00"),"Reload displayed current price");g.type("product.name","新名称");g.click("product.save");g.click("language");g.click("logout");g.check(g.read("login").equals("登录"),"Logout retains Chinese");}
+        g.confirm("product.back");g.click("product.load");g.check(g.read("product.price").equals("5.00"),"Reload displayed current price");g.type("product.name","新名称");g.click("product.save");g.click("language");g.click("logout");g.check(g.read("login").equals("登录"),"Logout retains Chinese");}
     long counter(){return g.ui.store().read(g.ui.session(),(c,a)->Sql.count(c,"SELECT LAST_ORDINAL FROM COMMIT_COUNTER"));}
     void productReopen()throws Exception{g.check(g.read("login").equals("Sign in"),"New JVM restores default English");login("manager.demo");var p=g.ui.inventory.products(g.ui.session(),"82000915").get(0);g.check(p.name().equals("新名称")&&p.price().compareTo(new BigDecimal("5"))==0,"Reloaded product has new name at 5.00");}
     void prepareImage()throws Exception{

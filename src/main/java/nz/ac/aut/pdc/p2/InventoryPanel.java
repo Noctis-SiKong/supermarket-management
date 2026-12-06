@@ -31,58 +31,6 @@ final class InventoryPanel extends JPanel {
         if(!correction&&reverse!=null){tabs.setSelectedComponent(reverse);reverse.load(document);}
     }
 
-    private static final class ProductPage extends DeskForm {
-        final JTextField barcode=field("product.barcode",14),name=field("product.name",22),unit=field("product.unit",7),
-                price=field("product.price",8),zero=field("product.zeroNote",20),search=field("product.search",15);
-        final JTextField enName=field("product.enName",18),enUnit=field("product.enUnit",8),zhName=field("product.zhName",18),zhUnit=field("product.zhUnit",8);
-        final JTable products;long expected;String editing;
-        ProductPage(Desktop ui){
-            super(ui,"Product catalog","商品目录");
-            InventoryFormBody body=new InventoryFormBody(); JPanel tools=strip();
-            tools.add(entry("Brand, product or barcode","品牌、品名或条码",search));
-            tools.add(action("product.find","Find products","查找商品",this::find));tools.add(action("product.load","View current values","查看当前值",this::load));
-            tools.add(action("product.new","Add product","新增商品",this::clear));tools.add(action("product.movements","Product movements","商品流水",this::trace));body.add(tools);
-            String[] headings={"Barcode","Product","Unit","Price","Warehouse W","Shelf S"};
-            String[] translated={"条码","商品","单位","售价","在仓 W","在架 S"};
-            products=table("product.results",headings,translated);
-            new ProductNameCells(products,1);
-            int[] widths={145,310,70,80,110,90};
-            FontMetrics headerFont=products.getTableHeader().getFontMetrics(products.getTableHeader().getFont());
-            for(int i=0;i<widths.length;i++){
-                var column=products.getColumnModel().getColumn(i);
-                column.setPreferredWidth(widths[i]);
-                column.setMinWidth(Math.max(headerFont.stringWidth(headings[i]),headerFont.stringWidth(translated[i]))+22);
-            }
-            products.getColumnModel().getColumn(0).setMinWidth(products.getFontMetrics(products.getFont()).stringWidth("00000000000000")+14);
-            var sp=new JScrollPane(products);
-            sp.setPreferredSize(new Dimension(450,150));sp.setMaximumSize(new Dimension(Integer.MAX_VALUE,150));body.add(sp);
-            JPanel fields=body.fields;
-            fields.add(entry("Barcode","条码",barcode));fields.add(entry("Brand and product name","品牌及品名",name));
-            fields.add(entry("Original package unit","包装单位原文",unit));fields.add(entry("Selling price (CNY)","售价（元）",price));fields.add(entry("Zero-price explanation","零价说明",zero));
-            body.add(fields);JPanel languages=body.fieldCard();
-            languages.add(entry("English brand and product name","英文品牌及品名",enName));languages.add(entry("English unit","英文包装单位",enUnit));
-            languages.add(entry("Chinese brand and product name","中文品牌及品名",zhName));languages.add(entry("Chinese unit","中文包装单位",zhUnit));
-            languages.setVisible(false);JPanel options=strip();options.add(action("product.translations","Name and unit translations","商品名与单位译名",()->{languages.setVisible(!languages.isVisible());revalidate();}));body.add(options);body.add(languages);JPanel actions=strip();
-            actions.add(action("product.save","Save product","保存商品",this::save));
-            actions.add(action("product.cancel","Cancel edit","取消编辑",()->{if(ui.confirm("Discard unsaved changes?","放弃未保存的修改？"))clear();}));body.add(actions);
-            scrollContent(this,body);ui.language(this::find);
-        }
-        void find(){rows(products,ui.inventory.products(ui.session(),search.getText()).stream().map(p->new Object[]{p.barcode(),p.displayName(ui.isChinese()),p.displayUnit(ui.isChinese()),money(p.price()),p.warehouse(),p.shelf()}).toList());}
-        void trace(){String code=products.getSelectedRow()<0?barcode.getText().trim():products.getValueAt(products.getSelectedRow(),0).toString(); ui.showMovements(code);}
-        void clear(){expected=0;editing=null;barcode.setEditable(true);for(var f:List.of(barcode,name,unit,price,zero,enName,enUnit,zhName,zhUnit))f.setText("");}
-        void load(){
-            String code=products.getSelectedRow()<0?barcode.getText().trim():products.getValueAt(products.getSelectedRow(),0).toString();
-            var p=ui.inventory.products(ui.session(),code).stream().filter(v->v.barcode().equals(code)).findFirst().orElseThrow(()->new IllegalArgumentException("Select a product / 请选择商品"));
-            editing=p.barcode();expected=p.version();barcode.setText(p.barcode());barcode.setEditable(false);name.setText(p.name());unit.setText(p.unit());price.setText(money(p.price()));zero.setText(p.zeroNote());
-            enName.setText(p.enName());enUnit.setText(p.enUnit());zhName.setText(p.zhName());zhUnit.setText(p.zhUnit());
-        }
-        void save(){
-            BigDecimal amount;try{amount=new BigDecimal(price.getText().trim());}catch(Exception e){throw new IllegalArgumentException("Enter a valid price / 请输入有效售价");}
-            var f=new Inventory.ProductEdit(barcode.getText().trim(),name.getText(),unit.getText(),amount,zero.getText(),expected,enName.getText(),enUnit.getText(),zhName.getText(),zhUnit.getText());
-            ui.inventory.saveProduct(ui.session(),Store.key(),f);editing=f.barcode();barcode.setEditable(false);expected++;search.setText(f.barcode());find();
-            ui.message("Product saved · "+editing,"商品已保存 · "+editing);
-        }
-    }
     static DefaultListCellRenderer renderer(Desktop desktop){return new DefaultListCellRenderer(){
         @Override public Component getListCellRendererComponent(JList<?> l,Object v,int i,boolean selected,boolean focus){
             super.getListCellRendererComponent(l,v,i,selected,focus);

@@ -90,9 +90,11 @@ public final class DeskWalkthroughProbe {
             capture("catalog","Search input body / Find products");
             if(!baseline && operator.equals("manager.demo") && width==1160 && g.ui.isChinese())
                 examineButton("product.find");
+            if(!baseline) g.click("product.new");
             g.click("product.translations"); reveal("product.enName");
             capture("catalog-translations","English and Chinese product and unit fields");
             g.click("product.translations");
+            if(!baseline) g.click("product.back");
             g.tab("inventory.tabs",3);
             reveal("loss.open");align("loss.document","loss.open");
             capture("loss","Registration number / Open registration");

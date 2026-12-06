@@ -69,7 +69,9 @@ public final class CatalogHistoryAuditProbe {
         g.row("product.results",0);g.click("product.load");g.click("product.translations");
         g.type("product.enName",ENGLISH);g.type("product.enUnit","towel");g.click("product.save");
         expectProduct(ENGLISH,"towel");g.click("language.zh");expectProduct(ORIGINAL,"件");
+        g.row("product.results",0);g.click("product.load");
         g.check(ORIGINAL.equals(g.read("product.name"))&&ordinal()==before+1,"One translation save. Original field still "+ORIGINAL);
+        g.click("product.back");
         String sale=Files.readString(g.output.resolve("sale-number.txt"));
         checkSnapshot(sale);g.click("language.en");checkSnapshot(sale);
         g.check(ordinal()==before+1,"Both historic views are read only");

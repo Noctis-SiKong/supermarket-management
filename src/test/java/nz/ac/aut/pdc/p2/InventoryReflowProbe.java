@@ -42,14 +42,27 @@ public final class InventoryReflowProbe {
         g.combo("stock.mode","OPENING");
         stock(true);
         g.tab("inventory.tabs",2);
+        if(!baseline)g.edt(()->{
+            JTable table=g.table("product.results");
+            JViewport list=(JViewport)table.getParent();
+            int regularRows=list.getExtentSize().height/table.getRowHeight();
+            g.log("Catalog browse viewport capacity: "+regularRows+" regular rows (design comparison: 8)");
+            g.check(regularRows>=3,"Browse viewport retains room for at least three regular product rows");
+            g.check(GuiDriver.find(g.ui,"product.barcode")==null,"Product editor only opens on request");
+            return null;
+        });
         g.type("product.search",ITEM);g.click("product.find");g.row("product.results",0);
         g.click("product.load");g.click("product.translations");
         String brand=g.read("product.name");
-        resizeCase("catalog",List.of("product.search","product.find","product.load","product.new","product.movements",
-                "product.results","product.barcode","product.name","product.unit","product.price","product.zeroNote",
+        resizeCase("catalog",List.of("product.barcode","product.name","product.unit","product.price","product.zeroNote",
                 "product.translations","product.enName","product.enUnit","product.zhName","product.zhUnit","product.save","product.cancel"));
         g.check(g.read("product.barcode").equals(ITEM) && g.read("product.name").equals(brand),
                 "Open catalog product and translations remain available after resizing");
+        if(!baseline){
+            g.click("product.back");
+            g.check(g.read("product.search").equals(ITEM) && g.edt(()->g.table("product.results").getSelectedRow()==0),
+                    "Returning to the catalog restores the filter and selected product");
+        }
         g.tab("inventory.tabs",3);
         g.click("loss.new");g.type("loss.barcode",ITEM);g.type("loss.quantity","2");
         g.type("loss.reason","Transport damage");g.type("loss.disposition","Returned to supplier");
@@ -160,10 +173,6 @@ public final class InventoryReflowProbe {
                 String first="stock.mode",second="stock.barcode";
                 if(name.startsWith("catalog")){
                     first="product.barcode";second="product.name";
-                    JTable products=g.table("product.results");
-                    JViewport tableBody=(JViewport)products.getParent();
-                    g.check(tableBody.getExtentSize().height>=3*products.getRowHeight(),
-                            "Catalog table retains room for at least three complete product rows");
                 }
                 if(name.startsWith("loss")){first="loss.barcode";second="loss.position";}
                 if(name.startsWith("reversal")){first="reverse.document";second="reverse.reason";}
