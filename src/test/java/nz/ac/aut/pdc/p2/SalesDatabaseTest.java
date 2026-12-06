@@ -1,0 +1,229 @@
+package nz.ac.aut.pdc.p2;
+
+import java.math.BigDecimal;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import nz.ac.aut.pdc.supermarket.promotion.Promotion;
+import org.junit.*;
+import static org.junit.Assert.*;
+
+/** Runs every scenario against new Derby files. Separate Store instances use separate JDBC connections. */
+public class SalesDatabaseTest {
+    private Store db;
+    private Path path;
+    private Store.Session manager,a,b;
+    private Sales sales;
+    private AfterSale after;
+    private Inventory inventory;
+    private static BigDecimal d(String s){return new BigDecimal(s);}
+    private static String k(){return Store.key();}
+    @Before public void open() throws Exception {
+        Path root=Files.createDirectories(Path.of("target","p2-test-databases"));
+        path=Files.createTempDirectory(root,"sales-").resolve("store");
+        login();
+        System.out.println("Derby file "+path.toAbsolutePath());
+    }
+    private void login() {
+        db=Store.open(path);manager=db.login("manager.demo","DemoManager26");
+        a=db.login("clerk.a","DemoClerkA26");b=db.login("clerk.b","DemoClerkB26");
+        sales=new Sales(db);after=new AfterSale(db);inventory=new Inventory(db);
+    }
+    @After public void close(){if(db!=null)db.close();}
+    private void product(String code,String price,int shelf) {
+        inventory.saveProduct(manager,k(),new Inventory.ProductEdit(code,"商品 "+code,"件",d(price),null,0));
+        inventory.opening(manager,k(),Store.id("OPEN"),new Inventory.StockForm(code,"S",shelf,"Sealed stock at first count"));
+    }
+    private Promotion reduction(String id,String threshold,String reduction,Set<String> scope) {
+        return new Promotion(id,Promotion.Kind.REDUCTION,null,d(threshold),d(reduction),null,"2000-01-01","2099-12-31",scope);
+    }
+    private Promotion percent(String value,Set<String> scope) {
+        return new Promotion("OFFER-PERCENT",Promotion.Kind.PERCENT,d(value),null,null,1,"2000-01-01","2099-12-31",scope);
+    }
+    private List<Sales.Item> boxes(){
+        List<Sales.Item> items=new ArrayList<>();
+        for(int i=1;i<=3;i++){
+            String code="8200030"+i; product(code,"10.00",1);items.add(new Sales.Item("SL-BOX-"+i,code,1));
+        }
+        return items;
+    }
+    private long count(String query,Object... args){return db.read(manager,(c,actor)->Sql.count(c,query,args));}
+    private long ordinal(){return count("select last_ordinal from commit_counter");}
+    private long shelf(String code){return db.read(manager,(c,actor)->Sql.balance(c,code,"S"));}
+    private static void refuses(Runnable action,String reason) {
+        var error=assertThrows(RuntimeException.class,action::run);
+        assertTrue(error.toString(),error.getMessage().contains(reason));
+    }
+    @Test public void eligibleOffersCompareBothCandidatesAndFreezeCentAllocation() {
+        var basket=boxes();var scope=Set.of("82000301","82000302","82000303");
+        sales.savePromotion(manager,reduction("REDUCE-10","30.00","10.00",scope),0,k());
+        sales.savePromotion(manager,percent("90",scope),0,k());
+        var quote=sales.quote(a,basket);
+        assertEquals(List.of(d("27.00"),d("20.00")),quote.candidates().stream().map(Sales.Candidate::paid).toList());
+        assertEquals(List.of(d("3.34"),d("3.33"),d("3.33")),quote.lines().stream().map(Sales.SaleLine::discount).toList());
+        String key=k();long before=ordinal();
+        String original=sales.confirm(a,"SALE-BOX",basket,quote,true,key);
+        assertEquals(original,sales.confirm(a,"SALE-BOX",basket,quote,true,key));assertEquals(before+1,ordinal());
+        assertEquals(1,count("select count(*) from money_entry where request_key=? and amount_signed=20.00",key));
+        assertEquals(2,count("select count(*) from sale_line where paid_amount=6.67"));
+        var updated=percent("80",Set.of("82000301"));
+        sales.savePromotion(manager,updated,1,k());long latest=ordinal();
+        refuses(()->sales.savePromotion(manager,percent("90",Set.of("82000302")),1,k()),"Promotion changed");
+        assertEquals(latest,ordinal());assertEquals(updated,sales.promotion(manager,"OFFER-PERCENT").promotion());
+        assertEquals(1,count("select count(*) from sale_line where line_id='SL-BOX-1' and discount_amount=3.34 and unit_price_snapshot=10"));
+        assertTrue(db.read(manager,(c,actor)->SalesLedger.verify(c,"SALE_CONFIRM","SALE-BOX",key,original)));
+        System.out.println("SALE-BOX request="+key+" receipt="+original);
+    }
+    @Test public void preciseVoucherTracesThenDisclosesOnlyOriginalScopeAndKeepsCancelledEvidence() {
+        var basket=boxes();sales.confirm(b,"SALE-THREE",basket,sales.quote(b,basket),true,k());
+        String draft="AS-SECOND",key=k();
+        var row=after.readOriginal(a,draft,"SL-BOX-2",List.of(),key);
+        assertEquals(List.of("SL-BOX-2"),row.stream().map(AfterSale.Original::lineId).toList());
+        var version=after.draft(a,draft).version();long seq=ordinal();
+        assertEquals(row,after.readOriginal(a,draft,"SL-BOX-2",List.of(),key));assertEquals(seq,ordinal());
+        var all=after.readOriginal(a,"AS-ALL","SALE-THREE",List.of(),k());assertEquals(3,all.size());
+        after.readOriginal(a,draft,"SL-BOX-1",List.of(),k());assertEquals(version,after.draft(a,draft).version());
+        assertEquals(row,after.disclose(a,draft,key));assertEquals(2,after.readKeys(a,draft).size());
+        refuses(()->after.disclose(b,draft,key),"Draft unavailable");
+        long start=ordinal();
+        db.faults(point->{if(point.equals("TRACE"))throw new IllegalStateException("trace unavailable");});
+        refuses(()->after.readOriginal(a,"AS-FAIL","SALE-THREE",List.of(),k()),"trace unavailable");
+        db.faults(null);assertEquals(start,ordinal());assertEquals(0,count("select count(*) from document where document_id='AS-FAIL'"));
+        after.cancelDraft(a,draft,version,k());
+        refuses(()->after.disclose(a,draft,key),"Draft unavailable");
+        assertEquals(2,count("select count(*) from read_trace where draft_id=?",draft));
+        assertEquals(1,count("select count(*) from document where document_id=? and status='CANCELLED'",draft));
+        after.saveDraft(a,"AS-UNREAD",0,AfterSale.Input.empty(),k());after.cancelDraft(a,"AS-UNREAD",1,k());
+        assertEquals(0,count("select count(*) from document where document_id='AS-UNREAD'"));
+        System.out.println("voucher="+key+" draft="+draft+" traced scope="+row.get(0).lineId());
+    }
+    private static AfterSale.Surrender surrender(String id,String original,String mode,int qty){
+        return new AfterSale.Surrender(id,original,mode,qty,false,false,"顾客要求","柜台暂存，待交店长");
+    }
+    private void mixed(boolean refundFirst){
+        product("82000401","4.00",3);product("82000402","3.33",1);
+        sales.savePromotion(manager,reduction("OFFER-2","12.00","2.00",Set.of("82000401")),0,k());
+        var basket=List.of(new Sales.Item("SL-MIX","82000401",3));sales.confirm(b,"SALE-MIX",basket,sales.quote(b,basket),true,k());
+        after.readOriginal(a,"AS-MIX","SL-MIX",List.of(),k());
+        var exchange=surrender("SUR-E","SL-MIX","EXCHANGE",1);var refund=surrender("SUR-R","SL-MIX","REFUND",2);
+        var lines=refundFirst?List.of(refund,exchange):List.of(exchange,refund);
+        var input=new AfterSale.Input(lines,List.of(new AfterSale.Outgoing("OUT-MIX","82000402",1,null)));
+        var quote=after.preview(a,"AS-MIX",1,input);
+        assertEquals(d("3.33"),quote.credit());assertEquals(d("6.67"),quote.refunds());assertEquals(d("-6.67"),quote.net());
+        String key=k();String receipt=after.confirm(a,"AS-MIX",1,input,quote,true,key);
+        assertTrue(db.read(manager,(c,actor)->SalesLedger.verify(c,"AFTERSALE_CONFIRM","AS-MIX",key,receipt)));
+        assertEquals(1,count("select count(*) from money_entry where request_key=? and amount_signed=-6.67",key));
+        assertEquals(2,count("select count(*) from loss_record k join doc_line l on k.source_line_id=l.line_id where l.document_id='AS-MIX'"));
+        assertEquals(0,shelf("82000402"));var exhausted=after.readOriginal(a,"AS-NEXT","SL-MIX",List.of(),k()).get(0);
+        assertEquals(0,exhausted.remaining());assertEquals(d("0.00"),exhausted.remainingAmount());
+        long prev=ordinal();
+        refuses(()->after.preview(a,"AS-NEXT",1,new AfterSale.Input(List.of(surrender("SUR-NEW","SL-MIX","REFUND",1)),List.of())),"Insufficient original entitlement");
+        assertEquals(prev,ordinal());
+        System.out.println("mixed refundFirst="+refundFirst+" request="+key+" receipt="+receipt);
+    }
+    @Test public void exchangeThenRefundExhaustsBothQuotas(){mixed(false);}
+    @Test public void refundThenExchangeStillCreditsExchangeFirst(){mixed(true);}
+    private AfterSale.Input cup(String id,int qty,boolean refund) {
+        return new AfterSale.Input(List.of(surrender(id+"-IN","SL-DEMO-01",refund?"REFUND":"EXCHANGE",qty)),
+                refund?List.of():List.of(new AfterSale.Outgoing(id+"-OUT","82000004",qty,null)));
+    }
+    private void prepared(String draft,AfterSale.Input input){
+        after.readOriginal(a,draft,"SL-DEMO-01",List.of(),k());after.saveDraft(a,draft,1,input,k());
+    }
+    private void interrupted(String fault,boolean posted) throws Exception {
+        String target="AS-RECOVER",key=k();var input=cup(target,1,false);prepared(target,input);
+        var quote=after.preview(a,target,2,input);long prev=ordinal();
+        db.close();
+        Path log=path.resolveSibling("abrupt-exit.log");
+        var child=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),"-Dfile.encoding=UTF-8",
+                "-cp",System.getProperty("surefire.test.class.path",System.getProperty("java.class.path")),
+                SaleCrashProbe.class.getName(),path.toString(),target,key,fault)
+                .redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        if(!child.waitFor(60,TimeUnit.SECONDS)){child.destroyForcibly();fail("Timed out at "+fault);}
+        assertEquals(Files.readString(log),35,child.exitValue());
+        login();
+        assertEquals(prev+(posted?1:0),ordinal());
+        assertEquals(posted?2:3,shelf("82000004"));
+        assertEquals(1,count("select count(*) from read_trace where draft_id=?",target));
+        assertEquals(posted?1:0,count("select count(*) from redemption where request_key=?",key));
+        boolean durable=!fault.equals("BEFORE_INTENT_COMMIT");
+        assertEquals(durable?1:0,count("select count(*) from op_intent where request_key=?",key));
+        db.close();login();
+        String use=durable?key:k();
+        if(!posted) assertEquals(input,after.draft(a,target).input());
+        String result=durable?after.retry(a,db.read(a,(c,actor)->(String)Sql.one(c,"select canonical_input from op_intent where request_key=?",key).get("CANONICAL_INPUT")),use)
+                :after.confirm(a,target,2,input,after.preview(a,target,2,input),true,use);
+        assertEquals(prev+1,ordinal());assertEquals(2,shelf("82000004"));assertEquals(1,count("select count(*) from money_entry where document_id=? and amount_signed=2",target));
+        assertTrue(db.read(a,(c,actor)->SalesLedger.verify(c,"AFTERSALE_CONFIRM",target,use,result)));
+        var remaining=after.readOriginal(a,"AS-CHECK","SL-DEMO-01",List.of(),k()).get(0);
+        assertEquals(1,remaining.remaining());assertEquals(d("8.00"),remaining.remainingAmount());
+        var changed=new AfterSale.Input(List.of(new AfterSale.Surrender(target+"-IN","SL-DEMO-01","EXCHANGE",1,false,false,"顾客要求","不同去向")),input.outgoing());
+        refuses(()->after.confirm(a,target,2,changed,quote,true,use),"match");
+        System.out.println("fault="+fault+" target="+target+" original="+key+" posted="+use+" receipt="+result);
+    }
+    @Test public void partialBusinessWriteRollsBackThenOriginalKeyPostsOnce() throws Exception{interrupted("PARTIAL",false);}
+    @Test public void lostResponseReplaysOriginalReceiptWithoutAnotherCharge() throws Exception{interrupted("AFTER_COMMIT",true);}
+    @Test public void beforeIntentCommitLeavesOnlySavedDraftAndRequiresFreshKey() throws Exception{interrupted("BEFORE_INTENT_COMMIT",false);}
+
+    @Test public void qualityPairUsesOriginalCreditAndZeroSettlementAtChangedCurrentPrice(){
+        var orig=inventory.products(manager,"82000003").get(0);
+        inventory.saveProduct(manager,k(),new Inventory.ProductEdit(orig.barcode(),orig.name(),orig.unit(),d("10.00"),null,orig.version()));
+        var line=new AfterSale.Surrender("IN-Q","SL-DEMO-01","EXCHANGE",1,true,true,null,"Broken handle retained");
+        var input=new AfterSale.Input(List.of(line),List.of(new AfterSale.Outgoing("OUT-Q","82000003",1,"IN-Q")));
+        prepared("AS-Q",input);
+        var quote=after.preview(a,"AS-Q",2,input);assertEquals(d("0.00"),quote.net());
+        String key=k();var receipt=after.confirm(a,"AS-Q",2,input,quote,true,key);
+        assertEquals(1,count("select count(*) from money_entry where request_key=? and amount_signed=0",key));
+        assertTrue(db.read(a,(c,actor)->SalesLedger.verify(c,"AFTERSALE_CONFIRM","AS-Q",key,receipt)));
+        assertEquals(1,shelf("82000003"));
+    }
+
+    private interface Post { void run(); }
+    private static boolean outcome(Post post){try{post.run();return true;}catch(RuntimeException ex){System.out.println("Contender outcome "+ex.getMessage());return false;}}
+    private void contest(boolean quota,boolean firstRollsBack) throws Exception {
+        try(Store second=Store.open(path)){
+            var peer=second.login("clerk.a","DemoClerkA26");Post first,other;
+            if(quota){
+                var left=cup("AS-L",2,true);var right=cup("AS-R",2,true);prepared("AS-L",left);prepared("AS-R",right);
+                var alt=new AfterSale(second);
+                var q1=after.preview(a,"AS-L",2,left);var q2=alt.preview(peer,"AS-R",2,right);
+                first=()->after.confirm(a,"AS-L",2,left,q1,true,k());other=()->alt.confirm(peer,"AS-R",2,right,q2,true,k());
+            }else{
+                product("82000601","1.00",1);var l=List.of(new Sales.Item("SL-L","82000601",1));var r=List.of(new Sales.Item("SL-R","82000601",1));
+                var alt=new Sales(second);var q1=sales.quote(a,l);var q2=alt.quote(peer,r);
+                first=()->sales.confirm(a,"SALE-L",l,q1,true,k());other=()->alt.confirm(peer,"SALE-R",r,q2,true,k());
+            }
+            var held=new CountDownLatch(1);var release=new CountDownLatch(1);var peerPreparing=new CountDownLatch(1);
+            db.faults(point->{if(point.equals("BEFORE_BUSINESS_COMMIT")){held.countDown();try{
+                if(!release.await(15,TimeUnit.SECONDS))throw new IllegalStateException("Release timeout");
+            }catch(InterruptedException ex){throw new IllegalStateException(ex);}if(firstRollsBack)throw new IllegalStateException("Deliberate holder rollback");}});
+            second.faults(point->{if(point.equals("BEFORE_INTENT_COMMIT"))peerPreparing.countDown();});
+            ExecutorService pool=Executors.newFixedThreadPool(2);long seq=ordinal();
+            try{
+                Future<Boolean> f=pool.submit(()->outcome(first));assertTrue(held.await(12,TimeUnit.SECONDS));
+                Future<Boolean> g=pool.submit(()->outcome(other));assertTrue(peerPreparing.await(12,TimeUnit.SECONDS));
+                long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);boolean waiting=false;
+                while(!waiting && System.nanoTime()<deadline){
+                    try(var obs=Startup.connect(path,false)){
+                        waiting=Sql.count(obs,"select count(*) from syscs_diag.lock_table where state='WAIT'")>0;
+                    }
+                    if(!waiting) Thread.sleep(20);
+                }
+                assertTrue("Derby must observe a blocked JDBC transaction",waiting);release.countDown();
+                assertEquals(!firstRollsBack,f.get(12,TimeUnit.SECONDS));assertEquals(firstRollsBack,g.get(12,TimeUnit.SECONDS));
+            }finally{release.countDown();pool.shutdownNow();db.faults(null);second.faults(null);}
+            assertEquals(seq+1,ordinal());
+            if(quota) {
+                assertEquals(1,count("select count(*) from redemption where original_sale_line_id='SL-DEMO-01' and amount=16"));
+                assertEquals(1,count("select count(*) from money_entry where amount_signed=-16"));
+            }else{
+                assertEquals(0,shelf("82000601"));assertEquals(1,count("select count(*) from money_entry where amount_signed=1"));
+            }
+            System.out.println("JDBC contention quota="+quota+" holderRollback="+firstRollsBack+" ordinal="+seq+" -> "+ordinal());
+        }
+    }
+    @Test public void lastShelfUnitWinnerCommitsAndWaitingConnectionIsRejected()throws Exception{contest(false,false);}
+    @Test public void lastShelfUnitRemainsAvailableAfterHolderRollsBack()throws Exception{contest(false,true);}
+    @Test public void lastOriginalEntitlementWinnerCommitsAndWaiterIsRejected()throws Exception{contest(true,false);}
+    @Test public void lastOriginalEntitlementCanBeUsedAfterHolderRollsBack()throws Exception{contest(true,true);}
+}
