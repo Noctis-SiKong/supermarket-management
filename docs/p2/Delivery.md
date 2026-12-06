@@ -1,5 +1,48 @@
 # Running and verifying P2
 
+## Windows design-audit candidate
+
+On 6 December 2026 the clean worktree at `_build/p2-audit-74dac244/project/` in the course workspace built and ran commit **`74dac244bb6ede9ff629a63e6fa83148d61aa0c8`** from `p2/development`. Its Windows assembly at `target/supermarket-management-2.0.0-jar-with-dependencies.jar` has SHA-256 **`54624575269958379799C0A3186544BBD016524D6BA8335C610DCECE908050B2`**. The launcher and every Swing process used that assembly. Surefire ran the tests compiled from the same commit. The assembled JAR also occupies the development worktree's normal launcher location. [Run identity and counts](evidence/candidate/source-and-results.txt) · [Build environment](evidence/candidate/environment.log) · [Windows launch PIDs](evidence/candidate/launches.log)
+
+The command below was run on an interactive Windows 11 desktop using Microsoft OpenJDK 17.0.8, Maven Wrapper 3.9.11, Derby Embedded 10.16.1.1 and JUnit 4.13.2. The local dependency cache was already populated. Each GUI fixture started with a new database directory, and its restart stages reopened the original database. Omit `-Offline` to populate a new dependency cache.
+
+```powershell
+.\scripts\verify-p2.ps1 -Offline -Gui
+```
+
+| Final candidate verification | Observed result | Evidence |
+| --- | --- | --- |
+| JUnit | P1 219 passed, P2 46 passed. Both groups had zero failures, errors and skips. | [Cases](evidence/candidate/junit-cases.csv) · [Suites](evidence/candidate/junit-suites.csv) |
+| Independent workday | Barcode 0912736458 at 4.00 moved through W/S 0/0 → 2/0 → 2/0 → 6/0 → 3/3 → 3/1. A new JVM read clerk A's SALE-W01 / SL-W01 and its single +8.00 payment. Five movements remained after refusing a transfer of four and a sale of two. | Archive `independent/workday.log` and `independent/reopen.log` |
+| One-store grading | Two `run.cmd` windows opened and closed the grading store. Before each corresponding grading stage the launcher exited, then a fresh Swing driver JVM opened the packaged Desktop main on that same store. The manager approved RCV-DEMO-01 (cloth 2/0 → 6/0). Clerk A recovered from an incorrect password and sold two tissue packs for +8.00. After restart A retrieved the sale at 10/3 and a sale of four was refused. A exchanged B's SALE-DEMO-01 / SL-DEMO-01, collected +2.00, left 1 unit/8.00 on the original line and 2 travel cups on the shelf. | Archive `gui/workplace/grading/` |
+| AC01 | Sale, operator, payment and refusal survived process restart. | `workplace/grading` |
+| AC02 | English and Chinese saved recounts reopened across JVMs. The two independent receipt branches reached 7/0 and 6/2 respectively. Image permissions, replay and shortages passed. | `inventory/cloth`, `cloth-zh`, `no-image`, `image-*`, `shortage` |
+| AC03 | The 20.00 offer beat 27.00. Discounts split 3.34/3.33/3.33. Both entry orders applied a 3.33 credit and a 6.67 refund before rejecting a further claim. | `sales/ac03-*` |
+| AC04 | The crash before intent commit exited 43. Its recovery, partial rollback, lost reply, changed input and unavailable lookup branches passed. Successful settlement had one +2.00 entry. | `workplace/no-intent`, `rollback`, `lost`, `pending`, `changed` |
+| AC05 | Exact-line and full-sale vouchers, independent reads, replay, failed tracing, cancellation and retained grants passed. | `sales/ac05`, `workplace/audit-cancellation` |
+| AC06 | B's later warehouse issue blocked the whole receipt. Reversing the transfer released the block. Clerk authorization was refused. The authorized receipt reversal left A and B at 0/0. | `inventory/reversal` |
+| AC07 | Two switches and one save preserved the typed product. Restart restored the default English UI. Stale product and promotion forms were refused and the original sale text remained available. | `workplace/language`, `offer-conflict`, `inventory/product`, `catalog-original` |
+
+The final GUI manifest records **61 process stages, 40 independent Derby stores and 93 screenshots**. Sixty stages exited normally and the simulated pre-intent termination exited at its required code of 43. The GUI driver completed 579 named checks, including 206 in the new audit routes. Compared with audit HEAD 1c2f0e6, the test-source diff adds 88 JUnit assertion call sites and removes one, and adds 74 GUI check sites and removes one. Eight additional named P2 JUnit cases ran. The evidence archive includes the Wrapper output, launcher log, GUI records, screenshots, Surefire reports and both independent-workday logs. File names in the AC table are below its `gui/` folder. [Stage-by-stage PIDs, exits and checks](evidence/candidate/gui-stages.csv) · [Candidate evidence archive](evidence/candidate/acceptance.zip)
+
+For the last shelf unit and the last original-line entitlement, two real JDBC connections contended under both holder-commit and holder-rollback schedules. A third connection observed the Derby lock wait. The retained stores were also copied and queried to verify the winner, the losing document, their stock and money legs, entitlements and receipts. [Original fixture identifiers, SQL and readback](evidence/candidate/contention.log)
+
+The [four-blocker and six-difference audit](evidence/candidate/audit-results.md) pairs each old observation with the candidate's GUI, service or Derby checks. The [original observations](evidence/candidate/baseline-observations.zip) retain all eight source logs byte for byte. [SHA-256 inventory](evidence/candidate/baseline-sha256.csv)
+
+**Earlier full run.** Candidate `2fbab39a62e427dbc832b7650a0f97b09f01624a` stopped during Wrapper verification (262 JUnit cases, two failures, zero errors or skips). The failed P1 cases were `FullRuntimeTest.realTraceFailureUnknownResponseRetryCancelAndDeleteReplay` and `OriginalSaleAccessTest.failedTraceSaveReleasesNoDataAndLeavesSnapshotAndDraftUnchanged`. Each failed while retrying an intentionally failed snapshot save. Against those original compiled classes, both failing methods passed 20 consecutive repetitions each. Five further JVMs ran both complete classes successfully with diagnostic exception printing. The first failure's underlying cause remains unconfirmed. That run did not reach packaging or GUI. The final candidate included the typed history-number fix and persistent proof of a completed transfer rollback, then repeated the entire verification from a clean checkout. [Earlier run and isolated replays](evidence/candidate/earlier-attempts.zip)
+
+The approved two-column checkout is the production view. [Before collecting 8.00](evidence/candidate/visual/checkout-before-payment.png) · [Completed sale](evidence/candidate/visual/checkout-completed.png)
+
+The receiving record separates the observed dimensions, aspect ratios and navigation checks from the user's original feedback and next review. Windows first launch, close and reopen were exercised. Native macOS and Linux remain untested in this delivery. The complete standalone Git clone, final ZIP, report, video and Canvas submission belong to the later course hand-in. [Receiving visual review](evidence/candidate/visual-review.md)
+
+### Audit changes by workstream
+
+| Workstream | Paths and scoped commits |
+| --- | --- |
+| Inventory | StockPage, Inventory, Transfers, Store and Startup handle multi-line stock, retained requests and proof of rollback. Loss and Reversal invalidate an effective correction after reversal. See `97b1373`, `8e1fae7`, `74dac24`, `38515f7`. |
+| Sales and after-sales | AfterSalePage and AfterSale pair quality exchanges. History reports each original line's closing entitlement. Finance and RecoveryPage recognize a proven cancellation and keep contradictory evidence read-only. See `8eee7a2`, `cf96c50`, `461af73`, `d8d1b42`, `2fbab39`. |
+| GUI, search and verification | Inventory, History, HistoryPage and DocumentKind preserve original product text, resolve bilingual type filters and honor the number typed into history. The two Windows verification scripts and the receipt, catalog, transfer and after-sale probes cover the reported operations from the packaged desktop. See `bf101ed`, `27092d1`, `57d897a`, `82d1c66`, `c7550c7`. |
+
 ## Entry and fixtures
 
 Use the [root quick start and grading accounts](../../README.md). The executable main class is `nz.ac.aut.pdc.p2.Desktop`. The assembly includes the JDBC 4 driver `org.apache.derby.iapi.jdbc.AutoloadedDriver`, the Derby engine and derbyshared. The normal Windows launch invokes the JAR through `run.cmd`. No database server is required. Every verification fixture has its own Derby directory. A restarted fixture reuses its original path.

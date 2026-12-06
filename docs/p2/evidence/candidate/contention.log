@@ -1,0 +1,240 @@
+Supplementary read-only Derby reconciliation of four completed contention fixtures
+Candidate 74dac244bb6ede9ff629a63e6fa83148d61aa0c8
+Local timestamp 2026-12-06T14:38:31+08:00
+Source run D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\verification.log (original JDBC WAIT assertions and pre-contest D2).
+Candidate application D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\supermarket-management-2.0.0-jar-with-dependencies.jar | SHA-256 54624575269958379799c0a3186544bbd016524d6ba8335c610dcece908050b2
+Mounted test-data archive D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\four-databases.jar | SHA-256 18759f9de7aede11c07e52d5760556e576e61fa9168db1d18fc33e0093125ad5
+Temporary query source D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\ContentionFactRead.java | SHA-256 68de3aee5fe397a9b00f49c4c499ece8a910291e2f1fcb22f0544dbf53deeb3c
+Each original was closed (store/db.lck absent). All files under each fixture were copied, verified individually by SHA-256 and then packaged for Derby read-only jar storage. The only JDBC connections were to the copies.
+ORIGINAL D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\p2-test-databases\sales-1019352112299686753/store
+COPY D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\copies\sales-1019352112299686753/store
+195 identical files | SHA-256 of sorted LF-terminated relative-path/file-hash manifest 4d3ee7654f78f4c9efda73ca79f063972dd9cecee6542f7a1f541b4275043b4d
+ORIGINAL D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\p2-test-databases\sales-3669277573794994265/store
+COPY D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\copies\sales-3669277573794994265/store
+195 identical files | SHA-256 of sorted LF-terminated relative-path/file-hash manifest df62419aefb9bc483a40a89879bbeb3a9293920c5d0049e63aac683cfeb208a2
+ORIGINAL D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\p2-test-databases\sales-6788679305809675770/store
+COPY D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\copies\sales-6788679305809675770/store
+195 identical files | SHA-256 of sorted LF-terminated relative-path/file-hash manifest c660508510199c1c9433ca64cda734d93bc1d00156c88da3266d676dd6059526
+ORIGINAL D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\p2-test-databases\sales-8786589974294027609/store
+COPY D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\copies\sales-8786589974294027609/store
+195 identical files | SHA-256 of sorted LF-terminated relative-path/file-hash manifest 4414abce66776bd8a97f548a8ddc046751875ab75e5bdccd85f0d9af46d32382
+The following local PowerShell commands recreate the read-only query from the four JUnit files. Extract the UTF-8 query source printed below into the temporary directory under the stated name. Use a fresh copy directory for each repeat.
+$build = 'D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244'
+$run = New-Item -ItemType Directory -Path (Join-Path $build ('contention-read-'+[guid]::NewGuid().ToString('N')))
+$copies = New-Item -ItemType Directory -Path (Join-Path $run.FullName 'copies')
+$jar = Join-Path $build 'project/target/supermarket-management-2.0.0-jar-with-dependencies.jar'
+$base = Join-Path $build 'project/target/p2-test-databases'
+foreach ($name in @('sales-1019352112299686753','sales-8786589974294027609','sales-3669277573794994265','sales-6788679305809675770')) { Copy-Item -Recurse -LiteralPath (Join-Path $base $name) -Destination (Join-Path $copies.FullName $name) }
+$archive = Join-Path $run.FullName 'four-databases.jar'
+jar cf $archive -C $copies.FullName .
+$reader = Join-Path $run.FullName 'ContentionFactRead.java'
+java "-Daudit.db.archive=$archive" -Dfile.encoding=UTF-8 -Dderby.stream.error.field=java.lang.System.err -cp $jar $reader
+Actual successful JVM argument vector (Windows command syntax)
+C:\Users\11040\AppData\Roaming\.minecraft\runtime\java-runtime-gamma-snapshot\bin\java.EXE -Dfile.encoding=UTF-8 -Daudit.db.archive=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\four-databases.jar -Dderby.stream.error.field=java.lang.System.err -cp D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\project\target\supermarket-management-2.0.0-jar-with-dependencies.jar D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\ContentionFactRead.java
+SQL transcripts and target-level results
+
+=== sales-1019352112299686753 | SALE_CONFIRM holder commit | jdbc:derby:jar:(D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\four-databases.jar)sales-1019352112299686753/store ===
+Apache Derby Embedded JDBC Driver 10.16.1.1 - (1901046) | readOnly=true
+SQL select i.target_id,i.actor_id,i.request_key,r.document_id,r.commit_ordinal from op_intent i left join op_result r on r.request_key=i.request_key where i.kind=? and i.target_id in (?,?) order by i.target_id  | parameters [SALE_CONFIRM, SALE-L, SALE-R]
+TARGET_ID	ACTOR_ID	REQUEST_KEY	DOCUMENT_ID	COMMIT_ORDINAL
+SALE-L	clerk.a	7a2fb98e-d406-4a2c-aafd-9663310ab2af	SALE-L	6
+SALE-R	clerk.a	680c8384-dcd8-43c9-a6c7-6412104a2f11	<none>	<none>
+SQL select document_id,kind,status,created_by from document where document_id in (?,?) order by document_id  | parameters [SALE-L, SALE-R]
+DOCUMENT_ID	KIND	STATUS	CREATED_BY
+SALE-L	SALE	CONFIRMED	clerk.a
+SQL select document_id,money_entry_id,request_key,amount_signed from money_entry where document_id in (?,?) order by document_id  | parameters [SALE-L, SALE-R]
+DOCUMENT_ID	MONEY_ENTRY_ID	REQUEST_KEY	AMOUNT_SIGNED
+SALE-L	M-dd34e80b-94a7-4745-a044-d34c3960ccf4	7a2fb98e-d406-4a2c-aafd-9663310ab2af	1.00
+SQL select l.document_id,s.stock_entry_id,l.line_id,l.barcode,s.position,s.quantity_delta,s.commit_ordinal from doc_line l join stock_entry s on s.source_line_id=l.line_id where l.document_id in (?,?) order by l.document_id,s.position  | parameters [SALE-L, SALE-R]
+DOCUMENT_ID	STOCK_ENTRY_ID	LINE_ID	BARCODE	POSITION	QUANTITY_DELTA	COMMIT_ORDINAL
+SALE-L	ST-2807181b-9801-4b47-bc11-d5cf7e749799	SL-L	82000601	S	-1	6
+SQL select r.aftersale_id,r.original_sale_line_id,r.request_key,r.effect,l.quantity,r.amount from redemption r join doc_line l on l.line_id=r.source_line_id where r.aftersale_id in (?,?) order by r.aftersale_id  | parameters [SALE-L, SALE-R]
+AFTERSALE_ID	ORIGINAL_SALE_LINE_ID	REQUEST_KEY	EFFECT	QUANTITY	AMOUNT
+(0 rows)
+SQL select last_ordinal,(select max(commit_ordinal) from op_result) as max_receipt_ordinal from commit_counter  | parameters []
+LAST_ORDINAL	MAX_RECEIPT_ORDINAL
+6	6
+SQL select sum(s.quantity_delta) as shelf from stock_entry s join doc_line l on l.line_id=s.source_line_id where l.barcode=? and s.position='S'  | parameters [82000601]
+SHELF
+0
+PASS winner=SALE-L (7a2fb98e-d406-4a2c-aafd-9663310ab2af) loser=SALE-R (680c8384-dcd8-43c9-a6c7-6412104a2f11) D2=5 -> 6
+
+=== sales-8786589974294027609 | SALE_CONFIRM holder rollback | jdbc:derby:jar:(D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\four-databases.jar)sales-8786589974294027609/store ===
+Apache Derby Embedded JDBC Driver 10.16.1.1 - (1901046) | readOnly=true
+SQL select i.target_id,i.actor_id,i.request_key,r.document_id,r.commit_ordinal from op_intent i left join op_result r on r.request_key=i.request_key where i.kind=? and i.target_id in (?,?) order by i.target_id  | parameters [SALE_CONFIRM, SALE-L, SALE-R]
+TARGET_ID	ACTOR_ID	REQUEST_KEY	DOCUMENT_ID	COMMIT_ORDINAL
+SALE-L	clerk.a	f4e07ec0-4b44-4b08-881a-82f84425546e	<none>	<none>
+SALE-R	clerk.a	614c8cf1-0c54-47ca-8422-350518b57214	SALE-R	6
+SQL select document_id,kind,status,created_by from document where document_id in (?,?) order by document_id  | parameters [SALE-L, SALE-R]
+DOCUMENT_ID	KIND	STATUS	CREATED_BY
+SALE-R	SALE	CONFIRMED	clerk.a
+SQL select document_id,money_entry_id,request_key,amount_signed from money_entry where document_id in (?,?) order by document_id  | parameters [SALE-L, SALE-R]
+DOCUMENT_ID	MONEY_ENTRY_ID	REQUEST_KEY	AMOUNT_SIGNED
+SALE-R	M-cf64d0be-f417-4e1e-a47b-55530968e191	614c8cf1-0c54-47ca-8422-350518b57214	1.00
+SQL select l.document_id,s.stock_entry_id,l.line_id,l.barcode,s.position,s.quantity_delta,s.commit_ordinal from doc_line l join stock_entry s on s.source_line_id=l.line_id where l.document_id in (?,?) order by l.document_id,s.position  | parameters [SALE-L, SALE-R]
+DOCUMENT_ID	STOCK_ENTRY_ID	LINE_ID	BARCODE	POSITION	QUANTITY_DELTA	COMMIT_ORDINAL
+SALE-R	ST-59f42a36-3823-42b3-801f-51aa3e6af8b5	SL-R	82000601	S	-1	6
+SQL select r.aftersale_id,r.original_sale_line_id,r.request_key,r.effect,l.quantity,r.amount from redemption r join doc_line l on l.line_id=r.source_line_id where r.aftersale_id in (?,?) order by r.aftersale_id  | parameters [SALE-L, SALE-R]
+AFTERSALE_ID	ORIGINAL_SALE_LINE_ID	REQUEST_KEY	EFFECT	QUANTITY	AMOUNT
+(0 rows)
+SQL select last_ordinal,(select max(commit_ordinal) from op_result) as max_receipt_ordinal from commit_counter  | parameters []
+LAST_ORDINAL	MAX_RECEIPT_ORDINAL
+6	6
+SQL select sum(s.quantity_delta) as shelf from stock_entry s join doc_line l on l.line_id=s.source_line_id where l.barcode=? and s.position='S'  | parameters [82000601]
+SHELF
+0
+PASS winner=SALE-R (614c8cf1-0c54-47ca-8422-350518b57214) loser=SALE-L (f4e07ec0-4b44-4b08-881a-82f84425546e) D2=5 -> 6
+
+=== sales-3669277573794994265 | AFTERSALE_CONFIRM holder commit | jdbc:derby:jar:(D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\four-databases.jar)sales-3669277573794994265/store ===
+Apache Derby Embedded JDBC Driver 10.16.1.1 - (1901046) | readOnly=true
+SQL select i.target_id,i.actor_id,i.request_key,r.document_id,r.commit_ordinal from op_intent i left join op_result r on r.request_key=i.request_key where i.kind=? and i.target_id in (?,?) order by i.target_id  | parameters [AFTERSALE_CONFIRM, AS-L, AS-R]
+TARGET_ID	ACTOR_ID	REQUEST_KEY	DOCUMENT_ID	COMMIT_ORDINAL
+AS-L	clerk.a	f93b2620-b929-442e-af77-d92c8fd94cd6	AS-L	11
+AS-R	clerk.a	b207fd72-ebd8-44c0-b5cd-07fa9dae7990	<none>	<none>
+SQL select document_id,kind,status,created_by from document where document_id in (?,?) order by document_id  | parameters [AS-L, AS-R]
+DOCUMENT_ID	KIND	STATUS	CREATED_BY
+AS-L	AFTERSALE	CONFIRMED	clerk.a
+AS-R	AFTERSALE	DRAFT	clerk.a
+SQL select document_id,money_entry_id,request_key,amount_signed from money_entry where document_id in (?,?) order by document_id  | parameters [AS-L, AS-R]
+DOCUMENT_ID	MONEY_ENTRY_ID	REQUEST_KEY	AMOUNT_SIGNED
+AS-L	M-b0b6c537-f950-47df-99aa-557b9109f57c	f93b2620-b929-442e-af77-d92c8fd94cd6	-8.00
+SQL select l.document_id,s.stock_entry_id,l.line_id,l.barcode,s.position,s.quantity_delta,s.commit_ordinal from doc_line l join stock_entry s on s.source_line_id=l.line_id where l.document_id in (?,?) order by l.document_id,s.position  | parameters [AS-L, AS-R]
+DOCUMENT_ID	STOCK_ENTRY_ID	LINE_ID	BARCODE	POSITION	QUANTITY_DELTA	COMMIT_ORDINAL
+(0 rows)
+SQL select r.aftersale_id,r.original_sale_line_id,r.request_key,r.effect,l.quantity,r.amount from redemption r join doc_line l on l.line_id=r.source_line_id where r.aftersale_id in (?,?) order by r.aftersale_id  | parameters [AS-L, AS-R]
+AFTERSALE_ID	ORIGINAL_SALE_LINE_ID	REQUEST_KEY	EFFECT	QUANTITY	AMOUNT
+AS-L	SL-DEMO-01	f93b2620-b929-442e-af77-d92c8fd94cd6	CONSUME	1	8.00
+SQL select last_ordinal,(select max(commit_ordinal) from op_result) as max_receipt_ordinal from commit_counter  | parameters []
+LAST_ORDINAL	MAX_RECEIPT_ORDINAL
+11	11
+SQL select draft_id,reader_id,sale_id,event_id from read_trace where draft_id in (?,?) order by draft_id  | parameters [AS-L, AS-R]
+DRAFT_ID	READER_ID	SALE_ID	EVENT_ID
+AS-L	clerk.a	SALE-DEMO-01	EV-16337735-4f44-4702-b1a2-7aaf54abd713
+AS-R	clerk.a	SALE-DEMO-01	EV-0186bc91-245c-4de1-84d2-1726a468914a
+SQL select l.quantity,s.paid_amount,l.quantity-(select sum(case when r.effect='CONSUME' then x.quantity else -x.quantity end) from redemption r join doc_line x on x.line_id=r.source_line_id where original_sale_line_id=l.line_id) as units_left,s.paid_amount-(select sum(case when r.effect='CONSUME' then r.amount else -r.amount end) from redemption r where original_sale_line_id=l.line_id) as amount_left from doc_line l join sale_line s on s.line_id=l.line_id where l.line_id=?  | parameters [SL-DEMO-01]
+QUANTITY	PAID_AMOUNT	UNITS_LEFT	AMOUNT_LEFT
+2	16.00	0	0.00
+SQL select aftersale_id,original_sale_line_id,amount,request_key from redemption where aftersale_id=?  | parameters [AS-PREVIOUS]
+AFTERSALE_ID	ORIGINAL_SALE_LINE_ID	AMOUNT	REQUEST_KEY
+AS-PREVIOUS	SL-DEMO-01	8.00	071c5323-3763-4858-b9e0-52a41407a4a3
+PASS winner=AS-L (f93b2620-b929-442e-af77-d92c8fd94cd6) loser=AS-R (b207fd72-ebd8-44c0-b5cd-07fa9dae7990) D2=10 -> 11
+
+=== sales-6788679305809675770 | AFTERSALE_CONFIRM holder rollback | jdbc:derby:jar:(D:\AUT\PDC\04-课程作业\Project_1\_build\p2-audit-74dac244\contention-read-666286a1f32147498f3c661f3cdbd9a4\four-databases.jar)sales-6788679305809675770/store ===
+Apache Derby Embedded JDBC Driver 10.16.1.1 - (1901046) | readOnly=true
+SQL select i.target_id,i.actor_id,i.request_key,r.document_id,r.commit_ordinal from op_intent i left join op_result r on r.request_key=i.request_key where i.kind=? and i.target_id in (?,?) order by i.target_id  | parameters [AFTERSALE_CONFIRM, AS-L, AS-R]
+TARGET_ID	ACTOR_ID	REQUEST_KEY	DOCUMENT_ID	COMMIT_ORDINAL
+AS-L	clerk.a	5e2b5f96-9b03-446f-b59e-7a89cf40c093	<none>	<none>
+AS-R	clerk.a	d9d03d42-5263-4d3d-95e5-0581b535b8c6	AS-R	11
+SQL select document_id,kind,status,created_by from document where document_id in (?,?) order by document_id  | parameters [AS-L, AS-R]
+DOCUMENT_ID	KIND	STATUS	CREATED_BY
+AS-L	AFTERSALE	DRAFT	clerk.a
+AS-R	AFTERSALE	CONFIRMED	clerk.a
+SQL select document_id,money_entry_id,request_key,amount_signed from money_entry where document_id in (?,?) order by document_id  | parameters [AS-L, AS-R]
+DOCUMENT_ID	MONEY_ENTRY_ID	REQUEST_KEY	AMOUNT_SIGNED
+AS-R	M-4a30458a-1dd1-4f25-ad02-52e579220156	d9d03d42-5263-4d3d-95e5-0581b535b8c6	-8.00
+SQL select l.document_id,s.stock_entry_id,l.line_id,l.barcode,s.position,s.quantity_delta,s.commit_ordinal from doc_line l join stock_entry s on s.source_line_id=l.line_id where l.document_id in (?,?) order by l.document_id,s.position  | parameters [AS-L, AS-R]
+DOCUMENT_ID	STOCK_ENTRY_ID	LINE_ID	BARCODE	POSITION	QUANTITY_DELTA	COMMIT_ORDINAL
+(0 rows)
+SQL select r.aftersale_id,r.original_sale_line_id,r.request_key,r.effect,l.quantity,r.amount from redemption r join doc_line l on l.line_id=r.source_line_id where r.aftersale_id in (?,?) order by r.aftersale_id  | parameters [AS-L, AS-R]
+AFTERSALE_ID	ORIGINAL_SALE_LINE_ID	REQUEST_KEY	EFFECT	QUANTITY	AMOUNT
+AS-R	SL-DEMO-01	d9d03d42-5263-4d3d-95e5-0581b535b8c6	CONSUME	1	8.00
+SQL select last_ordinal,(select max(commit_ordinal) from op_result) as max_receipt_ordinal from commit_counter  | parameters []
+LAST_ORDINAL	MAX_RECEIPT_ORDINAL
+11	11
+SQL select draft_id,reader_id,sale_id,event_id from read_trace where draft_id in (?,?) order by draft_id  | parameters [AS-L, AS-R]
+DRAFT_ID	READER_ID	SALE_ID	EVENT_ID
+AS-L	clerk.a	SALE-DEMO-01	EV-192e389e-8774-4938-b6d1-9d0a0dba5abd
+AS-R	clerk.a	SALE-DEMO-01	EV-067c8ff3-d039-4b71-9cd4-ce482da04347
+SQL select l.quantity,s.paid_amount,l.quantity-(select sum(case when r.effect='CONSUME' then x.quantity else -x.quantity end) from redemption r join doc_line x on x.line_id=r.source_line_id where original_sale_line_id=l.line_id) as units_left,s.paid_amount-(select sum(case when r.effect='CONSUME' then r.amount else -r.amount end) from redemption r where original_sale_line_id=l.line_id) as amount_left from doc_line l join sale_line s on s.line_id=l.line_id where l.line_id=?  | parameters [SL-DEMO-01]
+QUANTITY	PAID_AMOUNT	UNITS_LEFT	AMOUNT_LEFT
+2	16.00	0	0.00
+SQL select aftersale_id,original_sale_line_id,amount,request_key from redemption where aftersale_id=?  | parameters [AS-PREVIOUS]
+AFTERSALE_ID	ORIGINAL_SALE_LINE_ID	AMOUNT	REQUEST_KEY
+AS-PREVIOUS	SL-DEMO-01	8.00	cc17efad-11ca-450b-9bdd-bcda0994a208
+PASS winner=AS-R (d9d03d42-5263-4d3d-95e5-0581b535b8c6) loser=AS-L (5e2b5f96-9b03-446f-b59e-7a89cf40c093) D2=10 -> 11
+
+Reproducible one-off reader source
+--- BEGIN ContentionFactRead.java ---
+import java.nio.file.*;
+import java.sql.*;
+import java.util.*;
+
+class ContentionFactRead {
+    static List<List<String>> query(Connection db, String sql, String... args) throws SQLException {
+        System.out.println("SQL " + sql + "  | parameters " + Arrays.toString(args));
+        List<List<String>> rows = new ArrayList<>();
+        try (PreparedStatement s = db.prepareStatement(sql)) {
+            for (int i=0;i<args.length;i++) s.setString(i+1,args[i]);
+            try (ResultSet r = s.executeQuery()) {
+                ResultSetMetaData meta = r.getMetaData();
+                List<String> headers = new ArrayList<>();
+                for (int col=1;col<=meta.getColumnCount();col++) headers.add(meta.getColumnLabel(col));
+                System.out.println(String.join("\t", headers));
+                while (r.next()) {
+                    List<String> row = new ArrayList<>();
+                    for (int col=1;col<=meta.getColumnCount();col++) row.add(Objects.toString(r.getString(col),"<none>"));
+                    rows.add(row);
+                    System.out.println(String.join("\t",row));
+                }
+                if (rows.isEmpty()) System.out.println("(0 rows)");
+            }
+        }
+        return rows;
+    }
+    static void check(boolean ok, String description) {
+        if (!ok) throw new AssertionError(description);
+    }
+    static void fixture(String name, boolean quota, boolean rollback) throws Exception {
+        String a=quota?"AS-L":"SALE-L", b=quota?"AS-R":"SALE-R";
+        String kind=quota?"AFTERSALE_CONFIRM":"SALE_CONFIRM";
+        String winner=rollback?b:a, loser=rollback?a:b;
+        int before=quota?10:5;
+        String url="jdbc:derby:jar:("+System.getProperty("audit.db.archive")+")"+name+"/store";
+        System.out.println("\n=== "+name+" | "+kind+" holder "+(rollback?"rollback":"commit")+" | "+url+" ===");
+        try (Connection c=DriverManager.getConnection(url)) {
+            System.out.println(c.getMetaData().getDriverName()+" "+c.getMetaData().getDriverVersion()+" | readOnly="+c.isReadOnly());
+            check(c.isReadOnly(),"Derby must mount the copied database as read-only");
+            c.setAutoCommit(false);
+            c.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
+            var keys=query(c,"select i.target_id,i.actor_id,i.request_key,r.document_id,r.commit_ordinal from op_intent i left join op_result r on r.request_key=i.request_key where i.kind=? and i.target_id in (?,?) order by i.target_id",kind,a,b);
+            var docs=query(c,"select document_id,kind,status,created_by from document where document_id in (?,?) order by document_id",a,b);
+            var money=query(c,"select document_id,money_entry_id,request_key,amount_signed from money_entry where document_id in (?,?) order by document_id",a,b);
+            var stock=query(c,"select l.document_id,s.stock_entry_id,l.line_id,l.barcode,s.position,s.quantity_delta,s.commit_ordinal from doc_line l join stock_entry s on s.source_line_id=l.line_id where l.document_id in (?,?) order by l.document_id,s.position",a,b);
+            var red=query(c,"select r.aftersale_id,r.original_sale_line_id,r.request_key,r.effect,l.quantity,r.amount from redemption r join doc_line l on l.line_id=r.source_line_id where r.aftersale_id in (?,?) order by r.aftersale_id",a,b);
+            var d2=query(c,"select last_ordinal,(select max(commit_ordinal) from op_result) as max_receipt_ordinal from commit_counter");
+            check(d2.equals(List.of(List.of(""+(before+1),""+(before+1)))),"counter and greatest successful receipt ordinal");
+            check(keys.size()==2,"two original confirmation keys");
+            var posted=keys.stream().filter(row->row.get(0).equals(winner)).findFirst().orElseThrow();
+            var absent=keys.stream().filter(row->row.get(0).equals(loser)).findFirst().orElseThrow();
+            check(posted.get(3).equals(winner) && posted.get(4).equals(""+(before+1)),"one matching winner receipt");
+            check(absent.get(3).equals("<none>") && absent.get(4).equals("<none>"),"no loser receipt");
+            check(money.size()==1 && money.get(0).get(0).equals(winner) && money.get(0).get(2).equals(posted.get(2)) && money.get(0).get(3).equals(quota?"-8.00":"1.00"),"one matching payment");
+            check(docs.stream().anyMatch(r->r.get(0).equals(winner)&&r.get(2).equals("CONFIRMED")),"winner confirmed");
+            if (quota) {
+                check(docs.size()==2 && docs.stream().anyMatch(r->r.get(0).equals(loser)&&r.get(2).equals("DRAFT")),"losing draft retained");
+                check(red.equals(List.of(List.of(winner,"SL-DEMO-01",posted.get(2),"CONSUME","1","8.00"))),"one matching redemption");
+                check(stock.isEmpty(),"surrender did not return stock to either position");
+                var traces=query(c,"select draft_id,reader_id,sale_id,event_id from read_trace where draft_id in (?,?) order by draft_id",a,b);
+                check(traces.size()==2,"both original draft reads survive");
+                var entitlement=query(c,"select l.quantity,s.paid_amount,l.quantity-(select sum(case when r.effect='CONSUME' then x.quantity else -x.quantity end) from redemption r join doc_line x on x.line_id=r.source_line_id where original_sale_line_id=l.line_id) as units_left,s.paid_amount-(select sum(case when r.effect='CONSUME' then r.amount else -r.amount end) from redemption r where original_sale_line_id=l.line_id) as amount_left from doc_line l join sale_line s on s.line_id=l.line_id where l.line_id=?","SL-DEMO-01");
+                check(entitlement.equals(List.of(List.of("2","16.00","0","0.00"))),"final original line quotas");
+                query(c,"select aftersale_id,original_sale_line_id,amount,request_key from redemption where aftersale_id=?","AS-PREVIOUS");
+            } else {
+                check(docs.size()==1,"loser has no sale document");
+                check(red.isEmpty(),"sale has no redemption");
+                check(stock.size()==1 && stock.get(0).get(0).equals(winner) && stock.get(0).subList(3,7).equals(List.of("82000601","S","-1",""+(before+1))),"single winner shelf movement at matching ordinal");
+                var balance=query(c,"select sum(s.quantity_delta) as shelf from stock_entry s join doc_line l on l.line_id=s.source_line_id where l.barcode=? and s.position='S'","82000601");
+                check(balance.equals(List.of(List.of("0"))),"last shelf unit exhausted");
+            }
+            c.rollback();
+            System.out.printf("PASS winner=%s (%s) loser=%s (%s) D2=%d -> %d%n",winner,posted.get(2),loser,absent.get(2),before,before+1);
+        }
+    }
+    public static void main(String[] args) throws Exception {
+        fixture("sales-1019352112299686753",false,false);
+        fixture("sales-8786589974294027609",false,true);
+        fixture("sales-3669277573794994265",true,false);
+        fixture("sales-6788679305809675770",true,true);
+    }
+}
+--- END ContentionFactRead.java ---
