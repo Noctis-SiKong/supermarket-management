@@ -1,0 +1,9 @@
+Stage ac05-reopen | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\sales\ac05\store | JVM 64040
+  Signed in as clerk.a
+  Generic operation receipt contains no original-sale line projection
+  Reauthorized post-restart replay returns original single line
+  No duplicate trace after restart at 84572bff-4e1e-4570-aa58-19f13f416d1e
+  Checked visible labels and rendered table/combo values in ac05-reopened-trace.png
+target=AS-001012 | requests/posted effects=[{"COMMIT_ORDINAL":19,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"status\":\"RECORDED\",\"target\":\"AS-001012\"}","REQUEST_KEY":"84572bff-4e1e-4570-aa58-19f13f416d1e"},{"COMMIT_ORDINAL":20,"KIND":"AFTERSALE_CANCEL","RECEIPT_SNAPSHOT":"{\"target\":\"AS-001012\",\"status\":\"CANCELLED\"}","REQUEST_KEY":"57e31dc4-4ecb-419a-b411-d23daf74d38d"},{"COMMIT_ORDINAL":null,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":null,"REQUEST_KEY":"830c6990-945a-4234-a4c1-018425c2643f"}]
+Controlled-read audit [{"DETAIL_SNAPSHOT":"{\"key\":\"84572bff-4e1e-4570-aa58-19f13f416d1e\",\"returned_sale_line_ids\":[\"SL-BOX-2\"],\"sale\":\"SALE-BOX\"}","DRAFT_ID":"AS-001012","EVENT_ID":"EV-e7bf0520-9a05-4e98-8ec5-58f65944d3a2","READER_ID":"clerk.a","REQUEST_KEY":"84572bff-4e1e-4570-aa58-19f13f416d1e","SALE_ID":"SALE-BOX","VERSION":1}]
+PASS ac05-reopen

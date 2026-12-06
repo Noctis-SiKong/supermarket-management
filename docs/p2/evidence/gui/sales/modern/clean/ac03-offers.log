@@ -1,0 +1,23 @@
+Stage ac03-offers | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\sales\ac03-offers\store | JVM 32240
+  Signed in as manager.demo
+  Saved promotion via GUI REDUCE-10
+  Saved promotion via GUI PAY-90
+  Two saved promotions; percentage editor shows its own parameters
+  Checked visible labels and rendered table/combo values in ac03-promotion-editor.png
+  Narrow editor loads the selected spend-and-save promotion
+  Checked visible labels and rendered table/combo values in ac03-promotion-editor-narrow.png
+  Signed in as clerk.a
+  Three lines, winning checkout payable 20.00
+  Displayed discounts [3.33, 3.33, 3.34]
+  English product and package unit
+  Chinese product and package unit
+  Language changes retain basket and price without a write
+  Checked visible labels and rendered table/combo values in ac03-offer-comparison.png
+  Sale confirmation D2 11 -> 12
+  Checked visible labels and rendered table/combo values in ac03-offer-history.png
+  Stable-line order [{LINE_ID=SL-001013, DISCOUNT_AMOUNT=3.34, PAID_AMOUNT=6.66}, {LINE_ID=SL-001014, DISCOUNT_AMOUNT=3.33, PAID_AMOUNT=6.67}, {LINE_ID=SL-001015, DISCOUNT_AMOUNT=3.33, PAID_AMOUNT=6.67}]
+  Derby one +20.00 payment
+target=SALE-001011 | requests/posted effects=[{"COMMIT_ORDINAL":12,"KIND":"SALE_CONFIRM","RECEIPT_SNAPSHOT":"{\"shelf\":{\"82000301\":0,\"82000302\":0,\"82000303\":0},\"target\":\"SALE-001011\",\"promotion\":\"{\\\"barcodes\\\":[\\\"82000301\\\",\\\"82000302\\\",\\\"82000303\\\"],\\\"endsOn\\\":\\\"2026-12-06\\\",\\\"id\\\":\\\"REDUCE-10\\\",\\\"kind\\\":\\\"REDUCTION\\\",\\\"payPercent\\\":null,\\\"priority\\\":null,\\\"reduction\\\":10.00,\\\"startsOn\\\":\\\"2026-12-06\\\",\\\"threshold\\\":30.00}\",\"actor\":\"clerk.a\",\"lines\":[{\"lineId\":\"SL-001013\",\"barcode\":\"82000301\",\"name\":\"青禾方盒\",\"unit\":\"件\",\"quantity\":1,\"price\":10.00,\"gross\":10.00,\"discount\":3.34,\"paid\":6.66,\"eligible\":true},{\"lineId\":\"SL-001014\",\"barcode\":\"82000302\",\"name\":\"晴湾方盒\",\"unit\":\"件\",\"quantity\":1,\"price\":10.00,\"gross\":10.00,\"discount\":3.33,\"paid\":6.67,\"eligible\":true},{\"lineId\":\"SL-001015\",\"barcode\":\"82000303\",\"name\":\"林溪方盒\",\"unit\":\"件\",\"quantity\":1,\"price\":10.00,\"gross\":10.00,\"discount\":3.33,\"paid\":6.67,\"eligible\":true}],\"ordinal\":12,\"amount\":20.00}","REQUEST_KEY":"2ea113e5-a7cb-42f0-9d3e-b47ece4f2a32"}]
+  Read-only payment check reports the collected 20.00 against the original receipt
+  Checked visible labels and rendered table/combo values in ac03-payment-check.png
+PASS ac03-offers

@@ -1,5 +1,15 @@
 # Cash desk and voucher acceptance
 
+## Clean delivery run
+
+Five Swing stages passed on Windows using the package from clean commit `bd81d11d5d756e5031d9eb4b0cb4a142788c94b7`, SHA-256 `73DFE8101699D7471C88CF7523370F2563A2549B69D157851CA3C55988945922`. The extracted execution record lists the tested binary and its five successful process exits. Four independent Derby files were used. [Execution record](modern/clean/execution.log)
+
+| Case | Observed result | Evidence |
+| --- | --- | --- |
+| AC03, promotions and checkout | The manager saved both offers. The narrow form opened the selected spend-and-save rule. On sale `SALE-001011`, the two prices were 27.00 and 20.00. The winning offer allocated 3.34, 3.33 and 3.33. A read-only payment check then displayed the single 20.00 collection. | [Run](modern/clean/ac03-offers.log) · [Wide editor](modern/clean/ac03-promotion-editor.png) · [Narrow editor](modern/clean/ac03-promotion-editor-narrow.png) · [Checkout](modern/clean/ac03-offer-comparison.png) · [History](modern/clean/ac03-offer-history.png) · [Payment check](modern/clean/ac03-payment-check.png) |
+| AC03, both return and exchange entry orders | Clerk A could see the two surrendered lines and the replacement together before confirmation. On each independent copy the exchange used 3.33, the refund used 6.67 and the remaining original allowance reached zero. A further claim produced no business effect. | [Exchange first](modern/clean/ac03-exchange-first.log) · [Refund first](modern/clean/ac03-refund-first.log) · [Preview](modern/clean/ac03-exchange-first-preview.png) · [Exhausted allowance](modern/clean/ac03-refund-first-exhausted.png) |
+| AC05, voucher scope and recovery | A line voucher disclosed only `SL-BOX-2`. A sale voucher disclosed all three lines. Independent reads, replay, failed trace writes and cancellation were checked against durable events. After a lost response, JVM 64040 reopened the database used by JVM 103764 and recovered exactly the previously authorized line. | [First process](modern/clean/ac05.log) · [Second process](modern/clean/ac05-reopen.log) · [Single line](modern/clean/ac05-single-line.png) · [Failed read](modern/clean/ac05-trace-failed.png) · [Reopened scope](modern/clean/ac05-reopened-trace.png) |
+
 ## Settlement preview under the new desktop theme
 
 At 1160 × 780, the first preview showed the refund total while the items table exposed only its header. The reviewer of these captures was the development assistant. The corrected view displays the exchange, refund and replacement in separate rows and shows their amounts above the confirmation control. [Before the correction](modern/before-aftersale-preview.png) · [Corrected preview](modern/repaired-aftersale-preview.png)
