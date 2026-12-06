@@ -216,9 +216,18 @@ public class SalesDatabaseTest {
         try(Store second=Store.open(path)){
             var peer=second.login("clerk.a","DemoClerkA26");Post first,other;
             if(quota){
-                var left=cup("AS-L",2,true);var right=cup("AS-R",2,true);prepared("AS-L",left);prepared("AS-R",right);
+                var previous=cup("AS-PREVIOUS",1,true);prepared("AS-PREVIOUS",previous);
+                String previousKey=k();
+                after.confirm(a,"AS-PREVIOUS",2,previous,after.preview(a,"AS-PREVIOUS",2,previous),true,previousKey);
+                assertEquals(1,count("select count(*) from redemption where request_key=? and original_sale_line_id='SL-DEMO-01' and amount=8",previousKey));
+                System.out.println("Preexisting redemption AS-PREVIOUS request="+previousKey+" consumed 1 unit / 8.00");
+                var left=cup("AS-L",1,true);var right=cup("AS-R",1,true);prepared("AS-L",left);prepared("AS-R",right);
                 var alt=new AfterSale(second);
                 var q1=after.preview(a,"AS-L",2,left);var q2=alt.preview(peer,"AS-R",2,right);
+                for(var q:List.of(q1,q2)){
+                    assertEquals(1,q.allocations().get(0).beforeQuantity());assertEquals(d("8.00"),q.allocations().get(0).beforeMoney());
+                    assertEquals(d("-8.00"),q.net());
+                }
                 first=()->after.confirm(a,"AS-L",2,left,q1,true,k());other=()->alt.confirm(peer,"AS-R",2,right,q2,true,k());
             }else{
                 product("82000601","1.00",1);var l=List.of(new Sales.Item("SL-L","82000601",1));var r=List.of(new Sales.Item("SL-R","82000601",1));
@@ -246,8 +255,17 @@ public class SalesDatabaseTest {
             }finally{release.countDown();pool.shutdownNow();db.faults(null);second.faults(null);}
             assertEquals(seq+1,ordinal());
             if(quota) {
-                assertEquals(1,count("select count(*) from redemption where original_sale_line_id='SL-DEMO-01' and amount=16"));
-                assertEquals(1,count("select count(*) from money_entry where amount_signed=-16"));
+                String winner=firstRollsBack?"AS-R":"AS-L",loser=firstRollsBack?"AS-L":"AS-R";
+                assertEquals(1,count("select count(*) from redemption where aftersale_id='AS-PREVIOUS' and original_sale_line_id='SL-DEMO-01' and amount=8"));
+                assertEquals(1,count("select count(*) from money_entry where document_id='AS-PREVIOUS' and amount_signed=-8"));
+                assertEquals(1,count("select count(*) from redemption where aftersale_id=? and original_sale_line_id='SL-DEMO-01' and amount=8",winner));
+                assertEquals(0,count("select count(*) from redemption where aftersale_id=?",loser));
+                assertEquals(1,count("select count(*) from money_entry where document_id=? and amount_signed=-8",winner));
+                assertEquals(0,count("select count(*) from money_entry where document_id=?",loser));
+                assertEquals(1,count("select count(*) from op_result r join op_intent i on i.request_key=r.request_key where i.kind='AFTERSALE_CONFIRM' and i.target_id in ('AS-L','AS-R')"));
+                var finalEntitlement=db.read(a,(c,actor)->SalesDao.original(c,"SL-DEMO-01"));
+                assertEquals(0,finalEntitlement.remaining());assertEquals(d("0.00"),finalEntitlement.remainingAmount());
+                System.out.println("Contenders started at 1 unit / 8.00, winner="+winner+" loser="+loser+" final=0 / 0.00");
             }else{
                 assertEquals(0,shelf("82000601"));assertEquals(1,count("select count(*) from money_entry where amount_signed=1"));
             }
