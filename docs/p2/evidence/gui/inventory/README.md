@@ -23,3 +23,26 @@ The manager opened **RCV-001006**. The receipt showed two pieces delivered, revi
 
 The inventory test package had SHA-256 `9738018D5C1B504704E7518D2E148A8A42B57457340CCC757886B98CC8D412FA`. The manager-and-clerk receipt route was then rerun from the package containing the responsive header and narrow receipt layout, SHA-256 `57F4963FC399B234AB248CA96DFD48D9FEA7E188B50FFAE7815D7048D4EFD9F5`. The delivered screenshots are developer-verified. Human follow-up on the redesigned receipt is pending.
 
+## Chinese-language receiving review
+
+On 2026-12-06 the reviewer asked “能不能转换成中文，英文我看起来没有中文直观，所以感觉会有偏差”. A fresh store followed the same clerk-A recount using a delivery note originally written in Chinese. The saved BLOB matches the supplied PNG byte for byte. The previously captured English fixture has its own store and its original image. [Chinese original](cloth/zh/original-note-b.png) · [Registration and saved correction](cloth/zh/cloth-zh-save.log)
+
+| 中文评审画面 | 图像 SHA-256 |
+| --- | --- |
+| [宽窗收货审核](cloth/zh/receipt-wide-zh.png) | `B6797F57F8FA001D2850FA7399B1201813BE6A5E729F6342F74FD9370B9BEE3C` |
+| [窄窗到货明细](cloth/zh/receipt-narrow-lines-zh.png) | `8730FC2237173E0AB609693B781B2D3BB9191933E8C82231663C4B26FDE0C653` |
+| [窄窗票据原图](cloth/zh/receipt-narrow-image-zh.png) | `749489A51877FB903CD64831D40B4006971FB95667A4C1DCC435CA870E25F921` |
+
+All three Chinese screenshots and the [English wide control](cloth/zh/ac02-review-wide.png) show the same pending version 5 of RCV-001006 in one Derby store. JVM 49196 saved the clerk's correction. JVM 106864 reopened it. The manager selected line RL-001007, barcode 82000902, with two cleaning cloths, warehouse 5 and shelf 0. Switching languages and narrow tabs left that line selected, the document and note unchanged, and D2 at 10. The original image SHA-256 was `0F8E2EB7FB0930592929D16FE3FEC4710D374362E37DD70A367A24A0D99A48D9`. Approval posted W+2 once and finished at 7/0. [Second-process evidence](cloth/zh/cloth-zh-review.log)
+
+The Windows run used the clean `bd81d11` application JAR, SHA-256 `73DFE8101699D7471C88CF7523370F2563A2549B69D157851CA3C55988945922`. The updated GUI probe source has Git blob `2428de5fd44bb518180c099802b6d87fede40579`. After a Wrapper package build with this probe, replay in PowerShell from the project root.
+
+```powershell
+$cp = 'target/test-classes;target/supermarket-management-2.0.0-jar-with-dependencies.jar'
+$trial = Join-Path 'target' ('receiving-zh-' + [guid]::NewGuid().ToString('N'))
+foreach ($stage in 'cloth-zh-save','cloth-zh-review') {
+    java '-Dfile.encoding=UTF-8' -cp $cp nz.ac.aut.pdc.p2.InventoryGuiProbe $stage (Join-Path $trial 'store') (Join-Path $trial 'evidence')
+    if ($LASTEXITCODE) { throw "Failed GUI stage $stage" }
+}
+```
+

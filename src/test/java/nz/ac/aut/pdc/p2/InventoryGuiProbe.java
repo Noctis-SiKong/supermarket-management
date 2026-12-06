@@ -17,7 +17,7 @@ public final class InventoryGuiProbe {
     public static void main(String[] args){GuiDriver.launch(args,(g,stage)->new InventoryGuiProbe(g).run(stage));}
     private void run(String stage)throws Exception{
         switch(stage){
-            case "cloth-save"->saveCloth();case "cloth-review"->reviewCloth();case "cloth-no-image"->noImage();
+            case "cloth-save","cloth-zh-save"->saveCloth();case "cloth-review","cloth-zh-review"->reviewCloth();case "cloth-no-image"->noImage();
             case "reversal-start"->reversalStart();case "reversal-reopen"->reversalFinish();case "discrepancy"->discrepancy();case "shortage"->shortage();case "receipt-faults"->receiptFaults();case "catalog-labels"->catalogLabels();case "product-language"->language();case "product-reopen"->productReopen();
             case "image-prepare"->prepareImage();case "image-resume"->resumeImage(false,false);case "image-change"->resumeImage(true,false);case "image-unknown"->resumeImage(false,true);
             default->throw new IllegalArgumentException(stage);
@@ -48,9 +48,14 @@ public final class InventoryGuiProbe {
     void scan(String label,Color color)throws Exception{
         BufferedImage img=new BufferedImage(390,160,BufferedImage.TYPE_INT_RGB);Graphics2D graphics=img.createGraphics();
         graphics.setColor(Color.WHITE);graphics.fillRect(0,0,390,160);graphics.setColor(color);graphics.fillRect(0,0,10,160);graphics.setColor(Color.BLACK);
-        graphics.setFont(new Font("Dialog",Font.BOLD,24));graphics.drawString("Delivery note "+label,24,42);
-        graphics.setFont(new Font("Dialog",Font.PLAIN,19));graphics.drawString("Cleaning cloths     "+(label.equals("A")?"3":"2")+" pcs",24,90);
-        graphics.drawString("Fictional grading fixture",24,132);graphics.dispose();ImageIO.write(img,"png",source().toFile());
+        boolean chinese=g.stage.equals("cloth-zh-save"),firstNote=label.equals("A");
+        graphics.setFont(new Font("Dialog",Font.BOLD,24));
+        graphics.drawString(chinese?"送货单 "+(firstNote?"甲":"乙"):"Delivery note "+label,24,42);
+        graphics.setFont(new Font("Dialog",Font.PLAIN,19));
+        graphics.drawString(chinese?"青禾抹布     "+(firstNote?"3":"2")+" 件":"Cleaning cloths     "+(firstNote?"3":"2")+" pcs",24,90);
+        graphics.drawString(chinese?"门店练习票据":"Fictional grading fixture",24,132);
+        graphics.dispose();ImageIO.write(img,"png",source().toFile());
+        if(chinese&&!firstNote)Files.copy(source(),g.output.resolve("original-note-b.png"),StandardCopyOption.REPLACE_EXISTING);
     }
     JFileChooser chooser(Component parent){if(parent instanceof JFileChooser ch)return ch;if(parent instanceof Container c)for(Component child:c.getComponents()){var found=chooser(child);if(found!=null)return found;}return null;}
     void selectImage(String id)throws Exception{
@@ -83,6 +88,7 @@ public final class InventoryGuiProbe {
         g.check(g.read("receipt.warehouse").equals("5") && g.read("receipt.shelf").equals("0"),
                 "Selected delivery line has warehouse 5 and available shelf 0 in the balance group");
         g.shot("ac02-review-wide");
+        if(g.stage.equals("cloth-zh-review"))chineseReceiptScreens(id);
         g.edt(()->{g.ui.setSize(740,690);g.ui.validate();return null;});
         g.tab("receipt.narrow",1);
         boolean statusFits=g.edt(()->{
@@ -104,6 +110,36 @@ public final class InventoryGuiProbe {
         g.check(Arrays.equals(Files.readAllBytes(source()),original)&&!Arrays.equals(original,updated),"Same-name source replaced, original and corrected BLOBs differ; approved="+ReceiptImage.hash(updated));
         audit(id);
     }
+    void chineseReceiptScreens(String id)throws Exception{
+        Receipt service=new Receipt(g.ui.store());
+        var before=service.open(g.ui.session(),id);
+        var line=before.form().lines().get(0);
+        long ordinal=counter();
+        byte[] image=service.readImage(g.ui.session(),id,before.version(),1);
+        g.check(Arrays.equals(image,Files.readAllBytes(g.output.resolve("original-note-b.png"))),
+                "Submitted image matches the originally selected Chinese delivery note");
+        g.click("language.zh");
+        var table=g.table("receipt.lines");
+        g.check(table.getSelectedRow()==0 && table.getValueAt(0,0).equals("青禾抹布")
+                && table.getValueAt(0,1).equals(cloth) && table.getValueAt(0,2).equals("2件")
+                && g.read("receipt.state").equals("待审核"),"Chinese wide view shows the selected original line, 2 件 and pending review");
+        g.check(g.read("receipt.warehouse").equals("5")&&g.read("receipt.shelf").equals("0"),"Warehouse 5 / shelf 0");
+        g.shot("receipt-wide-zh");
+        g.edt(()->{g.ui.setSize(740,690);g.ui.validate();return null;});
+        g.tab("receipt.narrow",1);
+        g.check(g.read("receipt.imageState").equals("待审核"),"Chinese narrow image keeps the pending review state");
+        g.shot("receipt-narrow-image-zh");
+        g.tab("receipt.narrow",0);
+        g.check(g.table("receipt.lines").getSelectedRow()==0,"Chinese narrow lines retain the selected row");
+        g.shot("receipt-narrow-lines-zh");
+        g.click("language.en");
+        var after=service.open(g.ui.session(),id);
+        g.check(before.equals(after) && ordinal==counter()
+                && Arrays.equals(image,service.readImage(g.ui.session(),id,after.version(),1)),
+                "Same database, document "+id+", version "+after.version()+", line "+line.id()
+                +", barcode "+line.barcode()+", D2 "+ordinal+", original SHA-256 "+ReceiptImage.hash(image));
+    }
+
     void noImage()throws Exception{
         login("manager.demo");addProduct(cloth,"青禾抹布","4.00");opening(cloth,5);String id=newDelivery(cloth,3);
         g.click("receipt.submit");g.type("receipt.reviewOpinion","请核实到货数量");g.click("receipt.return");g.type("receipt.note","已逐件复点，实到 3 件");g.click("receipt.submit");

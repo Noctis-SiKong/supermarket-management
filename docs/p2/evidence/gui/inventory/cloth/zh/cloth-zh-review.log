@@ -1,0 +1,35 @@
+Stage cloth-zh-review | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\receiving-chinese-1796534335416\store | JVM 106864
+  Signed in as clerk.a
+  New JVM restored 2 units
+  Cancel restored 2/B
+  82000902 W/S=5/0
+  Clerk has no approval action
+  Signed in as manager.demo
+  Pending submission v5
+  Selected delivery line has warehouse 5 and available shelf 0 in the balance group
+  Checked visible labels and rendered table/combo values in ac02-review-wide.png
+  Submitted image matches the originally selected Chinese delivery note
+  Chinese wide view shows the selected original line, 2 件 and pending review
+  Warehouse 5 / shelf 0
+  Checked visible labels and rendered table/combo values in receipt-wide-zh.png
+  Chinese narrow image keeps the pending review state
+  Checked visible labels and rendered table/combo values in receipt-narrow-image-zh.png
+  Chinese narrow lines retain the selected row
+  Checked visible labels and rendered table/combo values in receipt-narrow-lines-zh.png
+  Same database, document RCV-001006, version 5, line RL-001007, barcode 82000902, D2 10, original SHA-256 0f8e2eb7fb0930592929d16fe3fec4710d374362e37dd70a367a24a0d99a48d9
+  The narrow image view retains the fully visible pending review status
+  Checked visible labels and rendered table/combo values in ac02-review-narrow-image.png
+  Warehouse balance stays fully readable after switching back
+  Checked visible labels and rendered table/combo values in ac02-review-narrow-lines.png
+  Narrow image tab returns to the same selected line
+  82000902 W/S=7/0
+  82000902 W/S=7/0
+  Same-name source replaced, original and corrected BLOBs differ; approved=0f8e2eb7fb0930592929d16fe3fec4710d374362e37dd70a367a24a0d99a48d9
+  RCV-001006 {REQUEST_KEY=470d0951-fc5a-4c22-a0e0-3f964bb9be45, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=6, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=26b98f90-eeed-4e2a-8bce-21dab3f10ee9, KIND=RECEIPT_SUBMIT, ACTOR_ID=manager.demo, COMMIT_ORDINAL=7, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=e23bda32-418c-4071-9538-e31865e642d1, KIND=RECEIPT_RETURN, ACTOR_ID=manager.demo, COMMIT_ORDINAL=8, EXPECTED_VERSION=2, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=14b1fd2e-7d4d-43c9-b71d-c04d7836e4cd, KIND=RECEIPT_SAVE, ACTOR_ID=clerk.a, COMMIT_ORDINAL=9, EXPECTED_VERSION=3, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=2421d207-62b4-4a47-9845-a01ef1df0f34, KIND=RECEIPT_RESUBMIT, ACTOR_ID=clerk.a, COMMIT_ORDINAL=10, EXPECTED_VERSION=4, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=40d5b7a0-2a00-417f-ab22-a41ed144a1d2, KIND=RECEIPT_APPROVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=11, EXPECTED_VERSION=5, SUPERSEDED_BY=null}
+  {LINE_ID=RL-001007, BARCODE=82000902, POSITION=W, QUANTITY_DELTA=2, REVERSE_OF_ID=null}
+PASS cloth-zh-review
