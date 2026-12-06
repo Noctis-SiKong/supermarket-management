@@ -145,8 +145,14 @@ public final class Store implements AutoCloseable {
         if(key==null || !UUID.fromString(key).toString().equals(key) || target==null || target.isBlank() || target.length()>64)
             throw new IllegalArgumentException("Invalid request or target / 请求键或目标无效");
         String envelope=json(Map.of("version",1,"target",target,"input",input));
+        var registration=StockRegistrations.kindOf(kind);
         Guard guard=reserve(target);
-        if("AFTERSALE_CANCEL".equals(kind)) {
+        if(registration!=null) {
+            if(guard.lock.isHeldByCurrentThread() || !guard.lock.tryLock()) {
+                release(target,guard);
+                throw StockRegistrations.checkOriginal();
+            }
+        } else if("AFTERSALE_CANCEL".equals(kind)) {
             if(!exclusive(guard) || !guard.lock.tryLock()) {
                 release(target,guard);
                 throw new IllegalStateException("Operation in progress. Check the original payment / 原操作办理中，请核对原收退款");
@@ -157,6 +163,7 @@ public final class Store implements AutoCloseable {
             hit("AFTER_PREPARE");
             String result=transaction(Connection.TRANSACTION_READ_COMMITTED,c->{
                 Actor a=actor(c,s);
+                if(registration!=null)StockRegistrations.authorize(a,registration);
                 Sql.update(c,"UPDATE commit_counter SET last_ordinal=last_ordinal WHERE singleton_id=1");
                 hit("COUNTER_LOCKED");
                 var intent=Sql.one(c,"SELECT * FROM op_intent WHERE request_key=?",key);
@@ -173,11 +180,12 @@ public final class Store implements AutoCloseable {
                 Sql.update(c,"UPDATE commit_counter SET last_ordinal=? WHERE singleton_id=1",next);
                 hit("BEFORE_BUSINESS_COMMIT");
                 return snapshot;
-            },"TRANSFER".equals(kind)?c->{
+            },"TRANSFER".equals(kind) || registration!=null?c->{
                 Actor original=actor(c,s);
+                // Schema v3 introduced this per-request rollback proof for transfers.
                 return Sql.update(c,"UPDATE op_intent SET transfer_rolled_back_at=CURRENT_TIMESTAMP "+
-                        "WHERE request_key=? AND kind='TRANSFER' AND actor_id=? AND target_id=? "+
-                        "AND NOT EXISTS (SELECT 1 FROM op_result WHERE request_key=?)",key,original.id(),target,key);
+                        "WHERE request_key=? AND kind=? AND actor_id=? AND target_id=? "+
+                        "AND NOT EXISTS (SELECT 1 FROM op_result WHERE request_key=?)",key,kind,original.id(),target,key);
             }:null);
             hit("AFTER_COMMIT");
             return result;
@@ -187,9 +195,17 @@ public final class Store implements AutoCloseable {
     private void prepare(Session s,String key,String kind,String target,String envelope,String replaces) {
         transaction(Connection.TRANSACTION_READ_COMMITTED,c->{
             Actor a=actor(c,s);
+            var registration=StockRegistrations.kindOf(kind);
+            if(registration!=null)StockRegistrations.authorize(a,registration);
             var existing=Sql.one(c,"SELECT * FROM op_intent WHERE request_key=?",key);
             if(!existing.isEmpty()) {
                 match(existing,kind,target,a,envelope);
+                if(registration!=null) {
+                    var state=StockRegistrations.inspect(c,a,registration,target,null).state();
+                    if(state==StockRegistrations.State.ROLLED_BACK)
+                        Sql.update(c,"UPDATE op_intent SET transfer_rolled_back_at=NULL WHERE request_key=?",key);
+                    else if(state!=StockRegistrations.State.POSTED) throw StockRegistrations.checkOriginal();
+                }
                 if("TRANSFER".equals(kind)) {
                     var state=Transfers.inspect(c,a,target,null).state();
                     if(state!=Transfers.State.POSTED && state!=Transfers.State.ROLLED_BACK)
@@ -205,6 +221,9 @@ public final class Store implements AutoCloseable {
                 return null;
             }
             var h=Sql.one(c,"SELECT document_id,version,kind,status,created_by FROM document WHERE document_id=?",target);
+            if(registration!=null && (!h.isEmpty() || replaces!=null ||
+                    Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE target_id=?",target)!=0))
+                throw StockRegistrations.checkOriginal();
             if("TRANSFER".equals(kind)) {
                 InventoryDao.role(a,"MANAGER","CLERK");
                 if(!h.isEmpty() || Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE kind='TRANSFER' AND target_id=?",target)!=0)

@@ -22,12 +22,12 @@ public final class Loss {
     }
     public String record(Store.Session s,String key,String id,Form f) {
         return store.write(s,key,"LOSS_RECORD",id,f,tx->{
-            role(tx.actor(),"MANAGER");var d=check(tx.c(),f);String l=Store.id("L");
+            role(tx.actor(),"MANAGER");var d=check(tx.c(),f);String l=StockRegistrations.lineId(key);
             doc(tx.c(),tx.time(),id,"LOSS","CONFIRMED",tx.actor().id(),f.reason(),null,true);
             line(tx.c(),l,id,"LOSS",f.barcode(),f.quantity(),f.disposition());
             Sql.update(tx.c(),"INSERT INTO LOSS_RECORD(LOSS_ID,SOURCE_LINE_ID,ORIGIN,SOURCE_POSITION,DISPOSITION,DISPOSITION_STATE) VALUES (?,?,'STORE',?,?,?)",id,l,f.position(),f.disposition(),f.pending()?"PENDING":"DISPOSED");
             movement(tx,l,f.position(),-f.quantity(),l+"-LOSS",null,null,null);
-            String result=Store.json(Map.of("document",id,"balance",d,"registration",f));event(tx.c(),tx.time(),id,1,"REGISTER_LOSS",tx.actor().id(),result);return result;
+            String result=Store.json(Map.of("document",id,"line",l,"balance",d,"registration",f));event(tx.c(),tx.time(),id,1,"REGISTER_LOSS",tx.actor().id(),result);return result;
         });
     }
     /** Reconstruct effective corrected facts. VOIDED corrections keep their historical snapshot. */

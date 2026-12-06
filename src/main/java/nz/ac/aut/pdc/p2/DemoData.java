@@ -8,6 +8,7 @@ import java.util.*;
 
 /** Reproducible sources, including receipt and stock legs for the historic cup sale. */
 final class DemoData {
+    static final String SEED_OPENING="OPEN-DEMO-01";
     private DemoData() {}
     private static final String MANAGER="manager.demo", CLERK_B="clerk.b", CUP_SALE="SALE-DEMO-01";
     private static final String[] STAGES={"SCHEMA","CATALOG","OPENING","SALE","RECEIPT","READY"};
@@ -94,7 +95,7 @@ final class DemoData {
         return key;
     }
     private static void opening(Connection c,Timestamp time) throws Exception {
-        String id="OPEN-DEMO-01";
+        String id=SEED_OPENING;
         confirmed(c,id,"OPENING",MANAGER,time,"Opening handover / 开店交接清单");
         seedResult(c,id,"OPENING",MANAGER,time,1,id);
         String[] barcodes={"82000001","82000001","82000002","82000003","82000004"};

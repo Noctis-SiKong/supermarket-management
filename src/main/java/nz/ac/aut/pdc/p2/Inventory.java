@@ -150,7 +150,7 @@ public final class Inventory {
             role(tx.actor(),"MANAGER","ADMIN");
             var plan=preview(tx.c(),f,false);
             doc(tx.c(),tx.time(),id,kind,"CONFIRMED",tx.actor().id(),f.source(),null,true);
-            String lineId=Store.id("L");
+            String lineId=StockRegistrations.lineId(key);
             line(tx.c(),lineId,id,kind,f.barcode(),f.quantity(),null);
             movement(tx,lineId,f.position(),f.quantity(),lineId+"-OPEN",null,null,null);
             String result=Store.json(Map.of("document",id,"line",lineId,"warehouse",plan.warehouseAfter(),"shelf",plan.shelfAfter()));
