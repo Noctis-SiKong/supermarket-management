@@ -40,7 +40,7 @@ The [frozen interface mapping](Shared_Boundaries_and_Interface_Spec.md#82-course
 
 ## Business routes and scenario evidence
 
-### Current Windows executable
+### Historical Windows receiving revision
 
 The receiving revision was exported at `cd12a61bc019ff3014c9814479f2f14d625b05f0` and built with the Wrapper in a clean directory. The executable SHA-256 is `B13496AA9B4B4D395F896C4A31352EE60454CE5C18BF3BF5A7ED6F15490F36A7`. All **257 JUnit tests** passed, comprising 38 P2 and 219 P1 tests. Two instances of the Windows launcher opened and closed the same new Derby store in sequence, with Java PIDs 95804 and 98348. [Wrapper output](evidence/verified/receiving/wrapper.log) · [JUnit suites](evidence/verified/receiving/junit-results.csv) · [Executable and launch record](evidence/verified/receiving/launcher.log)
 
@@ -51,7 +51,7 @@ All 19 inventory GUI stages passed on 13 independent Derby stores. Two further J
 .\scripts\verify-p2-gui.ps1 -Suite Inventory -SkipBuild
 ```
 
-Raw reports, databases and images for this build are retained under `Project_1/_build/p2-receiving-cd12a61b`. The deliberate incomplete and unrecognized databases are in `project/target/p2-runs/missing-table-77084850554085775/store` and `project/target/p2-runs/unrecognized-5075951002025479642/store`. [Receiving review, observations and pictures](evidence/gui/inventory/README.md#long-deliveries-and-supporting-images)
+For this historical run, both retained database paths are relative to its archived **project root** at `_build/p2-receiving-cd12a61b/project/` in the course workspace. The incomplete Derby database is `target/p2-runs/missing-table-77084850554085775/store`. The unrecognized database is `target/p2-runs/unrecognized-5075951002025479642/store`. Lines 97–98 of the archived Wrapper output identify the actual run. A fresh checkout creates its own fixture directories on verification. [Archived Wrapper output](evidence/verified/receiving/wrapper.log) · [Receiving review and pictures](evidence/gui/inventory/README.md#long-deliveries-and-supporting-images)
 
 ### Full seven-scenario Windows run
 
