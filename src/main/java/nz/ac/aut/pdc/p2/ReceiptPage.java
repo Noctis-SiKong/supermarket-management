@@ -126,9 +126,10 @@ final class ReceiptPage extends DeskForm {
                 .addComponent(picture,0,GroupLayout.DEFAULT_SIZE,Short.MAX_VALUE)
                 .addComponent(imageActions,0,GroupLayout.DEFAULT_SIZE,Short.MAX_VALUE).addComponent(manifest));
         figureLayout.setVerticalGroup(figureLayout.createSequentialGroup()
-                .addComponent(picture,0,GroupLayout.DEFAULT_SIZE,GroupLayout.PREFERRED_SIZE)
+                .addComponent(picture,0,GroupLayout.DEFAULT_SIZE,Short.MAX_VALUE)
+                .addGap(6)
                 .addComponent(imageActions,GroupLayout.PREFERRED_SIZE,GroupLayout.DEFAULT_SIZE,GroupLayout.PREFERRED_SIZE)
-                .addComponent(manifest).addGap(0,0,Short.MAX_VALUE));
+                .addComponent(manifest,GroupLayout.PREFERRED_SIZE,GroupLayout.PREFERRED_SIZE,GroupLayout.PREFERRED_SIZE));
         imagePanel.add(figure,BorderLayout.CENTER);
         comparison=new JPanel(new BorderLayout()){
             @Override public Dimension getMaximumSize(){return new Dimension(Integer.MAX_VALUE,getPreferredSize().height);}
@@ -151,8 +152,7 @@ final class ReceiptPage extends DeskForm {
         });
         imagePanel.addComponentListener(new ComponentAdapter(){public void componentResized(ComponentEvent e){review.fitToImageCard();}});
         addComponentListener(new ComponentAdapter(){public void componentResized(ComponentEvent e){
-            layoutComparison(getWidth()<880);lineNavigator.resizeForReceipt(small,getHeight());
-            picture.sizeFor(lines.size(),small,getHeight());
+            layoutComparison(getWidth()<880);sizeReceiptContents();
         }});
         JPanel correction=flow();correctionActions=correction;noteField=entry("Correction explanation","补正说明",note);correction.add(noteField);correction.add(correctionSave=edit("receipt.save","Save draft / correction","暂存草稿或补正",()->save(false)));
         correction.add(correctionSubmit=edit("receipt.submit","Submit for review","提交审核",this::submit));correction.add(correctionCancel=action("receipt.cancelEdit","Cancel edit","取消编辑",this::cancelEdit));
@@ -292,15 +292,7 @@ final class ReceiptPage extends DeskForm {
     }
     private JPanel wideColumn(JPanel card){
         JPanel column=new JPanel(new BorderLayout()){
-            @Override public Dimension getPreferredSize(){
-                int height=super.getPreferredSize().height;
-                if(card==imagePanel && lines.size()>=ReceiptLineNavigator.SEARCH_THRESHOLD){
-                    // Fit the large preview to a full table viewport at this window height.
-                    int fullTable=linePanel.getPreferredSize().height+lineNavigator.unusedRowSpace();
-                    height=Math.min(height,fullTable);
-                }
-                return new Dimension(0,height);
-            }
+            @Override public Dimension getPreferredSize(){return new Dimension(0,super.getPreferredSize().height);}
             @Override public Dimension getMinimumSize(){return new Dimension(0,super.getMinimumSize().height);}
         };
         column.setOpaque(false);column.add(card,BorderLayout.CENTER);return column;
@@ -506,8 +498,11 @@ final class ReceiptPage extends DeskForm {
         if(lines.isEmpty()){barcode.setText("");quantity.setText("");}
         else lineNavigator.select(Math.min(row,lines.size()-1));
     }
+    private void sizeReceiptContents(){
+        int visibleRows=lineNavigator.resizeForReceipt(small,getHeight());
+        picture.sizeFor(small,(visibleRows-1)*table.getRowHeight(),getHeight());
+    }
     void refreshLines(){
-        picture.sizeFor(lines.size(),small,getHeight());
         products.clear();List<Object[]> items=new ArrayList<>();
         Map<String,Inventory.Product> byBarcode=lines.isEmpty()?Map.of():ui.inventory.productsByBarcode(ui.session(),lines.stream().map(Receipt.Line::barcode).toList());
         for(var l:lines){
@@ -515,7 +510,7 @@ final class ReceiptPage extends DeskForm {
             products.add(product);
             items.add(new Object[]{product==null?"":product.displayName(ui.isChinese()),l.barcode(),product==null?String.valueOf(l.quantity()):product.displayQuantity(l.quantity(),ui.isChinese())});
         }
-        rows(table,items);refreshBalances(table.getSelectedRow());lineNavigator.resizeForReceipt(small,getHeight());
+        rows(table,items);refreshBalances(table.getSelectedRow());sizeReceiptContents();
         if(!items.isEmpty()&&view!=null)lineNavigator.select(0);
     }
     private void refreshBalances(int row){

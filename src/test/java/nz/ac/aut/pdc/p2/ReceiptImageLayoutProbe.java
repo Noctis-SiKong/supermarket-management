@@ -17,7 +17,7 @@ public final class ReceiptImageLayoutProbe {
     private final List<ReceiptEvidenceSample> samples=ReceiptEvidenceSample.create();
 
     private record Delivery(Receipt.View receipt,List<ReceiptEvidenceSample> images) {}
-    private record Layout(Rectangle canvas,Rectangle viewOriginal) {}
+    private record Layout(Rectangle canvas,Rectangle viewOriginal,Rectangle status) {}
     private record Preview(Layout layout,Rectangle fittedImage) {}
 
     private ReceiptImageLayoutProbe(GuiDriver gui) {
@@ -51,12 +51,20 @@ public final class ReceiptImageLayoutProbe {
             resize(narrow);
             String size=narrow?"narrow":"wide";
             Preview oneLine=measure(shortReceipt,narrow,"one-line");
-            Preview fiveLines=measure(five,narrow,null);
+            Preview fiveLines=measure(five,narrow,"five-lines");
             Preview sixLines=measure(six,narrow,null);
             Preview manyLines=measure(longReceipt,narrow,"long");
-            g.check(oneLine.layout.canvas.getSize().equals(fiveLines.layout.canvas.getSize())
-                    && sixLines.layout.canvas.getSize().equals(manyLines.layout.canvas.getSize()),
-                    "Tier boundary: 1/5 compact, 6/24 large, "+size);
+            g.check(fiveLines.fittedImage.width>oneLine.fittedImage.width
+                            && fiveLines.fittedImage.height>oneLine.fittedImage.height,
+                    "Five-line landscape has more visible image pixels than the single-line landscape: "
+                            +oneLine.fittedImage.getSize()+" to "+fiveLines.fittedImage.getSize()+" ("+size+")");
+            Layout shortLayout=oneLine.layout,mediumLayout=fiveLines.layout;
+            g.check(mediumLayout.viewOriginal.y-mediumLayout.canvas.y > shortLayout.viewOriginal.y-shortLayout.canvas.y
+                            && mediumLayout.status.y-mediumLayout.canvas.y > shortLayout.status.y-shortLayout.canvas.y,
+                    "Original-image action and saved status follow the larger preview, "+size);
+            g.check(fiveLines.layout.canvas.height<=sixLines.layout.canvas.height
+                            && sixLines.layout.canvas.height<=manyLines.layout.canvas.height,
+                    "Preview can grow until the visible table or window reaches capacity, "+size);
             g.check(manyLines.fittedImage.width>oneLine.fittedImage.width
                             && manyLines.fittedImage.height>oneLine.fittedImage.height,
                     "Actual landscape pixels increase from "+oneLine.fittedImage.getSize()+" to "+manyLines.fittedImage.getSize());
@@ -101,8 +109,8 @@ public final class ReceiptImageLayoutProbe {
         g.check(g.edt(()->!((JButton)g.component("receipt.viewImage")).isEnabled()),"No original viewer for a receipt without images");
         open(five.receipt.id(),true);
         var single=g.openReceiptOriginal();
-        try{g.check(g.edt(()->!GuiDriver.find(single,"receipt.original.previous").isEnabled()
-                &&!GuiDriver.find(single,"receipt.original.next").isEnabled()),"Single image has no available paging actions");}
+        try{g.check(g.edt(()->GuiDriver.find(single,"receipt.original.previous")==null
+                &&GuiDriver.find(single,"receipt.original.next")==null),"Single image has no visible paging arrows");}
         finally{g.edt(()->{single.dispose();return null;});}
         checkRevokedRound(six);
     }
@@ -237,7 +245,9 @@ public final class ReceiptImageLayoutProbe {
                 throw new AssertionError("Image is off-center: "+icon+" in "+local);
             sample.checkCorners(paint(canvas),icon);
             g.log("  "+sample.width()+" x "+sample.height()+" fitted inside preview at "+icon);
-            return new Preview(new Layout(preview,button),icon);
+            Rectangle status=frameBounds((JLabel)g.component("receipt.manifest"));
+            g.check(button.y-preview.y-preview.height>=6,"A clear gap separates preview from original-image action");
+            return new Preview(new Layout(preview,button,status),icon);
         });
     }
 

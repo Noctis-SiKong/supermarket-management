@@ -32,26 +32,26 @@ final class ReceiptPictures {
         }
     }
 
-    /** The short and long receipt tiers keep their height when switching among images. */
+    /** The document layout chooses the preview bounds. Every slot fits within those same bounds. */
     static final class Preview extends JLabel {
+        private static final int COMPACT_HEIGHT = 154;
         private byte[] original;
         private int fittedWidth, fittedHeight;
 
         Preview() {
             super(" ", SwingConstants.CENTER);
-            setPreferredSize(new Dimension(250, 154));
+            setPreferredSize(new Dimension(250, COMPACT_HEIGHT));
             setOpaque(true);
             setBackground(DeskForm.CANVAS);
             setForeground(DeskForm.MUTED);
             setBorder(BorderFactory.createLineBorder(DeskForm.RULE));
         }
 
-        void sizeFor(int lineCount, boolean narrow, int pageHeight) {
-            int height = 154;
-            if (lineCount >= ReceiptLineNavigator.SEARCH_THRESHOLD) {
-                height = narrow ? Math.max(200, Math.min(282, (pageHeight - 88) / 2))
-                        : Math.max(240, Math.min(440, pageHeight - 202));
-            }
+        void sizeFor(boolean narrow, int extraRowHeight, int pageHeight) {
+            // Wide cards share the table's height. The independent narrow image tab
+            // grows with the visible rows up to half the usable page.
+            int height = narrow ? Math.min(COMPACT_HEIGHT + extraRowHeight,
+                    Math.max(COMPACT_HEIGHT, (pageHeight - 88) / 2)) : COMPACT_HEIGHT;
             if (getPreferredSize().height != height) {
                 setPreferredSize(new Dimension(250, height));
                 revalidate();
