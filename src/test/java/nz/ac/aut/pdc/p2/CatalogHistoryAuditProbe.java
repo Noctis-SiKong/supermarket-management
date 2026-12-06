@@ -36,7 +36,7 @@ public final class CatalogHistoryAuditProbe {
     }
     private String sell(String code)throws Exception{
         g.click("nav.checkout");g.type("sale.search",code);g.click("sale.find");g.type("sale.qty","1");g.click("sale.confirm");
-        String number=g.read("sale.document").split("   ·")[0];
+        String number=g.sourceId(g.read("sale.document").split("   ·")[0]);
         g.check(number.startsWith("SALE-"),"Completed sale "+number+" for "+code);
         return number;
     }
@@ -80,7 +80,7 @@ public final class CatalogHistoryAuditProbe {
         var ids=new LinkedHashSet<String>();
         for(int row=0;row<table.getRowCount();row++){
             if(type!=null && !type.equals(table.getValueAt(row,1)))throw new AssertionError("Unexpected type "+table.getValueAt(row,1));
-            ids.add(table.getValueAt(row,0).toString());
+            ids.add(g.sourceId(table.getValueAt(row,0).toString()));
         }
         g.log("  "+g.read("identity")+" | query "+query+" -> "+ids);return ids;
     }

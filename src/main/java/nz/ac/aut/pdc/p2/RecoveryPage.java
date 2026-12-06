@@ -80,6 +80,8 @@ final class RecoveryPage extends DeskForm {
         add(new ListDetailPane(listPane,detail),BorderLayout.CENTER);
         verified.addActionListener(e->buttons());
         ui.language(()->{
+            if(current!=null&&DocumentNumbers.canonical(target.getText())!=null
+                    &&current.target().equals(ui.store().internalNumber(target.getText())))target.setText(ui.number(current.target()));
             kind.repaint();verified.setText(ui.t("I checked the customer's payment or refund.","我已核实顾客实际交款或收款情况。"));
             renderList();render();
         });
@@ -111,7 +113,7 @@ final class RecoveryPage extends DeskForm {
             else{
                 select(focus);
                 if(!automatic || !List.of("POSTED","CANCELLED","SUPERSEDED").contains(focus.state()))ui.showPage("recovery");
-                else if(focus.state().equals("POSTED"))ui.message("Payment checked · "+ui.store().publicNumber(focus.target()),"收退款已核对 · "+ui.store().publicNumber(focus.target()));
+                else if(focus.state().equals("POSTED"))ui.message("Payment checked · "+ui.number(focus.target()),"收退款已核对 · "+ui.number(focus.target()));
             }
         }catch(RuntimeException unavailable){
             ui.resolution("SCAN",true);scanUnavailable=true;current=null;list=List.of();
@@ -137,7 +139,7 @@ final class RecoveryPage extends DeskForm {
     }
     private void select(Finance.Check c){
         if("POSTED".equals(c.state()))ui.posted(c);
-        current=c;verified.setSelected(false);kind.setSelectedItem(c.kind());target.setText(ui.store().publicNumber(c.target()));
+        current=c;verified.setSelected(false);kind.setSelectedItem(c.kind());target.setText(ui.number(c.target()));
         refreshing=true;
         try{int index=list.indexOf(c);if(index>=0)checks.setRowSelectionInterval(index,index);}
         finally{refreshing=false;}
@@ -145,7 +147,7 @@ final class RecoveryPage extends DeskForm {
     }
     private void renderList() {
         var data=new ArrayList<Object[]>();
-        for(var c:list)data.add(new Object[]{ui.store().publicNumber(c.target()),kindName(c.kind()),shortStatus(c.state()),listAmount(c)});
+        for(var c:list)data.add(new Object[]{ui.number(c.target()),kindName(c.kind()),shortStatus(c.state()),listAmount(c)});
         refreshing=true;
         try{
             rows(checks,data);
@@ -193,7 +195,7 @@ final class RecoveryPage extends DeskForm {
             state.setText(scanUnavailable?name("PENDING"):ui.t("Select a payment to check","选择要核对的收退款"));
             receipt.setText("");return;
         }
-        receipt.setText(ui.store().publicNumber(current.target())+"    ·    "+ui.actor().id());
+        receipt.setText(ui.number(current.target())+"    ·    "+ui.actor().id());
         state.setText(name(current.state()));state.setForeground("POSTED".equals(current.state())?GREEN:INK);
         List<String> details=new ArrayList<>();
         try{
@@ -237,7 +239,7 @@ final class RecoveryPage extends DeskForm {
             var request=Store.JSON.treeToValue(input,AfterSale.ConfirmInput.class);
             for(var line:request.input().surrenders()){
                 String kind="REFUND".equals(line.kind())?ui.t("Refund","退款"):ui.t("Exchange","换货");
-                details.add(kind+"   ·   "+ui.store().publicNumber(line.originalLineId())+"   × "+line.quantity()
+                details.add(kind+"   ·   "+ui.number(line.originalLineId())+"   × "+line.quantity()
                         +"\n"+line.reason()+"   ·   "+line.disposition());
             }
             for(var item:request.input().outgoing())details.add(ui.t("Replacement · ","替代品 · ")+item.barcode()+"   × "+item.quantity());

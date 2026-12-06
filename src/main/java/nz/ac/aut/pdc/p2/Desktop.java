@@ -121,6 +121,7 @@ public final class Desktop extends JFrame {
     }
     public boolean isChinese() { return chinese; }
     public Store store() { return store; }
+    String number(String id) { return store.publicNumber(id,chinese); }
     public Store.Session session() { return session; }
     public Store.Actor actor() { return actor; }
     public String t(String en, String zh) { return chinese ? zh : en; }

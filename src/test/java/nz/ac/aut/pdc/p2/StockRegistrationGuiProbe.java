@@ -171,7 +171,7 @@ public final class StockRegistrationGuiProbe {
         String target=g.read(opening?"stock.target":"loss.document");
         String line=g.ui.store().publicNumber(posting.line());
         g.log("VISIBLE "+label+" number="+target+" details="+details.replace('\n',' '));
-        g.check(target.contains(posting.identity().target()) && details.contains(CODE) && details.contains(actor)
+        g.check(target.equals(g.visibleId(posting.identity().target())) && details.contains(CODE) && details.contains(actor)
                 && details.replaceAll("\\s+"," ").contains((position.equals("W")?"Warehouse":"Shelf")+" Units "+(opening?3:2))
                 && (details.contains(line) || details.contains(posting.line()))
                 && details.contains(opening?SOURCE:REASON) && (opening || details.contains(DESTINATION)),label+" original target, stable line, operator and source visible");

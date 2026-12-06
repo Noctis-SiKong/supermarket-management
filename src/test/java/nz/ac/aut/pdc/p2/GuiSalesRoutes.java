@@ -87,7 +87,7 @@ public final class GuiSalesRoutes {
         d.check(ordinal()==languageOrdinal && d.read("sale.amount").contains("20.00"),"Language changes retain basket and price without a write");
         d.shot("ac03-offer-comparison");long seq=ordinal();
         d.click("sale.confirm");
-        String target=d.read("sale.document").split(" +")[0];d.check(ordinal()==seq+1,"Sale confirmation D2 "+seq+" -> "+ordinal());
+        String target=d.sourceId(d.read("sale.document").split(" +")[0]);d.check(ordinal()==seq+1,"Sale confirmation D2 "+seq+" -> "+ordinal());
         historyDetail(target);d.shot("ac03-offer-history");
         var snapshots=store.read(d.ui.session(),(c,a)->Sql.rows(c,"select s.line_id,s.discount_amount,s.paid_amount from sale_line s join doc_line l on s.line_id=l.line_id where l.document_id=? order by s.line_id",target));
         d.check(snapshots.stream().map(r->r.get("DISCOUNT_AMOUNT")).toList().equals(List.of(money("3.34"),money("3.33"),money("3.33"))),"Stable-line order "+snapshots);
@@ -115,7 +115,7 @@ public final class GuiSalesRoutes {
                 "2000-01-01","2099-12-31",Set.of("82000401")),0,key());
         var b=store.login("clerk.b","DemoClerkB26");var items=List.of(new Sales.Item("SL-THREE","82000401",3));
         sales.confirm(b,"SALE-THREE",items,sales.quote(b,items),true,key());store.logout(b);
-        sign("clerk.a");d.click("nav.after");String id=d.read("after.id");
+        sign("clerk.a");d.click("nav.after");String id=d.sourceId(d.read("after.id"));
         useVoucher("SL-THREE");d.check(cell("after.scope",0,8).equals("3") && cell("after.scope",0,9).equals("10.00"),"Initial original line 3 units / 10.00");
         d.click("after.process");add(!refundFirst,refundFirst?2:1);add(refundFirst,refundFirst?1:2);
         d.click("after.save");d.click("after.preview");d.check(d.read("after.settlement").contains("6.67"),"Net refund 6.67");
@@ -155,23 +155,23 @@ public final class GuiSalesRoutes {
     private void vouchers()throws Exception{
         seedThree();d.login("clerk.a");history("SALE-BOX");d.check(size("history.list")==0,"Clerk A ordinary list excludes B's sale");
         history("SALE-MINE");d.check(size("history.list")==1,"Own history includes A's sale");
-        d.click("nav.after");String first=d.read("after.id");useVoucher("SL-BOX-2");long seq=ordinal();
+        d.click("nav.after");String first=d.sourceId(d.read("after.id"));useVoucher("SL-BOX-2");long seq=ordinal();
         d.check(size("after.scope")==1 && cell("after.scope",0,0).equals("SL-BOX-2"),"Line voucher returned only second line");
         d.click("after.replay");d.check(size("after.scope")==1 && ordinal()==seq,"Original read replay remains one event");
         d.shot("ac05-single-line");useVoucher("SL-BOX-2");d.check(ordinal()==seq+1,"Independent second read has its own trace");
         captureRows(first);d.confirm("after.cancel");d.check(count("select count(*) from read_trace where draft_id=?",first)==2,"Two immutable traces retained on cancelled draft");
-        String whole=d.read("after.id");useVoucher("SALE-BOX");d.check(size("after.scope")==3,"Exact sale voucher returns three rows");
+        String whole=d.sourceId(d.read("after.id"));useVoucher("SALE-BOX");d.check(size("after.scope")==3,"Exact sale voucher returns three rows");
         seq=ordinal();d.click("after.replay");d.check(ordinal()==seq,"Whole-voucher replay reuses trace");
         d.shot("ac05-whole-sale");captureRows(whole);d.confirm("after.cancel");
-        String empty=d.read("after.id");d.tab("after.tabs",1);d.click("after.save");d.confirm("after.cancel");
+        String empty=d.sourceId(d.read("after.id"));d.tab("after.tabs",1);d.click("after.save");d.confirm("after.cancel");
         d.check(count("select count(*) from document where document_id=?",empty)==0,"Saved, untraced empty draft deleted");
-        String failed=d.read("after.id");seq=ordinal();
+        String failed=d.sourceId(d.read("after.id"));seq=ordinal();
         store.faults(point->{if(point.equals("TRACE"))throw new IllegalStateException("Injected trace rollback");});
         try{useVoucher("SALE-BOX");}finally{store.faults(null);}
         d.check(size("after.scope")==0 && d.read("status").contains("Read incomplete") && ordinal()==seq,"Trace failure discloses zero lines and commits zero events");
         d.check(count("select count(*) from read_trace where draft_id=?",failed)==0,"Failed read has no saved scope");
         d.shot("ac05-trace-failed");
-        String lost=d.read("after.id");store.faults(point->{if(point.equals("AFTER_COMMIT"))throw new IllegalStateException("Dropped read reply");});
+        String lost=d.sourceId(d.read("after.id"));store.faults(point->{if(point.equals("AFTER_COMMIT"))throw new IllegalStateException("Dropped read reply");});
         try{useVoucher("SL-BOX-2");}finally{store.faults(null);}
         d.check(size("after.scope")==0 && count("select count(*) from read_trace where draft_id=?",lost)==1,"Dropped read response has one trace and zero disclosed rows");
         d.log("Lost read awaits reopen, draft="+lost);

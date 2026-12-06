@@ -91,7 +91,7 @@ public final class CorrectionEditProbe {
         }
     }
     private void openCurrent()throws Exception{
-        g.check(g.read("receipt.id").equals(f.id),"Original number still in the field: "+f.id);
+        g.check(g.read("receipt.id").equals(g.visibleId(f.id)),"Original number still in the field: "+f.id);
         g.log("Click Open receipt with this unchanged number");
         g.click("receipt.open");
     }
@@ -102,7 +102,7 @@ public final class CorrectionEditProbe {
             }
         }
         f.open(target);String feedback=g.read("status");logVisible();
-        g.check(feedback.contains(f.id)&&!feedback.contains(target)&&g.read("receipt.id").equals(f.id)
+        g.check(feedback.contains(g.visibleId(f.id))&&!feedback.contains(target)&&g.read("receipt.id").equals(g.visibleId(f.id))
                         &&(zh?feedback.contains("仍"):feedback.toLowerCase(java.util.Locale.ROOT).contains("still")),
                 (zh?"Chinese":"English")+" feedback identifies the active receipt: "+feedback);
         f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);

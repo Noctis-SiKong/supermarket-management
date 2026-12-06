@@ -12,7 +12,7 @@ final class RegistrationReview {
     private StockRegistrations.State state;
     private StockRegistrations.Operation operation;
     private StockRegistrations.Receipt receipt;
-    private String target,displayNumber,displayLine;
+    private String target,displayLine;
     private boolean sending,listUnavailable;
 
     RegistrationReview(Desktop ui,StockRegistrations.Kind kind,DocumentPicker recent,Runnable changed) {
@@ -27,18 +27,18 @@ final class RegistrationReview {
     boolean posted(){return state==StockRegistrations.State.POSTED;}
     boolean sending(){return sending;}
     StockRegistrations.Operation operation(){return operation;}
-    String displayedTarget(){return displayNumber==null?"":displayNumber;}
+    String displayedTarget(){return target==null?"":ui.number(target);}
 
     /** A new login offers the operator's most recent registration without requiring a number. */
     void restoreLatest(){
-        recent.removeAllItems();operation=null;receipt=null;target=null;displayLine=null;displayNumber=null;
+        recent.removeAllItems();operation=null;receipt=null;target=null;displayLine=null;
         state=StockRegistrations.State.UNKNOWN;
         try{
             List<DocumentChoice> entries=service.choices(ui.session(),kind);
             recent.replace(entries);
             listUnavailable=false;
             if(entries.isEmpty())state=null;
-            else{target=entries.get(0).id();recent.setSelectedIndex(0);displayNumber=recent.getItemAt(0);}
+            else{target=entries.get(0).id();recent.setSelectedIndex(0);}
         }catch(RuntimeException failure){
             listUnavailable=true;
             ui.operatorError(failure,"Could not check previous entries.","未能读取本人办理记录。");
@@ -48,7 +48,7 @@ final class RegistrationReview {
 
     void newEntry(){
         if(pending()||retryable()||sending)return;
-        state=null;operation=null;receipt=null;target=null;displayNumber=null;displayLine=null;
+        state=null;operation=null;receipt=null;target=null;displayLine=null;
         recent.setSelectedIndex(-1);
     }
 
@@ -57,7 +57,7 @@ final class RegistrationReview {
         if(retryable()&&!operation.equals(op))throw new IllegalStateException("Check the original entry / 请先核对原登记");
         operation=op;target=op.target();receipt=null;
         state=StockRegistrations.State.UNKNOWN;sending=true;
-        String label=displayNumber=ui.store().publicNumber(target);
+        String label=ui.number(target);
         if(recent.getItemCount()==0||!label.equals(recent.getItemAt(0))){
             recent.removeItem(label);recent.insertItemAt(label,0);
         }
@@ -80,13 +80,12 @@ final class RegistrationReview {
             if(listUnavailable){ui.message("Outcome pending. Check my entries again.","结果待核对，请再次查询本人登记。");return;}
         }
         if(!pending()&&!retryable()){
-            Object chosen=recent.getSelectedItem();
+            Object chosen=recent.isEditable()?recent.getEditor().getItem():recent.getSelectedItem();
             if(chosen==null&&recent.getItemCount()>0){
                 recent.setSelectedIndex(0);chosen=recent.getSelectedItem();
             }
             if(chosen==null){ui.message("No previous entry found.","未找到本人的登记。");return;}
             String selected=ui.store().internalNumber(chosen.toString());
-            displayNumber=chosen.toString();
             if(!selected.equals(target)){target=selected;operation=null;receipt=null;displayLine=null;}
         }
         if(target==null){ui.message("No previous entry found.","未找到本人的登记。");return;}
@@ -104,7 +103,7 @@ final class RegistrationReview {
         if(check.operation()!=null)operation=check.operation();
         receipt=check.receipt();
         if(check.state()==StockRegistrations.State.POSTED){
-            displayLine=ui.store().publicNumber(receipt.line());
+            displayLine=ui.number(receipt.line());
             state=check.state();ui.message("Posted · "+displayedTarget(),"已入账 · "+displayedTarget());
         }else if(check.state()==StockRegistrations.State.ROLLED_BACK){
             state=check.state();

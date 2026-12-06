@@ -17,6 +17,8 @@ public final class GuiDriver {
     @FunctionalInterface public interface Route { void run(GuiDriver driver,String stage) throws Exception; }
     public Desktop ui;
     public final Path db,output;
+    public String sourceId(String visible) { return ui.store().internalNumber(visible); }
+    public String visibleId(String source) { return ui.number(source); }
     public final String stage;
     private int passedChecks;
     private GuiDriver(String[] args) {

@@ -60,7 +60,7 @@ public final class DocumentChoiceProbe {
                 g.check(found.size()==1&&found.get(0).contains(chinese?"待审核":"Pending review"),
                         "One visible date/product match before opening: "+found);
                 choose("receipt.documents",labels.indexOf(found.get(0)));g.click("receipt.open");
-                g.check(g.read("receipt.id").equals(id)&&g.table("receipt.lines").getValueAt(0,0).equals(clue),
+                g.check(g.read("receipt.id").equals(g.visibleId(id))&&g.table("receipt.lines").getValueAt(0,0).equals(clue),
                         "Chosen receipt matches first visible product and full original number "+id);
             }
         }
@@ -77,10 +77,10 @@ public final class DocumentChoiceProbe {
         String loss=pendingLoss(manager);
         g.tab("inventory.tabs",1);g.combo("stock.mode","OPENING");
         var entries=popup("stock.recent","opening-entries");
-        g.check(entries.stream().anyMatch(s->s.contains("4 packs")&&s.contains(opening)&&s.contains("Opening stock")),"Opening list has registered date, item and units: "+entries);
+        g.check(entries.stream().anyMatch(s->s.contains("4 packs")&&s.contains(g.visibleId(opening))&&s.contains("Opening stock")),"Opening list has registered date, item and units: "+entries);
         g.tab("inventory.tabs",3);
         var losses=popup("loss.recent","loss-entries");
-        g.check(losses.stream().anyMatch(s->s.contains("2 packs")&&s.contains(loss)&&s.contains("Goods lost")),"Loss list distinguishes the stock write: "+losses);
+        g.check(losses.stream().anyMatch(s->s.contains("2 packs")&&s.contains(g.visibleId(loss))&&s.contains("Goods lost")),"Loss list distinguishes the stock write: "+losses);
         missingLoss(loss);
         var a=store.login("clerk.a","DemoClerkA26");var b=store.login("clerk.b","DemoClerkB26");
         String mine=store.number("TR"),other=store.number("TR");
@@ -95,7 +95,7 @@ public final class DocumentChoiceProbe {
         store.logout(a);store.logout(b);
         g.click("logout");g.login("clerk.a");g.click("nav.inventory");g.tab("inventory.tabs",1);
         var transfers=popup("stock.recent","my-transfers");
-        g.check(transfers.stream().anyMatch(s->s.contains(mine)&&s.contains("1 pack"))&&transfers.stream().noneMatch(s->s.contains(other)),
+        g.check(transfers.stream().anyMatch(s->s.contains(g.visibleId(mine))&&s.contains("1 pack"))&&transfers.stream().noneMatch(s->s.contains(g.visibleId(other))),
                 "Own transfer is identifiable; other clerk's transfer absent: "+transfers);
         g.type("stock.target",other);g.click("stock.lookup");
         g.check(g.read("status").contains("unavailable") && g.edt(()->GuiDriver.find(g.ui,"stock.previewText")==null),
@@ -109,8 +109,8 @@ public final class DocumentChoiceProbe {
         JTable money=g.table("recovery.results");
         boolean hasOwn=false;
         for(int row=0;row<money.getRowCount();row++){
-            g.check(!theirSale.equals(money.getValueAt(row,0)),"Reconciliation list excludes foreign sale");
-            if(mySale.equals(money.getValueAt(row,0)))hasOwn="Posted".equals(money.getValueAt(row,2))&&"+4.00".equals(money.getValueAt(row,3));
+            g.check(!g.visibleId(theirSale).equals(money.getValueAt(row,0)),"Reconciliation list excludes foreign sale");
+            if(g.visibleId(mySale).equals(money.getValueAt(row,0)))hasOwn="Posted".equals(money.getValueAt(row,2))&&"+4.00".equals(money.getValueAt(row,3));
         }
         g.check(hasOwn,"Reconciled sale shows posted status and supported +4.00 before choosing");g.shot("my-reconciliation");
         g.combo("recovery.kind","SALE_CONFIRM");g.type("recovery.target",theirSale);g.click("recovery.check");
@@ -122,7 +122,7 @@ public final class DocumentChoiceProbe {
                 &&traces(draft)==before+1,"Second-line voucher disclosed only its traced line "+basket.get(1).lineId());
         var draftChoices=popup("after.drafts","my-drafts");
         g.check(draftChoices.stream().anyMatch(s->s.contains(draft)&&s.contains("Draft")&&s.contains("Voucher read"))
-                &&draftChoices.stream().noneMatch(s->s.contains(theirSale)||s.contains(basket.get(1).lineId()))
+                &&draftChoices.stream().noneMatch(s->s.contains(g.visibleId(theirSale))||s.contains(basket.get(1).lineId()))
                 &&traces(draft)==before+1,"Draft selector shows owned state without redisclosing the other clerk's original");
         g.type("after.voucher",theirSale);g.click("after.read");
         g.check(g.table("after.scope").getRowCount()==2&&traces(draft)==before+2,"Whole-sale voucher produced its own trace and authorized two lines");
@@ -143,8 +143,8 @@ public final class DocumentChoiceProbe {
         var before=ledger();g.type("loss.document","LOSS-000000");g.click("loss.open");
         String number=g.read("loss.document"),status=g.read("status");
         g.log("Rejected loss lookup. Expected active "+loss+", field "+number+", message "+status+", facts "+ledger());
-        g.check(number.equals(loss)&&status.contains(loss),"The original loss is identified when another number cannot be opened");
-        g.check(g.read("loss.current").contains(loss)&&g.read("loss.disposition").equals("Collection at the loading bay")
+        g.check(number.equals(g.visibleId(loss))&&status.contains(g.visibleId(loss)),"The original loss is identified when another number cannot be opened");
+        g.check(g.read("loss.current").contains(g.visibleId(loss))&&g.read("loss.disposition").equals("Collection at the loading bay")
                 &&g.edt(()->g.component("loss.dispose").isEnabled()),"Current loss and unsubmitted disposition remain available");
         g.check(before.equals(ledger())&&new Loss(store).open(g.ui.session(),loss).state().equals("PENDING"),"Lookup did not record disposition, money or stock: "+before);
         g.shot("unavailable-loss-original-form");
@@ -153,7 +153,7 @@ public final class DocumentChoiceProbe {
         String own=g.read("after.id");g.type("after.voucher","SL-DEMO-01");g.click("after.read");
         g.click("after.process");g.combo("after.kind","REFUND");g.type("after.reason","Unopened return");
         g.type("after.disposition","Inspection bench");g.click("after.add");g.click("after.preview");
-        String quote=g.read("after.settlement");var saved=g.ui.after.draft(g.ui.session(),own);
+        String quote=g.read("after.settlement");var saved=g.ui.after.draft(g.ui.session(),g.sourceId(own));
         g.check(quote.contains("8.00")&&saved.input().surrenders().isEmpty(),"Current clerk has a priced, unsaved return on "+own+", quote "+quote);
         var before=ledger();g.type("after.id",foreign);g.click("after.open");
         String number=g.read("after.id"),status=g.read("status");
@@ -165,7 +165,7 @@ public final class DocumentChoiceProbe {
         g.shot("denied-draft-original-form");g.tab("after.tabs",0);
         g.check(g.table("after.scope").getRowCount()==1&&"SL-DEMO-01".equals(g.table("after.scope").getValueAt(0,0)),
                 "Only the previous authorized line remains visible");
-        g.check(before.equals(ledger())&&saved.equals(g.ui.after.draft(g.ui.session(),own)),"Refusal preserved receipts, stock, money, traces, draft and commit sequence: "+before);
+        g.check(before.equals(ledger())&&saved.equals(g.ui.after.draft(g.ui.session(),g.sourceId(own))),"Refusal preserved receipts, stock, money, traces, draft and commit sequence: "+before);
     }
     private void returnedSubmission(Store.Session manager,String target)throws Exception{
         g.type("receipt.id",target);g.click("receipt.open");var original=receipts.open(manager,target);
@@ -203,7 +203,7 @@ public final class DocumentChoiceProbe {
                 +"(SELECT COUNT(*) FROM doc_event) AS events FROM commit_counter"));
     }
     private long traces(String draft){
-        return store.read(g.ui.session(),(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM read_trace WHERE draft_id=?",draft));
+        return store.read(g.ui.session(),(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM read_trace WHERE draft_id=?",store.internalNumber(draft)));
     }
     private String receipt(Store.Session manager,String barcode,int units,int color)throws Exception{
         String id=store.number("RCV");

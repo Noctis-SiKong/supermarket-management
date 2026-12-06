@@ -82,7 +82,7 @@ final class Startup {
         try {
             var stage=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
             int schema=stage.get("SCHEMA_VERSION") instanceof Number n?n.intValue():0;
-            if((schema<1 || schema>3) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
+            if((schema<1 || schema>4) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
                     || !"READY".equals(stage.get("STAGE"))) throw new IllegalStateException("Incompatible or incomplete database");
             Set<String> tables=new HashSet<>();
             try(var rs=c.getMetaData().getTables(null,"APP","%",new String[]{"TABLE"})) {
@@ -103,6 +103,9 @@ final class Startup {
             SchemaV2.validate(c);
             if(schema<3)upgradeTransferEvidence(c);
             Sql.rows(c,"SELECT transfer_rolled_back_at FROM op_intent WHERE 1=0");
+            if(schema<4)DocumentNumbers.upgrade(c);
+            if(Sql.count(c,"SELECT COUNT(*) FROM document d WHERE NOT EXISTS (SELECT 1 FROM document_number n WHERE n.internal_id=d.document_id)")!=0)
+                throw new IllegalStateException("Published document number is missing");
             c.commit();
         } catch(Exception e) {c.rollback();throw e;}
     }

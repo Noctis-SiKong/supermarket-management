@@ -235,7 +235,7 @@ public final class ReceiptManyLinesProbe {
         JDialog original=g.openReceiptOriginal();
         g.edt(()->{original.dispose();return null;});
         g.tab("receipt.narrow",0);checkSelected(LAST);
-        g.check(g.read("receipt.id").equals(id) && cell(LAST,2).toString().contains("12"),
+        g.check(g.read("receipt.id").equals(g.visibleId(id)) && cell(LAST,2).toString().contains("12"),
                 "Closing the original returned to "+id+" with jasmine tea, 12 bottles, selected");
         checkVisibleRows(5);checkBalancesVisible("7","2");selectedScreenshot("receipt-24-narrow-zh");
         g.click("language.en");checkSelected(LAST);

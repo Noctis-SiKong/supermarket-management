@@ -27,7 +27,7 @@ public class SchemaUpgradeTest {
                     Sql.update(c,"ALTER TABLE "+t+" DROP COLUMN product_name_"+lang+"_snapshot RESTRICT");
                     Sql.update(c,"ALTER TABLE "+t+" DROP COLUMN unit_"+lang+"_snapshot RESTRICT");
                 }
-                Sql.update(c,"DROP TABLE number_alias");Sql.update(c,"DROP TABLE product_text");
+                Sql.update(c,"DROP TABLE document_number");Sql.update(c,"DROP TABLE number_alias");Sql.update(c,"DROP TABLE product_text");
                 Sql.update(c,"DROP SEQUENCE business_number RESTRICT");
                 Sql.update(c,"ALTER TABLE op_intent DROP COLUMN transfer_rolled_back_at RESTRICT");
                 Sql.update(c,"UPDATE seed_state SET schema_version=1 WHERE singleton_id=1");
@@ -40,7 +40,8 @@ public class SchemaUpgradeTest {
             var tissue=inventory.products(a,"82000001").get(0);
             assertEquals("Qinghe tissues",tissue.displayName(false));assertEquals("青禾纸巾",tissue.displayName(true));
             assertEquals("pack",tissue.displayUnit(false));assertEquals(3,tissue.shelf());
-            label=store.publicNumber(oldSale);assertTrue(label,label.matches("SALE-[0-9]{6,}"));assertEquals(oldSale,store.internalNumber(label));
+            label=store.publicNumber(oldSale);assertTrue(label,label.matches("Sale-[0-9]{8}-[0-9]{4,}"));assertEquals(oldSale,store.internalNumber(label));
+            assertEquals(oldSale,store.internalNumber(store.originalNumber(oldSale)));
             assertEquals(oldLine,store.internalNumber(store.publicNumber(oldLine)));
             var detail=new History(store).detail(a,label);
             assertEquals("Qinghe tissues",detail.lines().get(0).get("PRODUCT_NAME_EN_SNAPSHOT"));

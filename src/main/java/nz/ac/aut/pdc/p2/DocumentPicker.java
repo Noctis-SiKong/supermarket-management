@@ -43,7 +43,7 @@ final class DocumentPicker extends JComboBox<String> {
         choices.clear();
         var model = new DefaultComboBoxModel<String>();
         for (var row : data) {
-            String number = ui.store().publicNumber(row.id());
+            String number = ui.number(row.id());
             choices.put(number, row);
             model.addElement(number);
         }
@@ -53,9 +53,11 @@ final class DocumentPicker extends JComboBox<String> {
     @Override public void setPopupVisible(boolean visible) {
         if (visible && source != null) {
             Object current = isEditable() ? getEditor().getItem() : getSelectedItem();
+            DocumentChoice previous=choices.get(current);
             try {
                 replace(source.get());
-                if (current != null && (isEditable() || choices.containsKey(current))) setSelectedItem(current);
+                if(previous!=null && choices.containsKey(ui.number(previous.id())))setSelectedItem(ui.number(previous.id()));
+                else if (current != null && (isEditable() || choices.containsKey(current))) setSelectedItem(current);
             } catch (RuntimeException failure) {
                 replace(List.of());
                 if (isEditable()) getEditor().setItem(current);

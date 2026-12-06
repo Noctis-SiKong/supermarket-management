@@ -104,15 +104,15 @@ final class InventoryPanel extends JPanel {
             details.setEditable(false);details.setLineWrap(true);details.setWrapStyleWord(true);b.add(details);clearPlan();
             watch(original,this::clearPlan);scrollContent(this,b);ui.language(this::render);}
         void clearPlan(){plan=null;InventoryFormBody.showResult(details,"");}
-        void load(String doc){original.setText(ui.store().publicNumber(doc));preview();}
+        void load(String doc){original.setText(ui.number(doc));preview();}
         void preview(){clearPlan();plan=service.preview(ui.session(),ui.store().internalNumber(original.getText().trim()));render();details.setVisible(true);}
-        void render(){if(plan==null)return;StringBuilder t=new StringBuilder(ui.store().publicNumber(plan.document())+"\n");
+        void render(){if(plan==null)return;StringBuilder t=new StringBuilder(ui.number(plan.document())+"\n");
             for(var m:plan.stock())t.append(m.get("BARCODE")).append("  ").append(status(ui,(String)m.get("POSITION"))).append("  ").append(m.get("QUANTITY_DELTA")).append(" → ").append(-((Number)m.get("QUANTITY_DELTA")).longValue()).append('\n');
             for(var m:plan.money())t.append(ui.t("Money","款项")).append("   ").append(m.get("AMOUNT_SIGNED")).append(" → ").append(((BigDecimal)m.get("AMOUNT_SIGNED")).negate()).append('\n');
-            for(var a:plan.allocations())t.append(ui.t("Release entitlement","释放额度")).append("   ").append(ui.store().publicNumber((String)a.get("ORIGINAL_SALE_LINE_ID"))).append("   ").append(a.get("QUANTITY")).append(" · ").append(a.get("AMOUNT")).append('\n');
-            if(!plan.blockers().isEmpty())t.append(ui.t("Whole reversal blocked","整单冲销受阻")).append("\n").append(String.join("\n",plan.obstacles().stream().map(o->o.describe(ui.isChinese(),ui.store()::publicNumber)).toList()));details.setText(t.toString());}
-        void post(){if(plan==null||!ui.store().publicNumber(plan.document()).equals(original.getText().trim()))throw new IllegalArgumentException("Preview the original document / 请先预览原单");
-            String id=ui.store().number("REV");service.confirm(ui.session(),Store.key(),id,plan.document(),plan.version(),reason.getText());ui.message("Reversed · "+id,"已整单冲销 · "+id);details.append("\n"+id);plan=null;}
+            for(var a:plan.allocations())t.append(ui.t("Release entitlement","释放额度")).append("   ").append(ui.number((String)a.get("ORIGINAL_SALE_LINE_ID"))).append("   ").append(a.get("QUANTITY")).append(" · ").append(a.get("AMOUNT")).append('\n');
+            if(!plan.blockers().isEmpty())t.append(ui.t("Whole reversal blocked","整单冲销受阻")).append("\n").append(String.join("\n",plan.obstacles().stream().map(o->o.describe(ui.isChinese(),ui::number)).toList()));details.setText(t.toString());}
+        void post(){if(plan==null||!plan.document().equals(ui.store().internalNumber(original.getText().trim())))throw new IllegalArgumentException("Preview the original document / 请先预览原单");
+            String id=ui.store().number("REV");service.confirm(ui.session(),Store.key(),id,plan.document(),plan.version(),reason.getText());String display=ui.number(id);ui.message("Reversed · "+display,"已整单冲销 · "+display);details.append("\n"+display);plan=null;}
     }
     private static final class LossPage extends DeskForm {
         final JTextField code=field("loss.barcode",15),qty=field("loss.quantity",6),why=field("loss.reason",20),
@@ -164,7 +164,14 @@ final class InventoryPanel extends JPanel {
             for(var field:List.of(code,qty,why,dest))watch(field,this::inputChanged);
             pos.addActionListener(e->inputChanged());pending.addActionListener(e->inputChanged());
             scrollContent(this,body);
-            ui.language(()->{pos.repaint();if(!registration.drafting())InventoryFormBody.showResult(info,registration.details());controls();});
+            ui.language(()->{
+                if(opened!=null&&id.getText().equals(openedNumber)){openedNumber=ui.number(opened.loss());id.setText(openedNumber);}
+                if(!registration.drafting()){
+                    if(DocumentNumbers.canonical(id.getText())!=null)id.setText(registration.displayedTarget());
+                    InventoryFormBody.showResult(info,registration.details());
+                }
+                pos.repaint();controls();
+            });
         }
         void inputChanged(){
             if(previewed!=null&&registration.drafting()){
@@ -220,7 +227,7 @@ final class InventoryPanel extends JPanel {
                 ui.message("First check your original registration.","请先核对本人的原登记。");return;
             }
             var facts=service.open(ui.session(),ui.store().internalNumber(key));
-            openedNumber=ui.store().publicNumber(facts.loss());
+            openedNumber=ui.number(facts.loss());
             registration.newEntry();opened=facts;previewed=null;id.setText(openedNumber);
             code.setText(facts.barcode());pos.setSelectedItem(facts.position());qty.setText(""+facts.quantity());
             why.setText("");dest.setText(facts.disposition());pending.setSelected(facts.state().equals("PENDING"));
@@ -254,7 +261,7 @@ final class InventoryPanel extends JPanel {
                 registration.submit(StockRegistrations.loss(ui.store().number("LOSS"),Store.key(),original));
             }else{
                 String doc=ui.store().number("CORR");
-                service.correct(ui.session(),Store.key(),doc,(Loss.Correction)f);load(opened.loss());ui.message("Posted · "+doc,"已入账 · "+doc);
+                service.correct(ui.session(),Store.key(),doc,(Loss.Correction)f);load(opened.loss());ui.message("Posted · "+ui.number(doc),"已入账 · "+ui.number(doc));
             }
         }
     }

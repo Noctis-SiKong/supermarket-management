@@ -13,7 +13,8 @@ final class CheckoutPage extends DeskForm {
     private final JComboBox<Inventory.Product> products = named(new JComboBox<>(), "sale.product");
     private final JLabel stock = new JLabel(" "), validation = named(new JLabel(" "), "sale.validation");
     private final JLabel state = new StatePill(), amount = named(new JLabel(), "sale.amount");
-    private final JLabel doc = named(new JLabel(), "sale.document"), offers = new JLabel(" ");
+    private final JTextField doc = named(new JTextField(), "sale.document");
+    private final JLabel offers = new JLabel(" ");
     private final JTable lines;
     private final JLabel receiptLabel;
     private final JButton commit, add, remove, cancel;
@@ -101,7 +102,8 @@ final class CheckoutPage extends DeskForm {
         lines.getSelectionModel().addListSelectionListener(e->remove.setVisible(!posted&&lines.getSelectedRow()>=0));
 
         receipt.setOpaque(false);receiptLabel=ui.label("Receipt number","小票号");receiptLabel.setForeground(MUTED);
-        doc.setFont(doc.getFont().deriveFont(Font.BOLD,25f));doc.setForeground(INK);
+        doc.setEditable(false);doc.setOpaque(false);doc.setBorder(null);
+        doc.setFont(doc.getFont().deriveFont(Font.BOLD,20f));doc.setForeground(INK);
         JPanel receiptText=new JPanel(new GridLayout(0,1,0,2));receiptText.setOpaque(false);
         receiptText.add(receiptLabel);receiptText.add(doc);
         JLabel badge=new JLabel(new Mark());badge.setBorder(BorderFactory.createEmptyBorder(0,0,0,14));
@@ -266,7 +268,7 @@ final class CheckoutPage extends DeskForm {
         subtotal.setText(unchecked?"—":"¥ "+(quote==null?"0.00":money(quote.gross())));
         saving.setText(unchecked?"—":(quote!=null && quote.discount().signum()>0?"− ¥ ":"¥ ")+(quote==null?"0.00":money(quote.discount())));
         amount.setText(unchecked?"—":"¥ "+(quote==null?"0.00":money(quote.paid())));
-        receiptLabel.setVisible(posted);doc.setVisible(posted);doc.setText(posted?ui.store().publicNumber(target):"");
+        receiptLabel.setVisible(posted);doc.setVisible(posted);doc.setText(posted?ui.number(target):"");
         List<Object[]> data=new ArrayList<>();
         if(quote!=null) for(var line:quote.lines()) data.add(new Object[]{line.displayName(ui.isChinese()),units(line.quantity(),line.displayUnit(ui.isChinese()),ui.isChinese()),
                 money(line.price()),money(line.gross()),money(line.discount()),money(line.paid())});

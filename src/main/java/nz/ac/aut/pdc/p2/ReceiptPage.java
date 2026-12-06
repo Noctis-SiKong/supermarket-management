@@ -120,6 +120,9 @@ final class ReceiptPage extends DeskForm {
             if(small&&narrow.getTabCount()==2){narrow.setTitleAt(0,ui.t("Delivery lines","到货明细"));narrow.setTitleAt(1,ui.t("Original images","票据原图"));}
             int selected=table.getSelectedRow();Point position=lineNavigator.position();boolean visible=lineNavigator.selectionInView();
             String code=barcode.getText(),units=quantity.getText();
+            if(number!=null&&activeLabel!=null&&target.getText().equals(activeLabel)){
+                activeLabel=ui.number(number);target.setText(activeLabel);
+            }
             refreshState();refreshLines();refreshImages();
             if(selected>=0&&selected<lines.size())table.setRowSelectionInterval(selected,selected);
             lineNavigator.restorePosition(position,visible);barcode.setText(code);quantity.setText(units);
@@ -333,6 +336,12 @@ final class ReceiptPage extends DeskForm {
             }
             return;
         }
+        if(editingCorrection() && requested.id().equals(view.id())){
+            requireCurrentCorrection(view);
+            target.setText(activeLabel);
+            ui.message("Correction checked. Still editing receipt "+activeLabel,"已核对，仍在办理收货单 "+activeLabel);
+            checkPending(number,false);return;
+        }
         showReceipt(requested);ui.message(" "," ");checkPending(number,false);
     }
 
@@ -411,7 +420,7 @@ final class ReceiptPage extends DeskForm {
     private void showReceipt(Receipt.View next){
         suspended=null;choosing=false;
         if(!next.id().equals(number)){pending=null;lookupOnly=false;lineNavigator.reset();}
-        view=next;number=next.id();activeLabel=ui.store().publicNumber(number);
+        view=next;number=next.id();activeLabel=ui.number(number);
         target.setText(activeLabel);target.setCaretPosition(0);
         lines.clear();lines.addAll(view.form().lines());slots.clear();slots.addAll(view.form().images());
         newBytes.clear();note.setText(view.form().note());opinion.setText("");clearKeys();redraw();
@@ -428,7 +437,7 @@ final class ReceiptPage extends DeskForm {
         suspended=null;activeLabel=null;pending=null;lookupOnly=false;clearKeys();resetVisible(targetId,browsing);
     }
     private void resetVisible(String targetId,boolean browsing){
-        choosing=browsing;view=null;number=targetId;target.setText(number);lines.clear();slots.clear();newBytes.clear();
+        choosing=browsing;view=null;number=targetId;if(targetId!=null)activeLabel=ui.number(targetId);target.setText(targetId==null?"":activeLabel);lines.clear();slots.clear();newBytes.clear();
         lineNavigator.reset();for(var x:List.of(barcode,quantity,note,opinion))x.setText("");returnReason.setText("");
         redraw();
     }
@@ -440,7 +449,7 @@ final class ReceiptPage extends DeskForm {
         boolean hasNumber=!target.getText().isBlank();
         openReceipt.setEnabled(!held&&hasNumber);historyButton.setEnabled(!held&&view!=null&&Objects.equals(target.getText(),activeLabel));
         lookupButton.setEnabled(!held&&hasNumber);if(newReceipt!=null)newReceipt.setEnabled(!held);
-        boolean active=!held && number!=null && target.getText().trim().equals(ui.store().publicNumber(number));boolean canEdit=active && !choosing && (view==null?ui.actor().role().equals("MANAGER"):view.status().equals("DRAFT")&&view.registrar().equals(ui.actor().id())||Receipt.corrector(ui.actor(),view));
+        boolean active=!held && number!=null && target.getText().trim().equals(activeLabel);boolean canEdit=active && !choosing && (view==null?ui.actor().role().equals("MANAGER"):view.status().equals("DRAFT")&&view.registrar().equals(ui.actor().id())||Receipt.corrector(ui.actor(),view));
         editControls.forEach(b->b.setEnabled(canEdit&&!lookupOnly));barcode.setEnabled(canEdit);quantity.setEnabled(canEdit);note.setEnabled(canEdit);
         boolean canReview=active&&view!=null&&view.status().equals("PENDING_REVIEW")&&!ui.actor().role().equals("CLERK");reviewControls.forEach(b->b.setEnabled(canReview&&!lookupOnly));
         editor.setVisible(canEdit);imageEdits.setVisible(canEdit);correctionSave.setVisible(canEdit);correctionSubmit.setVisible(canEdit);correctionCancel.setVisible(canEdit);note.setEnabled(true);note.setEditable(canEdit);noteField.setVisible(canEdit||!note.getText().isBlank());correctionActions.setVisible(canEdit||!note.getText().isBlank());review.setVisible(canReview);if(recover!=null)recover.setVisible(!held&&pending!=null&&pending.form()!=null&&!lookupOnly);
@@ -450,7 +459,7 @@ final class ReceiptPage extends DeskForm {
         state.showState(label,status);imageState.showState(label,status);
         returnReason.setVisible(view!=null && view.opinion()!=null);
         if(view==null){staff.setText("");return;}
-        staff.setText(ui.t("Receipt no. ","收货单号 ")+ui.store().publicNumber(view.id())+"  ·  "+view.registrationDay()
+        staff.setText(ui.t("Receipt no. ","收货单号 ")+ui.number(view.id())+"  ·  "+view.registrationDay()
                 +"  ·  "+ui.t("Registered by ","登记人 ")+InventoryPanel.status(ui,view.registrar()));
         if(view.opinion()!=null){
             String submitted=view.formVersion()!=view.version()?ui.t("Last submitted lines and images · ","上次送审明细与票据 · "):"";
@@ -544,9 +553,9 @@ final class ReceiptPage extends DeskForm {
         load(number);if(beforeSubmit)submitKey=previousSubmit;
         ui.success(imagesChanged?"Image saved with draft. Receipt awaiting submission.":"Draft saved.",imagesChanged?"票据已暂存、收货单待提交":"草稿已保存");}
     void submit(){save(true);if(pending!=null&&!pending.kind().matches("RECEIPT_(RE)?SUBMIT"))return;String id=number;try{service.submit(ui.session(),submitKey,id,view.version(),view.round());}catch(RuntimeException failure){checkPending(id,true);throw failure;}pending=null;
-        if(ui.actor().role().equals("CLERK")){clearForm(null,true);refresh();}else load(id);String display=ui.store().publicNumber(id);ui.success("Pending review · "+display,"已提交待审 · "+display);}
-    void sendBack(){String who=(String)assignee.getSelectedItem();service.returnForCorrection(ui.session(),Store.key(),number,view.version(),opinion.getText(),"REGISTRAR".equals(who)?null:who);load(number);String display=ui.store().publicNumber(number);ui.success("Returned for correction · "+display,"已退回补正 · "+display);}
-    void approve(){String id=number;try{service.approve(ui.session(),approvalKey,id,view.version(),opinion.getText());}catch(RuntimeException failure){checkPending(id,true);throw failure;}pending=null;load(id);String display=ui.store().publicNumber(id);ui.success("Received into warehouse · "+display,"已审核入仓 · "+display);}
+        if(ui.actor().role().equals("CLERK")){clearForm(null,true);refresh();}else load(id);String display=ui.number(id);ui.success("Pending review · "+display,"已提交待审 · "+display);}
+    void sendBack(){String who=(String)assignee.getSelectedItem();service.returnForCorrection(ui.session(),Store.key(),number,view.version(),opinion.getText(),"REGISTRAR".equals(who)?null:who);load(number);String display=ui.number(number);ui.success("Returned for correction · "+display,"已退回补正 · "+display);}
+    void approve(){String id=number;try{service.approve(ui.session(),approvalKey,id,view.version(),opinion.getText());}catch(RuntimeException failure){checkPending(id,true);throw failure;}pending=null;load(id);String display=ui.number(id);ui.success("Received into warehouse · "+display,"已审核入仓 · "+display);}
     String actionLabel(String action){return switch(action){
         case "DRAFT","SAVE_DRAFT"->ui.t("Draft saved","草稿已保存");case "SUBMIT"->ui.t("Sent for review","首次提交");case "RETURN"->ui.t("Returned for correction","退回补正");
         case "SAVE_CORRECTION"->ui.t("Recount saved","补正已暂存");case "RESUBMIT"->ui.t("Resubmitted","同号重提");case "APPROVE"->ui.t("Approved","审核入仓");
@@ -574,8 +583,8 @@ final class ReceiptPage extends DeskForm {
             case "UNKNOWN"->{lookupOnly=true;ui.message("Outcome pending. Query the original result again.","结果待核对，请再次查询原操作。");}
             case "UNPOSTED"->{pending=check;if(check.kind().equals("RECEIPT_APPROVE"))approvalKey=check.key();
                 if(check.kind().matches("RECEIPT_(RE)?SUBMIT"))submitKey=check.key();
-                ui.message("The previous step did not take effect · "+ui.store().publicNumber(id),"上次操作尚未生效 · "+ui.store().publicNumber(id));}
-            case "POSTED"->{if(notify)ui.success("Previous result retrieved · "+ui.store().publicNumber(id),"已查回办理结果 · "+ui.store().publicNumber(id));}
+                ui.message("The previous step did not take effect · "+ui.number(id),"上次操作尚未生效 · "+ui.number(id));}
+            case "POSTED"->{if(notify)ui.success("Previous result retrieved · "+ui.number(id),"已查回办理结果 · "+ui.number(id));}
             default->{if(notify)ui.message("No previous action to recover for this receipt.","此收货单没有需要恢复的办理记录。");}
         }
         actions();

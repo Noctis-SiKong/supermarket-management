@@ -74,7 +74,13 @@ final class StockPage extends DeskForm {
         loadRecent();
         ui.language(()->{
             mode.repaint();pos.repaint();
-            if(operation!=null&&postedNumber!=null){postedNumber=ui.store().publicNumber(operation.target());}
+            if(operation!=null&&postedNumber!=null){
+                String previous=postedNumber;
+                postedNumber=ui.number(operation.target());
+                if(previous.equals(target.getText()))target.setText(postedNumber);
+            }else if(!isTransfer()&&!registration.drafting()&&DocumentNumbers.canonical(target.getText())!=null){
+                target.setText(registration.displayedTarget());
+            }
             controls();render();
         });
         mode.addActionListener(e->{
@@ -189,7 +195,7 @@ final class StockPage extends DeskForm {
         if(outcome!=Transfers.State.ROLLED_BACK){
             if(!form().equals(previewed))throw previewFirst();
             operation=new Transfers.Operation(ui.store().number("TR"),Store.key(),previewed,null);
-            String display=ui.store().publicNumber(operation.target());recent.insertItemAt(display,0);recent.setSelectedItem(display);
+            String display=ui.number(operation.target());recent.insertItemAt(display,0);recent.setSelectedItem(display);
         }
         outcome=Transfers.State.UNKNOWN;controls();
         try{
@@ -214,7 +220,7 @@ final class StockPage extends DeskForm {
         if(check.state()==Transfers.State.NOT_FOUND){
             ui.message("Shelf entry not found.","未找到上架记录。");return;
         }
-        outcome=check.state();operation=check.operation();postedNumber=ui.store().publicNumber(id);
+        outcome=check.state();operation=check.operation();postedNumber=ui.number(id);
         if(outcome==Transfers.State.POSTED){
             lines.clear();refreshRows();qty.setText("");single=null;
             balances=check.receipt().balances();previewed=null;

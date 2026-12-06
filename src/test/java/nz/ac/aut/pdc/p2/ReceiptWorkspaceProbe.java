@@ -179,7 +179,7 @@ public final class ReceiptWorkspaceProbe {
             g.edt(() -> {g.ui.validate(); return null;});
             g.check(geometry(g).equals(shown) && GuiDriver.find(g.ui,"status")==null,
                     "Dismissal kept the row and approval coordinates; receipt " + g.read("receipt.id"));
-            g.check(g.read("receipt.id").equals(id) && g.table("receipt.lines").getRowCount()==24,
+            g.check(g.read("receipt.id").equals(g.visibleId(id)) && g.table("receipt.lines").getRowCount()==24,
                     "Original details remain available");
             g.edt(() -> {
                 JComponent approve = (JComponent) g.component("receipt.approve");

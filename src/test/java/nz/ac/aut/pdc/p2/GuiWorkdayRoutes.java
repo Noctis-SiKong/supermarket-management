@@ -41,7 +41,10 @@ public final class GuiWorkdayRoutes {
     private void gradeStart()throws Exception{
         d.check(d.read("login").equals("Sign in"),"Default startup in English");
         d.login("manager.demo");d.click("nav.inventory");d.combo("receipt.queue","PENDING_REVIEW");d.click("receipt.refresh");
-        d.combo("receipt.documents","RCV-DEMO-01");d.click("receipt.open");
+        d.type("receipt.id","RCV-DEMO-01");d.click("receipt.open");
+        String receiving=d.read("receipt.id");
+        d.check(d.sourceId(receiving).equals("RCV-DEMO-01"),"Legacy and displayed receipt resolve to RCV-DEMO-01: "+receiving);
+        d.type("receipt.id",receiving);d.click("receipt.open");
         d.check(d.read("receipt.state").contains("Pending")&&ws("82000002").equals("2/0"),"RCV-DEMO-01 pending, delivered "+d.table("receipt.lines").getValueAt(0,2)+" W/S 2/0");
         d.shot("receipt-pending-wide");d.edt(()->{d.ui.setSize(755,670);return null;});for(int tick=0;tick<40&&!d.edt(()->GuiDriver.find(d.ui,"receipt.narrow")!=null);tick++)Thread.sleep(50);
         d.tab("receipt.narrow",1);d.shot("receipt-pending-narrow");d.tab("receipt.narrow",0);
@@ -58,9 +61,9 @@ public final class GuiWorkdayRoutes {
                 "Changing language preserves the basket and updates displayed product and payment action");
         d.check(d.read("sale.amount").contains("8.00")&&d.table("sale.lines").getValueAt(0,1).toString().contains("2"),"Awaiting payment for two packs; due 8.00; W/S "+ws("82000001"));
         d.shot("checkout-before-payment");d.click("sale.confirm");d.shot("checkout-completed");
-        String sale=d.read("sale.document").split("   ·")[0];
+        String sale=d.sourceId(d.read("sale.document").split("   ·")[0]);
         d.check(sale.startsWith("SALE-")&&d.read("sale.amountLabel").contains("实收")&&ws("82000001").equals("10/3"),"Completed "+sale+" W/S 10/3 "+money(sale));
-        remember("sale",sale);
+        remember("sale",sale);remember("salePublic",d.read("sale.document"));
         remember("date",read(c->one(c,"select created_at from document where document_id='SALE-DEMO-01'").get("CREATED_AT").toString()));
     }
     private void gradeReopen()throws Exception{
@@ -71,6 +74,8 @@ public final class GuiWorkdayRoutes {
                 "Own original "+sale+" clerk.a +8.00 "+money(sale));
         d.check(remembered("date").equals(read(c->one(c,"select created_at from document where document_id='SALE-DEMO-01'").get("CREATED_AT").toString())),
                 "Initial business date retained for SALE-DEMO-01");
+        d.click("history.back");d.type("history.query",remembered("salePublic"));d.click("history.find");d.click("history.open");
+        d.check(history.equals(d.read("history.detail")),"Copied Chinese sale number and original number reopen the same receipt in English");
         d.shot("checkout-reopened-history");d.click("nav.checkout");d.type("sale.search","82000001");d.click("sale.find");
         long before=ordinal();d.type("sale.qty","4");
         d.check(d.read("sale.validation").contains("Only 3")&&ws("82000001").equals("10/3")&&before==ordinal(),"Rejected four packs · "+d.read("sale.validation")+" · ordinal "+before);
@@ -79,6 +84,9 @@ public final class GuiWorkdayRoutes {
         d.check(d.read("after.settlement").contains("Completed"),"Exchange completed · "+id);
         exchangeFacts(id,true);
         d.click("nav.history");d.type("history.query",id);d.click("history.find");d.row("history.list",0);d.click("history.open");
+        String exchangeDetail=d.read("history.detail");
+        d.click("history.back");d.type("history.query",d.visibleId(id));d.click("history.open");
+        d.check(exchangeDetail.equals(d.read("history.detail")),"Exchange public and original numbers reopen the same posting");
         d.check(d.read("history.detail").contains("交值班店长暂存"),"Actual surrendered-item disposition is retrievable");
     }
     private String exchange(boolean wholeSale)throws Exception{
@@ -87,7 +95,7 @@ public final class GuiWorkdayRoutes {
         d.click("after.process");d.type("after.qty","1");d.type("after.reason","顾客希望换随行杯");d.type("after.disposition","交值班店长暂存");
         d.type("after.replacement","82000004");d.type("after.outQty","1");d.click("after.add");d.click("after.save");d.click("after.preview");
         d.check(d.read("after.settlement").contains("2.00"),"Reviewed additional collection 2.00 on saved draft "+d.read("after.id"));
-        return d.read("after.id");
+        return d.sourceId(d.read("after.id"));
     }
     private void exchangeFacts(String id,boolean posted)throws Exception{
         var m=money(id);var summary=read(c->one(c,"select count(*) as used, coalesce(sum(amount),0) as val from redemption where original_sale_line_id='SL-DEMO-01' and aftersale_id=?",id));
@@ -163,13 +171,13 @@ public final class GuiWorkdayRoutes {
         d.login("clerk.a");d.click("nav.recovery");
         d.check(d.read("recovery.state").equals("After-sales draft cancelled"),"Login reconciliation recognized original cancellation");
         d.click("recovery.check");d.click("recovery.check");
-        d.check(d.read("recovery.target").equals(id) && d.read("recovery.state").equals("After-sales draft cancelled")
+        d.check(d.read("recovery.target").equals(d.visibleId(id)) && d.read("recovery.state").equals("After-sales draft cancelled")
                 && d.edt(()->GuiDriver.find(d.ui,"recovery.retry")==null) && ordinal()==before,
                 "Repeat queries show final cancellation with no posting control or additional successful ordinal");
         d.shot("cancelled-payment-reopened");
         checkCancellation(id,payment);
         d.click("nav.checkout");d.type("sale.search","82000001");d.click("sale.find");d.type("sale.qty","2");d.click("sale.confirm");
-        String sale=d.read("sale.document").split("   ·")[0];
+        String sale=d.sourceId(d.read("sale.document").split("   ·")[0]);
         var settlement=money(sale);
         d.check(!sale.equals(id) && ws("82000001").equals("10/3") && ordinal()==before+1 && settlement.size()==1
                 && "8.00".equals(settlement.get(0).get("AMOUNT_SIGNED").toString()),
@@ -183,7 +191,7 @@ public final class GuiWorkdayRoutes {
         String id=remembered("draft");long before=ordinal();
         d.login("clerk.a");d.click("nav.recovery");
         String visible=d.read("recovery.state");
-        d.check(before==ordinal()&&d.read("recovery.target").equals(id),"Automatic login lookup is read-only on original target · "+visible+" · ordinal "+before);
+        d.check(before==ordinal()&&d.read("recovery.target").equals(d.visibleId(id)),"Automatic login lookup is read-only on original target · "+visible+" · ordinal "+before);
         exchangeFacts(id,branch.equals("lost"));
         if(branch.equals("no-intent")){
             d.check(visible.contains("No local posting"),"No committed preparation at original process exit");
@@ -252,7 +260,7 @@ public final class GuiWorkdayRoutes {
         d.type("sale.qty","2");
         d.ui.store().faults(point->{if(point.equals("PARTIAL"))throw new IllegalStateException("Injected rollback");});
         d.click("sale.confirm");d.ui.store().faults(null);
-        String original=d.read("recovery.target"),key=originalKey(original);long before=ordinal();
+        String original=d.sourceId(d.read("recovery.target")),key=originalKey(original);long before=ordinal();
         d.check(d.read("recovery.state").contains("has not been posted")&&money(original).isEmpty(),"Sale was not posted; original key "+key);
         d.click("recovery.verified");d.click("recovery.resume");
         d.check(d.table("sale.lines").getRowCount()==1&&d.read("sale.amount").contains("8.00")&&ordinal()==before,
@@ -265,7 +273,7 @@ public final class GuiWorkdayRoutes {
         d.login("manager.demo");d.click("nav.offers");d.type("offer.id","OFFER-AC07");d.type("offer.scope","82000001");d.click("offer.save");
         d.click("nav.checkout");d.type("sale.search","82000001");d.click("sale.find");d.type("sale.qty","1");
         d.check(d.read("sale.amount").contains("3.60"),"Original quote at 90% for tissues");d.click("sale.confirm");
-        String sale=d.read("sale.document").split("   ·")[0];d.click("nav.offers");
+        String sale=d.sourceId(d.read("sale.document").split("   ·")[0]);d.click("nav.offers");
         Desktop manager=d.ui;
         Desktop.main(new String[]{"--db",d.db.toString()});
         d.ui=d.edt(()->{for(Frame f:Frame.getFrames())if(f instanceof Desktop other&&other!=manager&&other.isShowing())return other;throw new AssertionError("second window");});

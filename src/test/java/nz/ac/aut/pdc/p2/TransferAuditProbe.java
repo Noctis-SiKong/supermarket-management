@@ -79,7 +79,7 @@ public final class TransferAuditProbe {
     private void lost(String code,int w,int s,boolean queryFails)throws Exception{
         stock(code,w,s);long before=d2();enter(code,3);g.click("stock.preview");
         fault("AFTER_COMMIT");g.click("stock.confirm");
-        String target=g.read("stock.target");stock(code,w-3,s+3);facts(target,1,before+1);
+        String target=g.sourceId(g.read("stock.target"));stock(code,w-3,s+3);facts(target,1,before+1);
         store.faults(null);
         if(queryFails){
             fault("TRANSFER_LOOKUP");g.click("stock.confirm");g.click("stock.lookup");
@@ -89,7 +89,7 @@ public final class TransferAuditProbe {
             stock(code,w-3,s+3);facts(target,1,before+1);store.faults(null);
         }
         g.click("stock.confirm"); // Same button that previously created the duplicate.
-        g.check(g.read("status").contains(target)&&g.read("status").contains("Posted"),"Original result from the second button press: "+g.read("status"));
+        g.check(g.read("status").contains(g.visibleId(target))&&g.read("status").contains("Posted"),"Original result from the second button press: "+g.read("status"));
         g.click("stock.confirm");g.click("stock.lookup");
         balances(g.read("stock.previewText"),w+" → "+(w-3),s+" → "+(s+3));stock(code,w-3,s+3);
         facts(target,1,before+1);persist(target);g.shot(g.stage);
@@ -97,7 +97,7 @@ public final class TransferAuditProbe {
     private void rollback()throws Exception{
         seed(A,6);long before=d2();enter(A,3);g.click("stock.preview");
         fault("TRANSFER_BEFORE_SHELF");g.click("stock.confirm");store.faults(null);
-        String target=g.read("stock.target"),key=key(target);g.click("stock.lookup");
+        String target=g.sourceId(g.read("stock.target")),key=key(target);g.click("stock.lookup");
         g.check(g.read("status").contains("No stock was posted")&&g.read("stock.confirm").contains("Retry"),"Reliable rollback: "+g.read("status"));
         stock(A,6,0);facts(target,0,before);
         g.check(g.table("stock.lines").getValueAt(0,0).equals(A),"Original quantity and barcode restored for active retry");
@@ -114,7 +114,7 @@ public final class TransferAuditProbe {
         deliveries.submit(manager,Store.key(),delivery,1,null);
         deliveries.approve(manager,Store.key(),delivery,2,"Verified three packs");
         g.log("manager.demo approved "+delivery+" after clerk.a preview");stock(TISSUE,13,5);
-        g.click("stock.confirm");String target=g.read("stock.target");facts(target,1,before+4);
+        g.click("stock.confirm");String target=g.sourceId(g.read("stock.target"));facts(target,1,before+4);
         balances(g.read("stock.previewText"),"13 → 11","5 → 7");stock(TISSUE,11,7);
         inv.opening(manager,Store.key(),store.number("OPEN"),new Inventory.StockForm(TISSUE,"W",2,"Later opening"));
         g.click("stock.lookup");balances(g.read("stock.previewText"),"13 → 11","5 → 7");stock(TISSUE,13,7);
@@ -128,7 +128,7 @@ public final class TransferAuditProbe {
         g.check(!g.edt(()->((JButton)g.component("stock.confirm")).isEnabled()),"Rejected form cannot post");
         stock(A,3,0);stock(B,2,0);g.check(before==d2(),"Rejected preview kept D2");
         g.row("stock.lines",1);g.type("stock.quantity","1");g.click("stock.update");
-        g.click("stock.preview");g.click("stock.confirm");String target=g.read("stock.target");
+        g.click("stock.preview");g.click("stock.confirm");String target=g.sourceId(g.read("stock.target"));
         facts(target,3,before+1);stock(A,0,3);stock(B,1,1);
         g.click("stock.confirm");g.click("stock.lookup");facts(target,3,before+1);
         var check=new Transfers(store).lookup(g.ui.session(),target,null);
@@ -139,7 +139,7 @@ public final class TransferAuditProbe {
         var original=Files.readAllLines(g.output.resolve("original-transfer.txt"));
         String target=original.get(0);long ordinal=Long.parseLong(original.get(2));
         g.type("stock.target",target);g.click("stock.lookup");
-        g.check(g.read("status").contains("Posted")&&g.read("status").contains(target),"Original after restart "+g.read("status"));
+        g.check(g.read("status").contains("Posted")&&g.read("status").contains(g.visibleId(target)),"Original after restart "+g.read("status"));
         g.check(original.get(1).equals(key(target)),"Same saved request "+original.get(1));g.click("stock.confirm");
         facts(target,multi?3:1,ordinal);stock(A,multi?0:3,3);if(multi)stock(B,1,1);
     }

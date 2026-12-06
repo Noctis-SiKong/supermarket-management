@@ -83,7 +83,7 @@ public final class CorrectionAccessProbe {
             case "refresh" -> g.click("receipt.refresh");
             case "open" -> f.open(CorrectionEditFixture.MISSING);
             case "current" -> {
-                g.check(f.id.equals(g.read("receipt.id")),"The open button targets the already displayed receipt "+f.id);
+                g.check(g.visibleId(f.id).equals(g.read("receipt.id")),"The open button targets the already displayed receipt "+f.id);
                 g.click("receipt.open");
             }
             default -> throw new IllegalArgumentException(entry);

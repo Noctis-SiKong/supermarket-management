@@ -34,12 +34,12 @@ public final class InventoryGuiProbe {
     }
     void opening(String b,int q)throws Exception{
         tab(1);g.combo("stock.mode","OPENING");g.type("stock.barcode",b);g.type("stock.quantity",""+q);g.type("stock.source","开店交接清单");g.click("stock.preview");g.click("stock.confirm");
-        g.check(g.read("status").contains("OPEN-"),"Opening posted: "+g.read("status"));}
+        g.check(g.read("status").contains(g.read("stock.target"))&&g.sourceId(g.read("stock.target")).startsWith("OPEN-"),"Opening posted: "+g.read("status"));}
     void balances(String b,int w,int s)throws Exception{
         var p=g.ui.inventory.products(g.ui.session(),b).get(0);
         g.check(w==p.warehouse()&&s==p.shelf(),b+" W/S="+p.warehouse()+"/"+p.shelf());}
     String newDelivery(String b,int q)throws Exception{
-        tab(0);g.click("receipt.new");String id=g.read("receipt.id");addLine(b,q);return id;}
+        tab(0);g.click("receipt.new");String id=g.sourceId(g.read("receipt.id"));addLine(b,q);return id;}
     void addLine(String b,int q)throws Exception{g.type("receipt.barcode",b);g.type("receipt.quantity",""+q);g.click("receipt.add");}
     void open(String id)throws Exception{tab(0);g.type("receipt.id",id);g.click("receipt.open");}
     void saveId(String name,String value)throws Exception{Files.writeString(g.output.resolve(name+".txt"),value);}
@@ -157,7 +157,7 @@ public final class InventoryGuiProbe {
     }
     String transfer(String code,int n)throws Exception{
         tab(1);g.combo("stock.mode","TRANSFER");g.type("stock.barcode",code);g.type("stock.quantity",""+n);g.click("stock.preview");g.click("stock.confirm");
-        String result=g.read("status");g.check(result.contains("TR-"),"Transfer posted "+result);return result.substring(result.indexOf("TR-"));
+        String result=g.read("status");String label=g.read("stock.target");g.check(result.contains(label)&&g.sourceId(label).startsWith("TR-"),"Transfer posted "+result);return g.sourceId(label);
     }
     void reversalStart()throws Exception{
         login("manager.demo");addProduct(first,"青禾甲","4");addProduct(second,"青禾乙","4");String id=newDelivery(first,5);addLine(second,5);g.click("receipt.submit");g.click("receipt.approve");saveId("ab-receipt",id);
@@ -165,7 +165,7 @@ public final class InventoryGuiProbe {
     void reverse(String id)throws Exception{g.click("nav.history");g.type("history.query",id);g.click("history.open");g.click("history.reverse");g.type("reverse.reason","已核实原单录入错误");g.click("reverse.preview");}
     void reversalFinish()throws Exception{
         String receipt=savedId("ab-receipt"),tr=savedId("b-transfer");login("manager.demo");reverse(receipt);
-        g.check(g.read("reverse.details").contains(tr),"Later B/W−2 source "+tr);g.click("reverse.confirm");g.check(g.read("status").contains("blocked"),"Whole receipt reversal rejected: "+g.read("status"));g.shot("ac06-blocked");balances(first,5,0);balances(second,3,2);
+        g.check(g.read("reverse.details").contains(g.visibleId(tr)),"Later B/W−2 source "+tr);g.click("reverse.confirm");g.check(g.read("status").contains("blocked"),"Whole receipt reversal rejected: "+g.read("status"));g.shot("ac06-blocked");balances(first,5,0);balances(second,3,2);
         reverse(tr);g.click("reverse.confirm");balances(second,5,0);relog("clerk.a");g.check(g.edt(()->GuiDriver.find(g.ui,"reverse.confirm")==null),"No clerk authorization action");
         boolean denied=false;try{new Reversal(g.ui.store()).confirm(g.ui.session(),Store.key(),"CLERK-REFUSED",receipt,3,"Wrong delivery");}catch(SecurityException expected){denied=true;}g.check(denied,"Direct clerk authorization also rejected");
         relog("admin.demo");reverse(receipt);g.click("reverse.confirm");g.shot("ac06-reversed");balances(first,0,0);balances(second,0,0);audit(receipt);audit(tr);
@@ -183,7 +183,7 @@ public final class InventoryGuiProbe {
         g.click("stock.new");g.type("stock.barcode",cloth);g.type("stock.source","开店交接清单");g.combo("stock.position","S");
         g.type("stock.quantity","5");g.click("stock.preview");g.click("stock.confirm");balances(cloth,5,5);
         relog("clerk.a");String tr=transfer(cloth,5);g.click("nav.checkout");g.type("sale.search",cloth);g.click("sale.find");g.type("sale.qty","2");g.click("sale.add");g.click("sale.confirm");
-        String sale=g.read("sale.document").split(" ")[0];balances(cloth,0,8);relog("manager.demo");long before=counter();g.click("nav.history");
+        String sale=g.sourceId(g.read("sale.document").split(" ")[0]);balances(cloth,0,8);relog("manager.demo");long before=counter();g.click("nav.history");
         for(String id:List.of(tr,sale)){g.type("history.query",id);g.click("history.find");g.click("history.open");g.check(g.read("history.detail").contains("clerk.a"),"Source "+id+" points to clerk.a");g.click("history.back");}
         balances(cloth,0,8);g.check(counter()==before,"Physical fixture 7; book 8 and ordinal unchanged after both source reads");audit(tr);audit(sale);
     }

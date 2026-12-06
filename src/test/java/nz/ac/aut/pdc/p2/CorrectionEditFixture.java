@@ -117,7 +117,7 @@ final class CorrectionEditFixture {
             var t=page.table;int row=t.getSelectedRow(),image=page.images.getSelectedIndex();
             if(row<0||image<0)return false;
             var identity=page.lines.get(row);
-            return id.equals(page.number)&&id.equals(page.target.getText())&&line.equals(identity.id())&&identity.quantity()==expected
+            return id.equals(page.number)&&g.visibleId(id).equals(page.target.getText())&&line.equals(identity.id())&&identity.quantity()==expected
                     &&CODE.equals(t.getValueAt(row,1))&&t.getValueAt(row,2).toString().matches(expected+"\\s*\\D+")
                     &&page.note.getText().equals(explanation)&&slot.equals(page.slots.get(image).id())
                     &&page.newBytes.containsKey(slot)==dirty&&Arrays.equals(page.image(image),bytes);

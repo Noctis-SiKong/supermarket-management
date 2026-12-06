@@ -44,6 +44,7 @@ public final class Store implements AutoCloseable {
     private static final Map<Path,Integer> openStores=new HashMap<>();
     private static final Map<Path,Map<String,Guard>> guardSets=new HashMap<>();
     private final Map<String,String> sessions=new ConcurrentHashMap<>();
+    private final Map<String,String> issuedNumbers=new ConcurrentHashMap<>();
     final Path path;
     private volatile boolean closed;
     private volatile Consumer<String> faults=point->{};
@@ -64,9 +65,25 @@ public final class Store implements AutoCloseable {
     public static String id(String prefix) { return prefix+"-"+key(); }
     public String number(String prefix) {
         // Reserving a readable label never implies that a customer has paid or that a document exists.
-        return transaction(Connection.TRANSACTION_READ_COMMITTED,c->BusinessNumbers.available(c,prefix));
+        return transaction(Connection.TRANSACTION_READ_COMMITTED,c->DocumentNumbers.isDocumentPrefix(prefix)
+                ?DocumentNumbers.allocate(c,prefix,LocalDate.now(Startup.BUSINESS_ZONE)):BusinessNumbers.available(c,prefix));
     }
     public String publicNumber(String internal) {
+        return publicNumber(internal,false);
+    }
+    public String publicNumber(String internal,boolean chinese) {
+        if(internal==null||internal.isEmpty())return internal;
+        String reference=issuedNumbers.get(internal);
+        if(reference==null){
+            reference=transaction(Connection.TRANSACTION_READ_COMMITTED,c->(String)Sql.one(c,
+                    "SELECT reference_id FROM document_number WHERE internal_id=?",internal).get("REFERENCE_ID"));
+            if(reference!=null)issuedNumbers.put(internal,reference);
+        }
+        if(reference!=null)return DocumentNumbers.localized(reference,chinese);
+        if(DocumentNumbers.canonical(internal)!=null)return DocumentNumbers.localized(internal,chinese);
+        return originalNumber(internal);
+    }
+    public String originalNumber(String internal) {
         if(!BusinessNumbers.legacy(internal))return internal;
         return transaction(Connection.TRANSACTION_READ_COMMITTED,c->{
             var row=Sql.one(c,"SELECT public_id FROM number_alias WHERE internal_id=?",internal);
@@ -74,6 +91,9 @@ public final class Store implements AutoCloseable {
         });
     }
     public String internalNumber(String displayed) {
+        String reference=DocumentNumbers.canonical(displayed);
+        if(reference!=null)return transaction(Connection.TRANSACTION_READ_COMMITTED,c->(String)Sql.one(c,
+                "SELECT internal_id FROM document_number WHERE reference_id=?",reference).getOrDefault("INTERNAL_ID",reference));
         if(displayed==null || !displayed.matches("[A-Z]{1,12}-[0-9]{6,}"))return displayed;
         return transaction(Connection.TRANSACTION_READ_COMMITTED,c->{
             var row=Sql.one(c,"SELECT internal_id FROM number_alias WHERE public_id=?",displayed);
@@ -174,8 +194,12 @@ public final class Store implements AutoCloseable {
                 Timestamp time=Timestamp.from(Instant.now());
                 Sql.update(c,"INSERT INTO op_result(request_key,commit_ordinal,completed_at,receipt_snapshot) VALUES (?,?,?,'')",key,next,time);
                 String snapshot=Objects.requireNonNull(action.apply(new Tx(c,a,key,target,next,time)));
-                String pointer=Sql.one(c,"SELECT document_id FROM document WHERE document_id=?",target).isEmpty()?null:target;
-                if(pointer!=null)BusinessNumbers.registerSourceLines(c,target);
+                var document=Sql.one(c,"SELECT kind,created_at FROM document WHERE document_id=?",target);
+                String pointer=document.isEmpty()?null:target;
+                if(pointer!=null){
+                    DocumentNumbers.register(c,target,(String)document.get("KIND"),(Timestamp)document.get("CREATED_AT"));
+                    BusinessNumbers.registerSourceLines(c,target);
+                }
                 Sql.update(c,"UPDATE op_result SET receipt_snapshot=?,document_id=? WHERE request_key=?",snapshot,pointer,key);
                 Sql.update(c,"UPDATE commit_counter SET last_ordinal=? WHERE singleton_id=1",next);
                 hit("BEFORE_BUSINESS_COMMIT");
@@ -256,8 +280,10 @@ public final class Store implements AutoCloseable {
             var node=JSON.readTree(envelope).path("input");
             Long version=null;
             for(String field:List.of("version","expectedVersion","draftVersion")) if(node.hasNonNull(field)) {version=node.get(field).asLong();break;}
+            Timestamp accepted=Timestamp.from(Instant.now());
             Sql.update(c,"INSERT INTO op_intent(request_key,kind,actor_id,canonical_input,content_hash,target_id,draft_id,expected_version,created_at) VALUES (?,?,?,?,?,?,?,?,?)",
-                    key,kind,a.id(),envelope,digest(envelope),target,h.get("DOCUMENT_ID"),version,Timestamp.from(Instant.now()));
+                    key,kind,a.id(),envelope,digest(envelope),target,h.get("DOCUMENT_ID"),version,accepted);
+            DocumentNumbers.registerIntent(c,target,kind,accepted);
             BusinessNumbers.register(c,target);
             if(replaces!=null && Sql.update(c,"UPDATE op_intent SET superseded_by=? WHERE request_key=? AND superseded_by IS NULL",key,replaces)!=1)
                 throw new IllegalStateException("Original request changed / 原请求已更新");

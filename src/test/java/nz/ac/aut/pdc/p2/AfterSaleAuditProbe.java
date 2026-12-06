@@ -60,7 +60,7 @@ public final class AfterSaleAuditProbe {
     private void quality(boolean split,boolean leaveSaved)throws Exception{
         price();d.check(shelf(CUP)==2,"Seeded replacement shelf 2 at current price 10.00");
         if(split&&!leaveSaved)legacyDraft();
-        d.click("nav.after");String id=d.read("after.id");voucher(ORIGINAL);surrender(true,DISPOSITION,split?"":CUP);
+        d.click("nav.after");String id=d.sourceId(d.read("after.id"));voucher(ORIGINAL);surrender(true,DISPOSITION,split?"":CUP);
         if(leaveSaved){
             d.click("after.save");
             Files.writeString(d.output.resolve("quality-draft-id.txt"),id);
@@ -142,7 +142,7 @@ public final class AfterSaleAuditProbe {
         d.check(cell(0,3).contains("Opened")&&cell(0,3).contains("Quality issue")&&cell(0,4).equals(DISPOSITION),
                 "Reopened form retained visible facts and disposition");
         append(CUP);postEven(id);history(id);checkHistory(id);
-        d.click("nav.after");d.click("after.new");String later=d.read("after.id");voucher(ORIGINAL);
+        d.click("nav.after");d.click("after.new");String later=d.sourceId(d.read("after.id"));voucher(ORIGINAL);
         d.combo("after.kind","REFUND");d.type("after.reason","Unused");d.type("after.disposition","Return to manager");
         d.click("after.add");d.click("after.save");d.click("after.preview");d.click("after.confirm");
         d.check(d.read("after.settlement").contains("Completed")&&count("select count(*) from money_entry where document_id=? and amount_signed=-8",later)==1,
@@ -176,7 +176,7 @@ public final class AfterSaleAuditProbe {
             var basket=List.of(new Sales.Item("SL-TISSUE-AUDIT",TISSUE,2));
             d.ui.sales.confirm(other,"SALE-TISSUE-AUDIT",basket,d.ui.sales.quote(other,basket),true,Store.key());
         }finally{store.logout(other);}
-        d.click("nav.after");String id=d.read("after.id");voucher(ORIGINAL);
+        d.click("nav.after");String id=d.sourceId(d.read("after.id"));voucher(ORIGINAL);
         surrender(true,"Tray A","");surrender(true,"Tray B","");
         append(CUP);
         d.check(d.read("status").contains("Select the matching returned item")&&d.table("after.items").getRowCount()==2,

@@ -13,7 +13,7 @@ final class HistoryPage extends DeskForm {
     private final JPanel detail=card(new BorderLayout(6,6)), lists=card(new BorderLayout(6,6));
     private final CardLayout mode=new CardLayout();
     private final JPanel body=new JPanel(mode);
-    private final JTabbedPane tabs=new JTabbedPane();
+    private final JTabbedPane tabs=named(new JTabbedPane(),"history.tabs");
     private History.Detail selected;
     private List<Map<String,Object>> docs=List.of(),moves=List.of();
 
@@ -59,7 +59,7 @@ final class HistoryPage extends DeskForm {
         ui.language(()->{
             tabs.setTitleAt(0,ui.actor().role().equals("CLERK")?ui.t("My documents","本人单据"):ui.t("All store documents","全店单据"));
             if(tabs.getTabCount()>1)tabs.setTitleAt(1,ui.t("Product movements","商品流水"));
-            renderDocs();if(selected!=null)renderDetail();
+            renderDocs();renderMoves();if(selected!=null)renderDetail();
         });
     }
     static String value(Map<String,Object> row,String... keys){
@@ -77,7 +77,9 @@ final class HistoryPage extends DeskForm {
     }
     void movements(String barcode){product.setText(barcode);tabs.setSelectedIndex(1);trace();}
     private void trace(){
-        moves=ui.history.movements(ui.session(),product.getText().trim());
+        moves=ui.history.movements(ui.session(),product.getText().trim());renderMoves();
+    }
+    private void renderMoves(){
         var data=new ArrayList<Object[]>();
         for(var m:moves)data.add(new Object[]{number(value(m,"DOCUMENT_ID")),
                 value(m,"ACTOR_ID","CONFIRMED_BY","CREATED_BY"),place(value(m,"POSITION")),value(m,"QUANTITY_DELTA"),time(m,"COMPLETED_AT")});
@@ -115,7 +117,7 @@ final class HistoryPage extends DeskForm {
             default -> ui.t("Store transaction","门店业务");
         };
     }
-    private String number(String id){return id.isEmpty()?"":ui.store().publicNumber(id);}
+    private String number(String id){return id.isEmpty()?"":ui.number(id);}
     private String time(Map<String,Object> row,String... keys){
         for(String key:keys)if(row.get(key) instanceof java.sql.Timestamp ts)
             return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(java.time.ZoneId.of("Asia/Shanghai")).format(ts.toInstant());
@@ -125,7 +127,11 @@ final class HistoryPage extends DeskForm {
     private void renderDetail(){
         var h=selected.header();var b=new StringBuilder();
         b.append(term(value(h,"KIND"))).append("   ·   ").append(term(value(h,"STATUS"))).append('\n');
-        line(b,ui.t("Receipt number","单号"),number(value(h,"DOCUMENT_ID")));
+        String internal=value(h,"DOCUMENT_ID");
+        line(b,ui.t("Document number","单号"),number(internal));
+        String original=ui.store().originalNumber(internal);
+        line(b,ui.t("Original reference","原单号"),original);
+        if(!original.equals(internal))line(b,ui.t("First issued number","最初发出的单号"),internal);
         line(b,ui.t("Handled by","经办人"),value(h,"CONFIRMED_BY","CREATED_BY")+"    "+time(h,"CONFIRMED_AT","CREATED_AT"));
         line(b,ui.t("Original document","相关原单"),number(value(h,"TARGET_DOCUMENT_ID")));
         line(b,ui.t("Reversed under","冲销单号"),number(value(h,"REVERSED_BY")));
