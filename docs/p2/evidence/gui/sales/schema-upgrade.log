@@ -1,0 +1,10 @@
+prepare executable SHA-256 89EAE980930D409F48A36D79D252FF5F08CCE5AD192A87323F9D88B5E5AEB030
+phase=prepare pid=101872 schema=1 database=D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-language\upgrade-probe\case-5f5c55e96bc64ab8af406d1d5e8a4c18\store actor=clerk.a target=AS-PREP original=SL-DEMO-01 key=00000000-0000-4000-a001-000000000001
+Original reviewed amount +2.00; customer payment verified; quote basis 168ac8c938fb869669d40d3dfe259bfd483639dd57e201b8de68f154abaf5f27
+Recovery before retry UNPOSTED original input SHA-256 bbba82d47e6e1a39341c2146a770b947e59525cd9616d6e10f184394d106fc62
+payment rows=0 replacement shelf=3 remaining=2 units / 16.00 CNY
+retry executable SHA-256 E4DEE9FB3BA69661852A521881C333F1A5D251F80BA8A74A19C9934068F74437
+phase=retry pid=62772 schema=2 database=D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-language\upgrade-probe\case-5f5c55e96bc64ab8af406d1d5e8a4c18\store actor=clerk.a target=AS-PREP original=SL-DEMO-01 key=00000000-0000-4000-a001-000000000001
+Recovery before retry UNPOSTED original input SHA-256 bbba82d47e6e1a39341c2146a770b947e59525cd9616d6e10f184394d106fc62
+Original result {"target":"AS-PREP","amount":2.0,"dispositions":["Hold for manager"]}
+payment rows=1 replacement shelf=2 remaining=1 units / 8.00 CNY

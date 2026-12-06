@@ -1,16 +1,18 @@
-Stage ac03-exchange-first | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-verification-r3\gui-databases\sales\ac03-exchange-first\store | JVM 82512
+Stage ac03-exchange-first | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-language\gui-dbs-reviewed\sales\ac03-exchange-first\store | JVM 105972
   Signed in as manager.demo
   Signed in as clerk.a
   Initial original line 3 units / 10.00
   Net refund 6.67
   Exchange credit 3.33 regardless of entered order
-  After-sale completed in GUI AS-f1e9e97d-d936-43a0-b9b9-581af91aac53
+  Checked visible labels and rendered table/combo values in ac03-exchange-first-preview.png
+  After-sale completed in GUI AS-001010
   Completed exactly once D2 11 -> 12
   Exactly one -6.67
   Two surrendered lines record disposition
   Issued last replacement from shelf
-target=AS-f1e9e97d-d936-43a0-b9b9-581af91aac53 | requests/posted effects=[{"COMMIT_ORDINAL":10,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"status\":\"RECORDED\",\"target\":\"AS-f1e9e97d-d936-43a0-b9b9-581af91aac53\"}","REQUEST_KEY":"cbac8ad7-fbea-499d-968a-3d0917ccaf0f"},{"COMMIT_ORDINAL":11,"KIND":"AFTERSALE_SAVE","RECEIPT_SNAPSHOT":"{\"version\":2,\"target\":\"AS-f1e9e97d-d936-43a0-b9b9-581af91aac53\"}","REQUEST_KEY":"7f06bcc5-4fb6-4c14-8bf8-216d7e69744d"},{"COMMIT_ORDINAL":12,"KIND":"AFTERSALE_CONFIRM","RECEIPT_SNAPSHOT":"{\"target\":\"AS-f1e9e97d-d936-43a0-b9b9-581af91aac53\",\"issues\":[{\"line\":{\"lineId\":\"OUT-7a4a5657-b527-475d-aea2-fe21d04fa243\",\"barcode\":\"82000402\",\"quantity\":1,\"qualityLineId\":null},\"name\":\"替换商品\",\"price\":3.33,\"amount\":3.33}],\"actor\":\"clerk.a\",\"dispositions\":[{\"remaining\":2,\"disposition\":\"柜台留存，待交店长\",\"amount\":3.33,\"quantity\":1,\"remainingAmount\":6.67,\"original\":\"SL-THREE\",\"loss\":\"LOSS-8ba1aa80-d394-4d74-9683-dde629d0263b\",\"line\":\"AL-eee2386c-7d9f-4480-8790-2c5e550628a1\"},{\"remaining\":0,\"disposition\":\"柜台留存，待交店长\",\"amount\":6.67,\"quantity\":2,\"remainingAmount\":0.00,\"original\":\"SL-THREE\",\"loss\":\"LOSS-1fd75a97-e613-4da3-8068-4f50884372c4\",\"line\":\"AL-d0c0d6be-cfd9-4287-94fc-630788aea589\"}],\"ordinal\":12,\"amount\":-6.67,\"shelf\":{\"82000402\":0}}","REQUEST_KEY":"f776bcda-e75b-4322-91fe-7e744545539a"}]
-Controlled-read audit [{"DETAIL_SNAPSHOT":"{\"returned_sale_line_ids\":[\"SL-THREE\"],\"key\":\"cbac8ad7-fbea-499d-968a-3d0917ccaf0f\",\"sale\":\"SALE-THREE\"}","DRAFT_ID":"AS-f1e9e97d-d936-43a0-b9b9-581af91aac53","EVENT_ID":"EV-154a70d2-bff2-41b7-8607-40b0f155aed5","READER_ID":"clerk.a","REQUEST_KEY":"cbac8ad7-fbea-499d-968a-3d0917ccaf0f","SALE_ID":"SALE-THREE","VERSION":1}]
+target=AS-001010 | requests/posted effects=[{"COMMIT_ORDINAL":10,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"target\":\"AS-001010\",\"status\":\"RECORDED\"}","REQUEST_KEY":"58f385aa-dbd1-4680-bb13-31b5044ef0d4"},{"COMMIT_ORDINAL":11,"KIND":"AFTERSALE_SAVE","RECEIPT_SNAPSHOT":"{\"target\":\"AS-001010\",\"version\":2}","REQUEST_KEY":"fd5c6302-641f-4643-ac21-5eb6ecd4db80"},{"COMMIT_ORDINAL":12,"KIND":"AFTERSALE_CONFIRM","RECEIPT_SNAPSHOT":"{\"issues\":[{\"line\":{\"lineId\":\"OUT-001012\",\"barcode\":\"82000402\",\"quantity\":1,\"qualityLineId\":null},\"name\":\"替换商品\",\"price\":3.33,\"amount\":3.33}],\"target\":\"AS-001010\",\"shelf\":{\"82000402\":0},\"amount\":-6.67,\"ordinal\":12,\"dispositions\":[{\"amount\":3.33,\"disposition\":\"柜台留存，待交店长\",\"remaining\":2,\"line\":\"AL-001011\",\"loss\":\"LOSS-83a2e942-7de4-4db4-9f73-3e5d56241dd2\",\"original\":\"SL-THREE\",\"remainingAmount\":6.67,\"quantity\":1},{\"amount\":6.67,\"disposition\":\"柜台留存，待交店长\",\"remaining\":0,\"line\":\"AL-001013\",\"loss\":\"LOSS-e17d0120-f8e0-440a-a10f-d5ee6e17c599\",\"original\":\"SL-THREE\",\"remainingAmount\":0.00,\"quantity\":2}],\"actor\":\"clerk.a\"}","REQUEST_KEY":"84c5cba9-39aa-4b7f-a5c8-851ed2dd20d7"}]
+Controlled-read audit [{"DETAIL_SNAPSHOT":"{\"sale\":\"SALE-THREE\",\"key\":\"58f385aa-dbd1-4680-bb13-31b5044ef0d4\",\"returned_sale_line_ids\":[\"SL-THREE\"]}","DRAFT_ID":"AS-001010","EVENT_ID":"EV-3f3dba0e-9b4a-4b52-a0f0-e20e1a9da4d7","READER_ID":"clerk.a","REQUEST_KEY":"58f385aa-dbd1-4680-bb13-31b5044ef0d4","SALE_ID":"SALE-THREE","VERSION":1}]
   Current original line 0 units / 0.00
   Exhausted original refused, no new effects
+  Checked visible labels and rendered table/combo values in ac03-exchange-first-exhausted.png
 PASS ac03-exchange-first

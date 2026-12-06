@@ -1,8 +1,9 @@
-Stage ac05-reopen | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-verification-r3\gui-databases\sales\ac05\store | JVM 91744
+Stage ac05-reopen | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-language\gui-dbs-reviewed\sales\ac05\store | JVM 74324
   Signed in as clerk.a
   Generic operation receipt contains no original-sale line projection
   Reauthorized post-restart replay returns original single line
-  No duplicate trace after restart at 589ca1b1-649c-4358-a6bf-e747c001dc1b
-target=AS-e1d7bd11-1fde-4b32-bcf8-c0aaa6f824b4 | requests/posted effects=[{"COMMIT_ORDINAL":19,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"status\":\"RECORDED\",\"target\":\"AS-e1d7bd11-1fde-4b32-bcf8-c0aaa6f824b4\"}","REQUEST_KEY":"589ca1b1-649c-4358-a6bf-e747c001dc1b"},{"COMMIT_ORDINAL":20,"KIND":"AFTERSALE_CANCEL","RECEIPT_SNAPSHOT":"{\"target\":\"AS-e1d7bd11-1fde-4b32-bcf8-c0aaa6f824b4\",\"status\":\"CANCELLED\"}","REQUEST_KEY":"f816bd55-b390-4342-aab2-947330722d5c"},{"COMMIT_ORDINAL":null,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":null,"REQUEST_KEY":"e6c0713c-7600-42ea-9d8a-0690d1d7609a"}]
-Controlled-read audit [{"DETAIL_SNAPSHOT":"{\"returned_sale_line_ids\":[\"SL-BOX-2\"],\"sale\":\"SALE-BOX\",\"key\":\"589ca1b1-649c-4358-a6bf-e747c001dc1b\"}","DRAFT_ID":"AS-e1d7bd11-1fde-4b32-bcf8-c0aaa6f824b4","EVENT_ID":"EV-467c88ee-4309-4240-a92f-5a3791a5a41d","READER_ID":"clerk.a","REQUEST_KEY":"589ca1b1-649c-4358-a6bf-e747c001dc1b","SALE_ID":"SALE-BOX","VERSION":1}]
+  No duplicate trace after restart at d638152f-6a9e-4cd4-9100-033efeecba7b
+  Checked visible labels and rendered table/combo values in ac05-reopened-trace.png
+target=AS-001012 | requests/posted effects=[{"COMMIT_ORDINAL":19,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":"{\"target\":\"AS-001012\",\"status\":\"RECORDED\"}","REQUEST_KEY":"d638152f-6a9e-4cd4-9100-033efeecba7b"},{"COMMIT_ORDINAL":20,"KIND":"AFTERSALE_CANCEL","RECEIPT_SNAPSHOT":"{\"status\":\"CANCELLED\",\"target\":\"AS-001012\"}","REQUEST_KEY":"2280f086-682d-4336-987c-f320913a566e"},{"COMMIT_ORDINAL":null,"KIND":"VOUCHER_READ","RECEIPT_SNAPSHOT":null,"REQUEST_KEY":"7f3374f1-18d4-41f7-a4c3-08c41220ded8"}]
+Controlled-read audit [{"DETAIL_SNAPSHOT":"{\"returned_sale_line_ids\":[\"SL-BOX-2\"],\"sale\":\"SALE-BOX\",\"key\":\"d638152f-6a9e-4cd4-9100-033efeecba7b\"}","DRAFT_ID":"AS-001012","EVENT_ID":"EV-2bcc2a84-8383-448e-a766-572eac77267e","READER_ID":"clerk.a","REQUEST_KEY":"d638152f-6a9e-4cd4-9100-033efeecba7b","SALE_ID":"SALE-BOX","VERSION":1}]
 PASS ac05-reopen

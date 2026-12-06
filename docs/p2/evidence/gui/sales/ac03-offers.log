@@ -1,12 +1,17 @@
-Stage ac03-offers | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-verification-r3\gui-databases\sales\ac03-offers\store | JVM 64456
+Stage ac03-offers | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\sales-language\gui-dbs-reviewed\sales\ac03-offers\store | JVM 109164
   Signed in as manager.demo
   Saved promotion via GUI REDUCE-10
   Saved promotion via GUI PAY-90
   Signed in as clerk.a
   Three lines, winning checkout payable 20.00
   Displayed discounts [3.33, 3.33, 3.34]
+  English product and package unit
+  Chinese product and package unit
+  Language changes retain basket and price without a write
+  Checked visible labels and rendered table/combo values in ac03-offer-comparison.png
   Sale confirmation D2 11 -> 12
-  Stable-line order [{LINE_ID=SL-159c2614-af3e-4d6b-a8ad-eb944626a5ae, DISCOUNT_AMOUNT=3.34, PAID_AMOUNT=6.66}, {LINE_ID=SL-5d5f5ae7-e1b2-449e-b26a-36627d6e4db0, DISCOUNT_AMOUNT=3.33, PAID_AMOUNT=6.67}, {LINE_ID=SL-cfd3066f-cd64-4a98-96b0-ae380740770e, DISCOUNT_AMOUNT=3.33, PAID_AMOUNT=6.67}]
+  Checked visible labels and rendered table/combo values in ac03-offer-history.png
+  Stable-line order [{LINE_ID=SL-001013, DISCOUNT_AMOUNT=3.34, PAID_AMOUNT=6.66}, {LINE_ID=SL-001014, DISCOUNT_AMOUNT=3.33, PAID_AMOUNT=6.67}, {LINE_ID=SL-001015, DISCOUNT_AMOUNT=3.33, PAID_AMOUNT=6.67}]
   Derby one +20.00 payment
-target=SALE-cdcd2cfa-11b6-45e5-a6d4-5fce51c0f918 | requests/posted effects=[{"COMMIT_ORDINAL":12,"KIND":"SALE_CONFIRM","RECEIPT_SNAPSHOT":"{\"lines\":[{\"lineId\":\"SL-cfd3066f-cd64-4a98-96b0-ae380740770e\",\"barcode\":\"82000301\",\"name\":\"青禾方盒\",\"unit\":\"件\",\"quantity\":1,\"price\":10.00,\"gross\":10.00,\"discount\":3.33,\"paid\":6.67,\"eligible\":true},{\"lineId\":\"SL-159c2614-af3e-4d6b-a8ad-eb944626a5ae\",\"barcode\":\"82000302\",\"name\":\"晴湾方盒\",\"unit\":\"件\",\"quantity\":1,\"price\":10.00,\"gross\":10.00,\"discount\":3.34,\"paid\":6.66,\"eligible\":true},{\"lineId\":\"SL-5d5f5ae7-e1b2-449e-b26a-36627d6e4db0\",\"barcode\":\"82000303\",\"name\":\"林溪方盒\",\"unit\":\"件\",\"quantity\":1,\"price\":10.00,\"gross\":10.00,\"discount\":3.33,\"paid\":6.67,\"eligible\":true}],\"ordinal\":12,\"amount\":20.00,\"shelf\":{\"82000301\":0,\"82000302\":0,\"82000303\":0},\"target\":\"SALE-cdcd2cfa-11b6-45e5-a6d4-5fce51c0f918\",\"promotion\":\"{\\\"barcodes\\\":[\\\"82000301\\\",\\\"82000302\\\",\\\"82000303\\\"],\\\"endsOn\\\":\\\"2026-12-06\\\",\\\"id\\\":\\\"REDUCE-10\\\",\\\"kind\\\":\\\"REDUCTION\\\",\\\"payPercent\\\":null,\\\"priority\\\":null,\\\"reduction\\\":10.00,\\\"startsOn\\\":\\\"2026-12-06\\\",\\\"threshold\\\":30.00}\",\"actor\":\"clerk.a\"}","REQUEST_KEY":"ec4b8184-f55e-4a83-866b-7a7633cab249"}]
+target=SALE-001011 | requests/posted effects=[{"COMMIT_ORDINAL":12,"KIND":"SALE_CONFIRM","RECEIPT_SNAPSHOT":"{\"promotion\":\"{\\\"barcodes\\\":[\\\"82000301\\\",\\\"82000302\\\",\\\"82000303\\\"],\\\"endsOn\\\":\\\"2026-12-06\\\",\\\"id\\\":\\\"REDUCE-10\\\",\\\"kind\\\":\\\"REDUCTION\\\",\\\"payPercent\\\":null,\\\"priority\\\":null,\\\"reduction\\\":10.00,\\\"startsOn\\\":\\\"2026-12-06\\\",\\\"threshold\\\":30.00}\",\"actor\":\"clerk.a\",\"lines\":[{\"lineId\":\"SL-001013\",\"barcode\":\"82000301\",\"name\":\"青禾方盒\",\"unit\":\"件\",\"quantity\":1,\"price\":10.00,\"gross\":10.00,\"discount\":3.34,\"paid\":6.66,\"eligible\":true},{\"lineId\":\"SL-001014\",\"barcode\":\"82000302\",\"name\":\"晴湾方盒\",\"unit\":\"件\",\"quantity\":1,\"price\":10.00,\"gross\":10.00,\"discount\":3.33,\"paid\":6.67,\"eligible\":true},{\"lineId\":\"SL-001015\",\"barcode\":\"82000303\",\"name\":\"林溪方盒\",\"unit\":\"件\",\"quantity\":1,\"price\":10.00,\"gross\":10.00,\"discount\":3.33,\"paid\":6.67,\"eligible\":true}],\"ordinal\":12,\"amount\":20.00,\"shelf\":{\"82000301\":0,\"82000302\":0,\"82000303\":0},\"target\":\"SALE-001011\"}","REQUEST_KEY":"455a5b99-af6f-4f36-87e9-993f47a182f7"}]
 PASS ac03-offers
