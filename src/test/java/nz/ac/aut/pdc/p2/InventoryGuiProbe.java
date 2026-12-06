@@ -77,8 +77,28 @@ public final class InventoryGuiProbe {
         String id=savedId("cloth-id");login("clerk.a");open(id);g.row("receipt.lines",0);g.check(g.read("receipt.quantity").equals("2"),"New JVM restored 2 units");
         g.type("receipt.quantity","1");g.click("receipt.edit");g.confirm("receipt.cancelEdit");g.row("receipt.lines",0);g.check(g.read("receipt.quantity").equals("2"),"Cancel restored 2/B");
         g.click("receipt.submit");balances(cloth,5,0);g.check(g.edt(()->GuiDriver.find(g.ui,"receipt.approve")==null),"Clerk has no approval action");
-        relog("manager.demo");open(id);g.check(g.read("receipt.state").contains("Pending review"),"Pending submission v5");g.row("receipt.lines",0);g.check(g.read("receipt.warehouse").equals("5")&&g.read("receipt.shelf").equals("0"),"Selected delivery line has warehouse 5 and available shelf 0 in the balance group");g.shot("ac02-review-wide");
-        g.edt(()->{g.ui.setSize(740,690);g.ui.validate();return null;});g.tab("receipt.narrow",1);g.check(g.read("receipt.imageState").equals("Pending review")&&g.edt(()->{var badge=(JLabel)g.component("receipt.imageState");return badge.getVisibleRect().width>=badge.getPreferredSize().width;}),"The narrow image view retains the fully visible pending review status");g.shot("ac02-review-narrow-image");g.tab("receipt.narrow",0);g.shot("ac02-review-narrow-lines");g.check(g.table("receipt.lines").getSelectedRow()==0,"Narrow image tab returns to the same selected line");
+        relog("manager.demo");open(id);
+        g.check(g.read("receipt.state").contains("Pending review"),"Pending submission v5");
+        g.row("receipt.lines",0);
+        g.check(g.read("receipt.warehouse").equals("5") && g.read("receipt.shelf").equals("0"),
+                "Selected delivery line has warehouse 5 and available shelf 0 in the balance group");
+        g.shot("ac02-review-wide");
+        g.edt(()->{g.ui.setSize(740,690);g.ui.validate();return null;});
+        g.tab("receipt.narrow",1);
+        boolean statusFits=g.edt(()->{
+            var badge=(JLabel)g.component("receipt.imageState");
+            return badge.getVisibleRect().width>=badge.getPreferredSize().width;
+        });
+        g.check(statusFits && g.read("receipt.imageState").equals("Pending review"),
+                "The narrow image view retains the fully visible pending review status");
+        g.shot("ac02-review-narrow-image");
+        g.tab("receipt.narrow",0);
+        g.check(g.edt(()->{
+            var value=(JLabel)g.component("receipt.warehouse");
+            return value.getVisibleRect().height==value.getHeight();
+        }),"Warehouse balance stays fully readable after switching back");
+        g.shot("ac02-review-narrow-lines");
+        g.check(g.table("receipt.lines").getSelectedRow()==0,"Narrow image tab returns to the same selected line");
         g.edt(()->{g.ui.setSize(1160,780);g.ui.validate();return null;});g.type("receipt.reviewOpinion","已逐件核实");g.click("receipt.approve");balances(cloth,7,0);g.click("receipt.lookup");balances(cloth,7,0);
         var svc=new Receipt(g.ui.store());byte[] original=svc.readImage(g.ui.session(),id,2,1),updated=svc.readImage(g.ui.session(),id,5,1);
         g.check(Arrays.equals(Files.readAllBytes(source()),original)&&!Arrays.equals(original,updated),"Same-name source replaced, original and corrected BLOBs differ; approved="+ReceiptImage.hash(updated));

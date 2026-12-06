@@ -72,7 +72,9 @@ final class ReceiptPage extends DeskForm {
         imageEdits.add(edit("receipt.removeImage","Remove","移除图",()->{int i=images.getSelectedIndex();if(i>=0){newBytes.remove(slots.remove(i).id());refreshImages();}}));attachmentActions.add(imageEdits);imagePanel.add(attachmentActions,BorderLayout.SOUTH);
         comparison=new JPanel(new BorderLayout());comparison.setOpaque(false);body.add(comparison);
         returnReason.setEditable(false);returnReason.setOpaque(false);returnReason.setLineWrap(true);returnReason.setWrapStyleWord(true);returnReason.setForeground(MUTED);returnReason.setBorder(BorderFactory.createEmptyBorder(8,8,3,8));body.add(returnReason);
-        narrow.setName("receipt.narrow");layoutComparison(false);ui.language(()->{if(small&&narrow.getTabCount()==2){narrow.setTitleAt(0,ui.t("Delivery lines","到货明细"));narrow.setTitleAt(1,ui.t("Original images","票据原图"));}refreshState();int selected=table.getSelectedRow();String code=barcode.getText(),units=quantity.getText();refreshLines();refreshImages();if(selected>=0&&selected<lines.size())table.setRowSelectionInterval(selected,selected);barcode.setText(code);quantity.setText(units);});
+        narrow.setName("receipt.narrow");narrow.addChangeListener(e->{
+            if(small&&narrow.isShowing())SwingUtilities.invokeLater(this::revealNarrowCard);
+        });layoutComparison(false);ui.language(()->{if(small&&narrow.getTabCount()==2){narrow.setTitleAt(0,ui.t("Delivery lines","到货明细"));narrow.setTitleAt(1,ui.t("Original images","票据原图"));}refreshState();int selected=table.getSelectedRow();String code=barcode.getText(),units=quantity.getText();refreshLines();refreshImages();if(selected>=0&&selected<lines.size())table.setRowSelectionInterval(selected,selected);barcode.setText(code);quantity.setText(units);});
         addComponentListener(new ComponentAdapter(){public void componentResized(ComponentEvent e){layoutComparison(getWidth()<880);}});
         JPanel correction=flow();correctionActions=correction;noteField=entry("Correction explanation","补正说明",note);correction.add(noteField);correction.add(correctionSave=edit("receipt.save","Save draft / correction","暂存草稿或补正",()->save(false)));
         correction.add(correctionSubmit=edit("receipt.submit","Submit for review","提交审核",this::submit));correction.add(correctionCancel=action("receipt.cancelEdit","Cancel edit","取消编辑",()->{
@@ -130,6 +132,16 @@ final class ReceiptPage extends DeskForm {
     }
     private JButton edit(String id,String en,String zh,Runnable action){var b=action(id,en,zh,action);editControls.add(b);return b;}
     private JButton review(String id,String en,String zh,Runnable action){var b=action(id,en,zh,action);reviewControls.add(b);return b;}
+    private void revealNarrowCard(){
+        if(!small||!narrow.isShowing())return;
+        JViewport viewport=(JViewport)SwingUtilities.getAncestorOfClass(JViewport.class,narrow);
+        if(viewport!=null){
+            Component page=viewport.getView();
+            int top=SwingUtilities.convertPoint(narrow,0,0,page).y;
+            int limit=Math.max(0,page.getHeight()-viewport.getExtentSize().height);
+            viewport.setViewPosition(new Point(viewport.getViewPosition().x,Math.min(top,limit)));
+        }
+    }
     private void layoutComparison(boolean compact){
         if(comparison.getComponentCount()>0 && compact==small)return;
         small=compact;imageState.setVisible(small);comparison.removeAll();narrow.removeAll();
