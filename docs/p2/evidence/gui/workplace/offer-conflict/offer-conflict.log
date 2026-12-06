@@ -1,0 +1,10 @@
+Stage offer-conflict | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\workplace\offer-conflict\store | JVM 47848
+  Signed in as manager.demo
+  Original quote at 90% for tissues
+  Signed in as admin.demo
+  Old promotion form rejected with no ordinal: Promotion changed. Check discount and scope
+  Checked visible labels and rendered table/combo values in promotion-stale.png
+  Whole saved configuration at 80% for original scope
+  Reviewed replacement scope posted as one version
+  Original sale retains its 90% snapshot, paid 3.60 · SALE-001002 [{DOCUMENT_ID=SALE-001002, AMOUNT_SIGNED=3.60, REQUEST_KEY=489a5ca0-6352-4ba0-8105-391be15702c2}]
+PASS offer-conflict

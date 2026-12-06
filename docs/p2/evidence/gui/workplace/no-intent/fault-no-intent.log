@@ -1,0 +1,7 @@
+Stage fault-no-intent | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\workplace\no-intent\store | JVM 92820
+  Signed in as clerk.a
+  Authorized line SL-DEMO-01, original units/value 2/16.00
+  Reviewed additional collection 2.00 on saved draft AS-001003
+  Document AS-001003 · SL-DEMO-01 · traces=1 allocated=0/0.00 loss=0 travel cup W/S=0/3 surrendered cup W/S=0/2 money=[] intent/result=[] ordinal=5
+Customer handed over 2.00; explicit Confirm transaction follows. Fault no-intent target AS-001003
+  Checked visible labels and rendered table/combo values in ac04-prepared-no-intent.png

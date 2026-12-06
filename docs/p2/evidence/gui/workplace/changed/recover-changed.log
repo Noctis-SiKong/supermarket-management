@@ -1,0 +1,11 @@
+Stage recover-changed | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\workplace\changed\store | JVM 95740
+  Signed in as clerk.a
+  Automatic login lookup is read-only on original target · This transaction has not been posted · ordinal 5
+  Document AS-001003 · SL-DEMO-01 · traces=1 allocated=0/0.00 loss=0 travel cup W/S=0/3 surrendered cup W/S=0/2 money=[] intent/result=[{REQUEST_KEY=e6c1490f-f5ba-46d0-8159-c51a4a71e597, COMMIT_ORDINAL=null}] ordinal=5
+  Replacement operation completed with revised disposition
+  Sealed e6c1490f-f5ba-46d0-8159-c51a4a71e597 points to replacement 984a9b6b-e8dc-40db-857a-8991397be3eb
+  Original payment is marked as replaced without exposing a request key
+  Document AS-001003 · SL-DEMO-01 · traces=1 allocated=1/8.00 loss=1 travel cup W/S=0/2 surrendered cup W/S=0/2 money=[{DOCUMENT_ID=AS-001003, AMOUNT_SIGNED=2.00, REQUEST_KEY=984a9b6b-e8dc-40db-857a-8991397be3eb}] intent/result=[{REQUEST_KEY=e6c1490f-f5ba-46d0-8159-c51a4a71e597, COMMIT_ORDINAL=null}, {REQUEST_KEY=984a9b6b-e8dc-40db-857a-8991397be3eb, COMMIT_ORDINAL=7}] ordinal=7
+  Second read returns posted result at unchanged ordinal 7
+  Checked visible labels and rendered table/combo values in ac04-reopened-changed.png
+PASS recover-changed

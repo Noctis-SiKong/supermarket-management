@@ -1,0 +1,9 @@
+Stage recover-lost | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\workplace\lost\store | JVM 79296
+  Signed in as clerk.a
+  Automatic login lookup is read-only on original target · Posted · ordinal 6
+  Document AS-001003 · SL-DEMO-01 · traces=1 allocated=1/8.00 loss=1 travel cup W/S=0/2 surrendered cup W/S=0/2 money=[{DOCUMENT_ID=AS-001003, AMOUNT_SIGNED=2.00, REQUEST_KEY=e0b84838-c3e7-4d2a-b1c8-cf297267583f}] intent/result=[{REQUEST_KEY=e0b84838-c3e7-4d2a-b1c8-cf297267583f, COMMIT_ORDINAL=6}] ordinal=6
+  Lost response resolves to original payment and disposition
+  Document AS-001003 · SL-DEMO-01 · traces=1 allocated=1/8.00 loss=1 travel cup W/S=0/2 surrendered cup W/S=0/2 money=[{DOCUMENT_ID=AS-001003, AMOUNT_SIGNED=2.00, REQUEST_KEY=e0b84838-c3e7-4d2a-b1c8-cf297267583f}] intent/result=[{REQUEST_KEY=e0b84838-c3e7-4d2a-b1c8-cf297267583f, COMMIT_ORDINAL=6}] ordinal=6
+  Second read returns posted result at unchanged ordinal 6
+  Checked visible labels and rendered table/combo values in ac04-reopened-lost.png
+PASS recover-lost

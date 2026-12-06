@@ -1,0 +1,15 @@
+Stage grade-reopen | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\workplace\grading\store | JVM 88712
+  New JVM reopened same database in English
+  Signed in as clerk.a
+  Own original SALE-001005 clerk.a +8.00 [{DOCUMENT_ID=SALE-001005, AMOUNT_SIGNED=8.00, REQUEST_KEY=b4797d16-3cf0-42cf-a8cf-84957eef1a33}]
+  Initial business date retained for SALE-DEMO-01
+  Checked visible labels and rendered table/combo values in checkout-reopened-history.png
+  Rejected four packs · Qinghe tissues · Only 3 packs on shelf, 4 requested. · ordinal 5
+  Checked visible labels and rendered table/combo values in checkout-shortage.png
+  Authorized line SL-DEMO-01, original units/value 2/16.00
+  Reviewed additional collection 2.00 on saved draft AS-001010
+  Checked visible labels and rendered table/combo values in grading-exchange-complete.png
+  Exchange completed · AS-001010
+  Document AS-001010 · SL-DEMO-01 · traces=1 allocated=1/8.00 loss=1 travel cup W/S=0/2 surrendered cup W/S=0/2 money=[{DOCUMENT_ID=AS-001010, AMOUNT_SIGNED=2.00, REQUEST_KEY=d6decc48-11c7-490b-9322-68b313ca0e7a}] intent/result=[{REQUEST_KEY=d6decc48-11c7-490b-9322-68b313ca0e7a, COMMIT_ORDINAL=8}] ordinal=8
+  Actual surrendered-item disposition is retrievable
+PASS grade-reopen

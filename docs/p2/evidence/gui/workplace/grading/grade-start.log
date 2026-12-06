@@ -1,0 +1,17 @@
+Stage grade-start | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\workplace\grading\store | JVM 61508
+  Default startup in English
+  Signed in as manager.demo
+  RCV-DEMO-01 pending, delivered 4 pieces W/S 2/0
+  Checked visible labels and rendered table/combo values in receipt-pending-wide.png
+  Checked visible labels and rendered table/combo values in receipt-pending-narrow.png
+  Cloth approved under original receipt. W/S 6/0
+  Wrong password refused, login remains available
+  Signed in as clerk.a
+  English product name, unit, amount and payment action
+  Checked visible labels and rendered table/combo values in checkout-before-payment-en.png
+  Changing language preserves the basket and updates displayed product and payment action
+  Awaiting payment for two packs; due 8.00; W/S 10/5
+  Checked visible labels and rendered table/combo values in checkout-before-payment.png
+  Checked visible labels and rendered table/combo values in checkout-completed.png
+  Completed SALE-001005 W/S 10/3 [{DOCUMENT_ID=SALE-001005, AMOUNT_SIGNED=8.00, REQUEST_KEY=b4797d16-3cf0-42cf-a8cf-84957eef1a33}]
+PASS grade-start

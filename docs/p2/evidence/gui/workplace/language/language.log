@@ -1,0 +1,11 @@
+Stage language | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\workplace\language\store | JVM 54388
+  Checked visible labels and rendered table/combo values in login-english.png
+  Both language choices appear on English sign-in
+  Checked visible labels and rendered table/combo values in login-chinese.png
+  Sign-in translated
+  Signed in as manager.demo
+  Form, original text and session retained across two language changes; ordinal 3
+  Exactly one save after language changes
+  Checked visible labels and rendered table/combo values in product-language.png
+  Sign-out preserves Chinese
+PASS language

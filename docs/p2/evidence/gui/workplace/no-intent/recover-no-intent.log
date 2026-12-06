@@ -1,0 +1,10 @@
+Stage recover-no-intent | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\workplace\no-intent\store | JVM 81700
+  Signed in as clerk.a
+  Automatic login lookup is read-only on original target · No local posting for this document · ordinal 5
+  Document AS-001003 · SL-DEMO-01 · traces=1 allocated=0/0.00 loss=0 travel cup W/S=0/3 surrendered cup W/S=0/2 money=[] intent/result=[] ordinal=5
+  No committed preparation at original process exit
+  Fresh preview and explicit new request completed
+  Document AS-001003 · SL-DEMO-01 · traces=1 allocated=1/8.00 loss=1 travel cup W/S=0/2 surrendered cup W/S=0/2 money=[{DOCUMENT_ID=AS-001003, AMOUNT_SIGNED=2.00, REQUEST_KEY=d34ba64e-2114-4e37-b4e2-acfc93b11161}] intent/result=[{REQUEST_KEY=d34ba64e-2114-4e37-b4e2-acfc93b11161, COMMIT_ORDINAL=6}] ordinal=6
+  Second read returns posted result at unchanged ordinal 6
+  Checked visible labels and rendered table/combo values in ac04-reopened-no-intent.png
+PASS recover-no-intent

@@ -1,0 +1,10 @@
+Stage sale-recovery | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-verified-bd81d11d\project\target\gui-54aecf0c3fce4a4896f5e3ad77beab05\databases\workplace\sale-recovery\store | JVM 67700
+  Signed in as clerk.a
+  Failed JDBC quote gives a readable English message
+  No Derby exception appears in the Chinese inline message
+  An unavailable quote has no payable amount
+  Checked visible labels and rendered table/combo values in sale-quote-unavailable.png
+  Sale was not posted; original key 7749879b-83c8-4dbb-bf04-6e9a0edad3d7
+  Saved basket restored under original sale number; quote has zero writes
+  Original-sale retry posted +8.00 exactly once [{DOCUMENT_ID=SALE-001002, AMOUNT_SIGNED=8.00, REQUEST_KEY=7749879b-83c8-4dbb-bf04-6e9a0edad3d7}]
+PASS sale-recovery
