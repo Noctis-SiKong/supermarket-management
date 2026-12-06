@@ -24,7 +24,7 @@ final class ReceiptLineNavigator extends JPanel {
     private String previousQuery="";
 
     ReceiptLineNavigator(Desktop ui,JTable table,List<Receipt.Line> lines,List<Inventory.Product> products) {
-        super(new BorderLayout(0,7));
+        super(new BorderLayout());
         this.ui=ui;this.table=table;this.lines=lines;this.products=products;
         normalRowHeight=table.getRowHeight();
         table.setIntercellSpacing(new Dimension(0,1));
@@ -35,6 +35,7 @@ final class ReceiptLineNavigator extends JPanel {
         table.getColumnModel().getColumn(0).setPreferredWidth(260);
         setOpaque(false);
         search.setOpaque(false);
+        search.setBorder(BorderFactory.createEmptyBorder(0,0,7,0));
         search.add(query,BorderLayout.CENTER);
         JButton next=DeskForm.named(ui.button("Find next","定位下一项",this::findNext),"receipt.nextMatch");
         search.add(next,BorderLayout.EAST);
@@ -45,6 +46,8 @@ final class ReceiptLineNavigator extends JPanel {
         range.setForeground(DeskForm.MUTED);
         range.setFont(range.getFont().deriveFont(Font.PLAIN,12f));
         range.setHorizontalAlignment(SwingConstants.TRAILING);
+        range.setBorder(BorderFactory.createEmptyBorder(2,0,0,0));
+        add(range,BorderLayout.SOUTH);
         scroll.getViewport().addChangeListener(event->updateRange());
         scroll.getViewport().addComponentListener(new ComponentAdapter(){
             @Override public void componentResized(ComponentEvent event){revealSelection();}
@@ -98,12 +101,10 @@ final class ReceiptLineNavigator extends JPanel {
         int height=table.getTableHeader().getPreferredSize().height+visibleRows*rowHeight;
         scroll.setPreferredSize(new Dimension(380,height));
         search.setVisible(longReceipt);
-        range.setVisible(table.getRowCount()>0);
+        range.setVisible(longReceipt);
         updateRange();
         revalidate();
     }
-
-    JLabel rangeLabel(){return range;}
 
     void reset(){query.setText("");scroll.getViewport().setViewPosition(new Point());}
     Point position(){return scroll.getViewport().getViewPosition();}

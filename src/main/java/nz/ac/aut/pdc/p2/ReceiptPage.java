@@ -32,7 +32,7 @@ final class ReceiptPage extends DeskForm {
     final JLabel staff=new JLabel();
     final List<Inventory.Product> products=new ArrayList<>();
     final ReceiptStockSummary balances;
-    final JPanel receiptMeta=stack(),lineFooter=stack();
+    final JPanel receiptMeta=stack();
     JPanel imagePicker,noteField;
     final ReceiptLineNavigator lineNavigator;
     final JComboBox<String> images=named(new JComboBox<>(),"receipt.images");
@@ -50,6 +50,7 @@ final class ReceiptPage extends DeskForm {
     ReceiptPage(Desktop ui){
         super(ui,"Goods receipts","到货与收货审核");pageSession=ui.session();service=new Receipt(ui.store());recovery=new ReceiptRecovery(ui.store());
         setBorder(BorderFactory.createEmptyBorder(6,16,6,16));
+        linePanel.setBorder(BorderFactory.createEmptyBorder(15,18,8,18));
         ((BorderLayout)getLayout()).setVgap(4);
         pageTitle.setFont(pageTitle.getFont().deriveFont(19f));
         JPanel headingRow=new JPanel(new BorderLayout(14,0));
@@ -83,14 +84,13 @@ final class ReceiptPage extends DeskForm {
         lineNavigator=new ReceiptLineNavigator(ui,table,lines,products);
         JPanel summary=new JPanel(new BorderLayout(8,0));summary.setOpaque(false);
         staff.setForeground(MUTED);summary.add(staff,BorderLayout.CENTER);
-        summary.add(lineNavigator.rangeLabel(),BorderLayout.LINE_END);
         summary.setBorder(BorderFactory.createEmptyBorder(2,0,4,0));summary.setAlignmentX(Component.LEFT_ALIGNMENT);
         receiptMeta.add(summary);linePanel.add(lineNavigator,BorderLayout.CENTER);
         balances=new ReceiptStockSummary(ui);balances.setAlignmentX(Component.LEFT_ALIGNMENT);receiptMeta.add(balances);
         editor=flow();editor.add(entry("Barcode","条码",barcode));editor.add(entry("Delivered units","实到数量",quantity));
         editor.add(edit("receipt.add","Add line","添加行",()->lineEdit(false)));editor.add(edit("receipt.edit","Update selected","修改所选行",()->lineEdit(true)));
         editor.add(edit("receipt.remove","Remove line","移除行",this::removeSelectedLine));
-        lineFooter.add(editor);linePanel.add(lineFooter,BorderLayout.SOUTH);
+        linePanel.add(editor,BorderLayout.SOUTH);
         JPanel imageTools=new JPanel(new BorderLayout(6,0));imageTools.setOpaque(false);
         JLabel imageTitle=heading("Delivery images","收货票据");imageTools.add(imageTitle,BorderLayout.WEST);
         JPanel imageStatus=new JPanel(new FlowLayout(FlowLayout.TRAILING,5,0));imageStatus.setOpaque(false);
