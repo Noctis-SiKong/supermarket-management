@@ -16,13 +16,17 @@ import javax.swing.SwingUtilities;
 /** Checks actual review controls in the pending receipt used for the bilingual AC02 route. */
 final class ReceiptReviewAlignment {
     static void checkLayouts(GuiDriver g) throws Exception {
+        checkLayouts(g,"receipt-review-actions");
+    }
+
+    static void checkLayouts(GuiDriver g,String filename) throws Exception {
         List<String> failures=new ArrayList<>();
         for (String locale : List.of("zh", "en")) {
             g.click("language."+locale);
             for (boolean narrow : List.of(false, true)) {
                 g.edt(()->{g.ui.setSize(narrow?740:1160,narrow?690:780);g.ui.validate();return null;});
                 if (narrow) g.tab("receipt.narrow",0);
-                String name="receipt-review-actions-"+(narrow?"narrow":"wide")+"-"+locale;
+                String name=filename+"-"+(narrow?"narrow":"wide")+"-"+locale;
                 String error=g.edt(()->measure(g,locale,narrow,name));
                 g.shot(name);
                 if (!error.isEmpty()) failures.add(name+" "+error);
@@ -47,7 +51,10 @@ final class ReceiptReviewAlignment {
         // A single normal vertical scroll must reveal both field captions, inputs and decisions.
         Rectangle region=bounds(opinion,page);
         for (JComponent control : group) region.add(bounds(control,page));
-        if (!narrow) region.add(bounds(receipt.imagePanel,page));
+        if (!narrow) {
+            Rectangle withCard=region.union(bounds(receipt.imagePanel,page));
+            if(withCard.height<=port.getExtentSize().height)region=withCard;
+        }
         int maxY=Math.max(0,page.getHeight()-port.getExtentSize().height);
         int centerY=(int)Math.round(region.getCenterY()-port.getExtentSize().height/2.0);
         port.setViewPosition(new Point(port.getViewPosition().x,Math.min(maxY,Math.max(0,centerY))));
@@ -76,10 +83,14 @@ final class ReceiptReviewAlignment {
                 errors.add("actions do not form a full, equal-height row below the fields");
         } else {
             Rectangle card=bounds(receipt.imagePanel,g.ui);
-            g.log("  Delivery image card="+card+", center="+card.getCenterX()+", decision center="+decisions.getCenterX());
-            if (!receipt.imagePanel.isShowing() || card.isEmpty() || !view.contains(card)
+            int cardGap=decisions.y-card.y-card.height;
+            g.log("  Delivery image card="+card+", center="+card.getCenterX()+", decision center="+decisions.getCenterX()+", gap="+cardGap);
+            if (!receipt.imagePanel.isShowing() || card.isEmpty() || (region.contains(bounds(receipt.imagePanel,page)) && !view.contains(card))
                     || Math.abs(card.getCenterX()-decisions.getCenterX())>2 || decisions.y<card.y+card.height)
                 errors.add("decisions must be centered beneath the visible delivery image card");
+            if(receipt.view.form().note().isBlank() && receipt.view.opinion()==null
+                    && cardGap>opinionLabel.getHeight()+24)
+                errors.add("gap below the image card exceeds the review captions and margins");
             if (!sameEdges(field,back) || !sameEdges(field,post) || combo.x+combo.width>back.x)
                 errors.add("actions float above, below or over the input row");
         }

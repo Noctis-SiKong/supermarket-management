@@ -35,57 +35,157 @@ public final class ReceiptImageLayoutProbe {
     }
 
     private void run() throws Exception {
-        List<Receipt.Line> lines=ReceiptManyLinesProbe.registerDrinks(store,manager);
-        var first=lines.get(0);
-        Delivery shortReceipt=prepare(List.of(new Receipt.Line(store.number("RL"),first.barcode(),first.quantity())),
-                List.of(samples.get(0),samples.get(2)));
+        List<Receipt.Line> lines=ReceiptDrinks.register(store,manager);
+        var shortImages=ReceiptEvidenceSample.create(true);
+        Delivery shortReceipt=prepare(lines.subList(0,1),List.of(shortImages.get(0),shortImages.get(2)));
         Delivery longReceipt=prepare(lines,samples);
+        var goods=ReceiptDrinks.GOODS;
+        Delivery five=prepare(lines.subList(0,5),List.of(
+                ReceiptEvidenceSample.make("五款饮品到货",1000,600,goods.subList(0,5))));
+        Delivery six=prepare(lines.subList(0,6),List.of(
+                ReceiptEvidenceSample.make("六款饮品到货",1000,600,goods.subList(0,3)),
+                ReceiptEvidenceSample.make("六款饮品续页",600,1000,goods.subList(3,6))));
         g.click("language.zh");g.click("nav.inventory");g.tab("inventory.tabs",0);
-        long before=ordinal();
+        var ledger=ledger(manager,longReceipt.receipt().id());
         for(boolean narrow:List.of(false,true)){
-            int width=narrow?740:1160,height=narrow?690:780;
-            g.edt(()->{g.ui.setSize(width,height);g.ui.validate();return null;});
-            g.log("Window "+width+" x "+height+"; bounds below are component rectangles in frame pixels");
-            Layout baseline=null;
-            Rectangle landscapeFit=null;
-            for(Delivery delivery:List.of(shortReceipt,longReceipt)){
-                String id=delivery.receipt().id();
-                g.type("receipt.id",id);g.click("receipt.open");
-                if(narrow){g.tab("receipt.narrow",0);g.tab("receipt.narrow",1);}
-                for(int slot=0;slot<delivery.images().size();slot++){
-                    int index=slot;
-                    var sample=delivery.images().get(slot);
-                    g.edt(()->{
-                        var picker=(JComboBox<?>)g.component("receipt.images");
-                        picker.requestFocusInWindow();picker.setSelectedIndex(index);
-                        return null;
-                    });
-                    Preview preview=checkPreview(sample);
-                    Layout current=preview.layout();
-                    String detail=id+" · "+delivery.receipt().form().lines().size()+" lines · slot "+(slot+1)+" · "+sample.title();
-                    g.log(detail+" · canvas "+current.canvas()+" · action "+current.viewOriginal());
-                    if(baseline==null)baseline=current;
-                    g.check(baseline.equals(current),"Preview canvas and original action stay in place");
-                    if(sample.width()>sample.height()){
-                        if(landscapeFit==null)landscapeFit=preview.fittedImage();
-                        g.check(landscapeFit.equals(preview.fittedImage()),"Landscape notes of either resolution fill the same rectangle");
-                    }
-                    g.check(Arrays.equals(sample.original().bytes(),receipts.readImage(manager,id,delivery.receipt().version(),slot+1)),
-                            "Authorized original bytes match SHA-256 "+sample.original().digest());
-                    String size=narrow?"narrow":"wide";
-                    if(delivery==longReceipt){
-                        String shape=List.of("landscape","small","portrait").get(slot);
-                        g.shot("receipt-image-"+size+"-"+shape+"-zh");
-                        checkOriginalWindow(sample);
-                    } else if(slot==0)g.shot("receipt-image-"+size+"-one-line-zh");
-                }
-            }
+            resize(narrow);
+            String size=narrow?"narrow":"wide";
+            Preview oneLine=measure(shortReceipt,narrow,"one-line");
+            Preview fiveLines=measure(five,narrow,null);
+            Preview sixLines=measure(six,narrow,null);
+            Preview manyLines=measure(longReceipt,narrow,"long");
+            g.check(oneLine.layout.canvas.getSize().equals(fiveLines.layout.canvas.getSize())
+                    && sixLines.layout.canvas.getSize().equals(manyLines.layout.canvas.getSize()),
+                    "Tier boundary: 1/5 compact, 6/24 large, "+size);
+            g.check(manyLines.fittedImage.width>oneLine.fittedImage.width
+                            && manyLines.fittedImage.height>oneLine.fittedImage.height,
+                    "Actual landscape pixels increase from "+oneLine.fittedImage.getSize()+" to "+manyLines.fittedImage.getSize());
+            if(narrow)g.tab("receipt.narrow",0);
+            JTable table=g.table("receipt.lines");
+            int row=table.getRowCount()-1;
+            g.edt(()->{table.setRowSelectionInterval(row,row);table.scrollRectToVisible(table.getCellRect(row,0,true));return null;});
+            String product=g.edt(()->table.getValueAt(row,0).toString());
+            if(narrow)g.tab("receipt.narrow",1);
+            selectImage(1);
+            var port=g.edt(()->(JViewport)SwingUtilities.getAncestorOfClass(JViewport.class,table));
+            Point linePosition=g.edt(port::getViewPosition);
+            ReceiptOriginalViewerProbe.check(g,samples,size);
+            if(narrow)g.check(g.edt(()->((JTabbedPane)g.component("receipt.narrow")).getSelectedIndex()==0),
+                    "Closing the viewer returns directly to the selected delivery line");
+            g.check(g.edt(()->table.getSelectedRow()==row && product.equals(table.getValueAt(row,0))
+                    && table.getCellRect(row,0,true).intersects(port.getViewRect())
+                    && Math.abs(linePosition.y-port.getViewPosition().y)<table.getRowHeight()),
+                    "Viewer returned to "+longReceipt.receipt.id()+" / "+product+" at prior line scroll "+linePosition);
+            g.shot("receipt-viewer-return-"+size+"-zh");
+            if(narrow)g.tab("receipt.narrow",1);
+            g.check(g.edt(()->((JComboBox<?>)g.component("receipt.images")).getSelectedIndex()==1),
+                    "Page retains the second image after closing the viewer");
+            g.click("language.en");
+            g.shot("receipt-image-"+size+"-long-en");
+            ReceiptOriginalViewerProbe.englishControls(g,samples.get(1),size);
+            resize(!narrow);
+            if(!narrow)g.tab("receipt.narrow",1);
+            g.check(g.edt(()->table.getSelectedRow()==row && ((JComboBox<?>)g.component("receipt.images")).getSelectedIndex()==1),
+                    "Changing window width retains selected product and ticket");
+            open(shortReceipt.receipt().id(),narrow);
+            g.shot("receipt-image-"+size+"-one-line-en");
+            g.click("language.zh");
         }
-        g.check(before==ordinal(),"Viewing all images leaves successful sequence "+before);
+        for(Delivery delivery:List.of(shortReceipt,longReceipt)){
+            open(delivery.receipt.id(),false);
+            ReceiptReviewAlignment.checkLayouts(g,"receipt-review-"+delivery.receipt.form().lines().size());
+        }
+        var after=ledger(manager,longReceipt.receipt().id());
+        g.check(ledger.equals(after),"View, page, zoom, resize, language and close leave ledger unchanged: "+after);
+        open("RCV-DEMO-01",true);
+        g.check(g.edt(()->!((JButton)g.component("receipt.viewImage")).isEnabled()),"No original viewer for a receipt without images");
+        open(five.receipt.id(),true);
+        JDialog single=g.openReceiptOriginal();
+        try{g.check(g.edt(()->!GuiDriver.find(single,"receipt.original.previous").isEnabled()
+                &&!GuiDriver.find(single,"receipt.original.next").isEnabled()),"Single image has no available paging actions");}
+        finally{g.edt(()->{single.dispose();return null;});}
+        checkRevokedRound(six);
     }
 
-    private long ordinal(){
-        return store.read(manager,(c,a)->Sql.count(c,"SELECT last_ordinal FROM commit_counter"));
+    private void resize(boolean narrow) throws Exception {
+        g.edt(()->{g.ui.setSize(narrow?740:1160,narrow?690:780);g.ui.validate();return null;});
+    }
+
+    private void open(String id,boolean narrow) throws Exception {
+        resize(narrow);
+        g.type("receipt.id",id);g.click("receipt.open");
+        if(narrow){g.tab("receipt.narrow",0);g.tab("receipt.narrow",1);}
+    }
+
+    private void selectImage(int index) throws Exception {
+        g.edt(()->{((JComboBox<?>)g.component("receipt.images")).setSelectedIndex(index);g.ui.validate();return null;});
+    }
+
+    private Preview measure(Delivery delivery,boolean narrow,String capture) throws Exception {
+        String id=delivery.receipt().id();
+        open(id,narrow);
+        Preview baseline=null;
+        for(int slot=0;slot<delivery.images().size();slot++){
+            if(delivery.images().size()>1)selectImage(slot);
+            var sample=delivery.images().get(slot);
+            // Bring the full figure into the page viewport at this scroll position.
+            g.edt(()->{
+                var action=(JButton)g.component("receipt.viewImage");
+                ReceiptPage page=(ReceiptPage)SwingUtilities.getAncestorOfClass(ReceiptPage.class,action);
+                page.imagePanel.scrollRectToVisible(new Rectangle(page.imagePanel.getSize()));
+                return null;
+            });
+            Preview preview=checkPreview(sample);
+            g.log(id+" · "+delivery.receipt().form().lines().size()+" lines · slot "+(slot+1)+" · "+sample.title()
+                    +" · canvas "+preview.layout.canvas+" · action "+preview.layout.viewOriginal);
+            if(baseline==null)baseline=preview;
+            g.check(baseline.layout.equals(preview.layout),"Preview canvas and original action stay in place within a receipt");
+            if(sample.width()>sample.height())
+                g.check(baseline.fittedImage.equals(preview.fittedImage),"Landscape notes of either resolution fill the same rectangle");
+            g.check(Arrays.equals(sample.original().bytes(),receipts.readImage(manager,id,delivery.receipt().version(),slot+1)),
+                    "Authorized original v"+delivery.receipt.version()+" slot "+(slot+1)+" matches SHA-256 "+sample.original().digest());
+            String size=narrow?"narrow":"wide";
+            if("long".equals(capture))g.shot("receipt-image-"+size+"-"+List.of("landscape","small","portrait").get(slot)+"-zh");
+            else if(capture!=null&&slot==0)g.shot("receipt-image-"+size+"-"+capture+"-zh");
+        }
+        return baseline;
+    }
+
+    private java.util.Map<String,Object> ledger(Store.Session observer,String document) {
+        return store.read(observer,(c,a)->java.util.Map.of(
+                "D2",Sql.count(c,"SELECT last_ordinal FROM commit_counter"),
+                "receipt",Sql.one(c,"SELECT status,version FROM document WHERE document_id=?",document),
+                "stock",Sql.rows(c,"SELECT l.barcode,s.position,SUM(s.quantity_delta) AS units,COUNT(*) AS postings FROM stock_entry s JOIN doc_line l ON s.source_line_id=l.line_id GROUP BY l.barcode,s.position ORDER BY l.barcode,s.position"),
+                "payments",Sql.rows(c,"SELECT document_id,amount_signed FROM money_entry ORDER BY money_entry_id"),
+                "reviews",Sql.count(c,"SELECT COUNT(*) FROM receipt_review")));
+    }
+
+    private void checkRevokedRound(Delivery original) throws Exception {
+        // Another connection submits this authorized clerk's round while its first image is open.
+        Store.Session observer=store.login("manager.demo","DemoManager26");
+        var id=original.receipt.id();
+        receipts.returnForCorrection(observer,Store.key(),id,original.receipt.version(),"Verify delivered units","clerk.a");
+        g.click("logout");g.login("clerk.b");g.click("nav.inventory");g.tab("inventory.tabs",0);
+        open(id,false);
+        g.check(g.edt(()->!((JButton)g.component("receipt.viewImage")).isEnabled()),"Unassigned clerk cannot open originals by receipt number");
+        g.click("logout");g.login("clerk.a");g.click("nav.inventory");g.tab("inventory.tabs",0);open(id,false);
+        selectImage(0);
+        var current=receipts.open(observer,id);
+        var counted=new Receipt.Form(current.form().lines(),"Delivery count verified",current.form().images());
+        receipts.save(g.ui.session(),Store.key(),id,current.version(),current.round(),counted,java.util.Map.of());
+        open(id,false);
+        JDialog dialog=g.openReceiptOriginal();
+        try{
+            var saved=receipts.open(observer,id);
+            receipts.submit(g.ui.session(),Store.key(),id,saved.version(),saved.round());
+            var before=ledger(observer,id);
+            g.edt(()->{((JButton)GuiDriver.find(dialog,"receipt.original.next")).doClick(0);return null;});
+            g.edt(()->null);
+            g.check(!dialog.isShowing() && g.edt(()->((JLabel)g.component("receipt.image")).getIcon()==null)
+                            && (g.read("status").contains("无权")||g.read("status").contains("cannot view")),
+                    "Paging rechecks current authority; closed correction round reveals no second original");
+            g.check(before.equals(ledger(observer,id)),"Denied paging produced zero ledger, version or sequence delta");
+        }finally{g.edt(()->{dialog.dispose();return null;});store.logout(observer);}
     }
 
     private Delivery prepare(List<Receipt.Line> lines,List<ReceiptEvidenceSample> images){
@@ -97,7 +197,8 @@ public final class ReceiptImageLayoutProbe {
             originals.put(slot,sample.original());
         }
         String id=store.number("RCV");
-        receipts.save(manager,Store.key(),id,0,null,new Receipt.Form(lines,"",slots),originals);
+        var ownLines=lines.stream().map(l->new Receipt.Line(Store.id("RL"),l.barcode(),l.quantity())).toList();
+        receipts.save(manager,Store.key(),id,0,null,new Receipt.Form(ownLines,"",slots),originals);
         var draft=receipts.open(manager,id);
         receipts.submit(manager,Store.key(),id,draft.version(),draft.round());
         return new Delivery(receipts.open(manager,id),images);
@@ -137,34 +238,6 @@ public final class ReceiptImageLayoutProbe {
         Graphics2D graphics=image.createGraphics();
         try { component.paint(graphics); } finally { graphics.dispose(); }
         return image;
-    }
-
-    private void checkOriginalWindow(ReceiptEvidenceSample sample) throws Exception {
-        JDialog dialog=g.openReceiptOriginal();
-        try{
-            g.edt(()->{
-                var view=(JComponent)GuiDriver.find(dialog,"receipt.originalView");
-                var scroll=(JScrollPane)GuiDriver.find(dialog,"receipt.originalScroll");
-                Dimension size=new Dimension(sample.width(),sample.height());
-                if(view==null||scroll==null||scroll.getViewport().getView()!=view||!size.equals(view.getPreferredSize()))
-                    throw new AssertionError("Original pixel dimensions or scroll view differ from "+size);
-                BufferedImage inspected=new BufferedImage(size.width,size.height,BufferedImage.TYPE_INT_RGB);
-                Graphics2D graphics=inspected.createGraphics();
-                try {
-                    for(int x:List.of(0,size.width-1))for(int y:List.of(0,size.height-1)){
-                        Rectangle edge=new Rectangle(x,y,1,1);
-                        view.scrollRectToVisible(edge);
-                        Rectangle visible=view.getVisibleRect();
-                        if(!visible.contains(edge))throw new AssertionError("Original corner "+edge+" outside "+visible);
-                        graphics.setClip(visible);
-                        view.paint(graphics);
-                    }
-                } finally {graphics.dispose();}
-                sample.checkCorners(inspected,new Rectangle(size));
-                g.log("  Original-size view "+size+" with all four corners reachable");
-                return null;
-            });
-        } finally {g.edt(()->{dialog.dispose();return null;});}
     }
 
 }
