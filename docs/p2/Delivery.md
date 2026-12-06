@@ -1,5 +1,22 @@
 # Running and verifying P2
 
+## Windows package for the consolidated user review
+
+The review package binds source and GUI drivers at `07ff131cbdc08d5f1dd950812136d6e5f43b024e` on `p2/development` to executable SHA-256 `C435483DED951705A7DD1AB1D781B166BE99C8E0EDF9BE2F5606FA1D3454350D`. The Windows build used JDK 17.0.8 and the Maven Wrapper with `.\mvnw.cmd -B --no-transfer-progress --offline -DskipTests package`. Production sources and test drivers compiled, packaging exited 0 and Surefire reported that test execution was skipped.
+
+Extract `PDC-P2-review-07ff131c.zip` into a writable directory. Open `Review/Review.html` for the illustrated checklist and `Review/Start-Review.cmd` for the application. The launcher verifies the packaged JAR and opens the supplied `Review/store`. Running `Start-Review.cmd --check` prints the resolved JAR, digest and database path without opening a window. The distributed ZIP has SHA-256 `1AE59AD3E69E2CC781ACE05D30203E7F77D16BFFF0EBCD1AF8A70588D8F6AEF2`. The launcher check and a byte comparison of all 218 extracted files completed on Windows.
+
+| Review item | Prepared sample and operation |
+|---|---|
+| Receiving workspace | Open pending receipts `RCV-20261207-1030` (one line, two images) and `RCV-20261207-1032` (24 lines, three images). Compare the outer top and bottom edges of both cards in the wide window. Separately inspect the bordered image preview, editing buttons, original-image action, and independent tab heights in the narrow window. |
+| Original image window | Page through the long receipt by mouse and arrow keys, maximize and restore using the title bar, zoom, fit and view at 100%. Return using the title bar and Escape. Clerk A can edit returned receipt `RCV-20261207-1078` and use `tickets/delivery-beta.png` as a pending replacement. |
+| Catalog browsing | The prepared database has 29 products. Count fully visible rows before and after enlarging the window. Search, open an item, and return to its selection, filter and scroll position. Eight rows at the initial wide size is the designer's comparison target. |
+| Catalog column edges | In both languages and window sizes follow the left edges of barcode, name and unit, and the right edges of price, warehouse and shelf. Barcode `00993300070001` identifies Morning Coast Orchard Cooperative Apple Juice at 128.50 per carton, with 124 in the warehouse and 7 on the shelf. |
+
+**Historical count.** An offline recount of the prior executable's unchanged archive identified 3,858 named assertions in 123 stages across 93 stores. The three interrupted image-preparation logs contributed three assertions each. The expected financial interruption exited 43. [Stage index, counting rule and reproduction](evidence/desktop-revision/README.md#counts-and-reproduction)
+
+**Decision status.** The consolidated user review is pending. The new candidate's JUnit, AC01–AC07, both business routes and specialist checks have no execution results for this delivery. After the user confirms the source commit and reviewed JAR digest, the chief designer runs JUnit on that source and the final desktop and business regression on that same JAR. Freeze is pending. [Route expectations](evidence/desktop-revision/routes.md)
+
 ## Windows desktop revision and consolidated review
 
 The local Windows candidate uses code and tests from `5294b52bc7d1f5c9e9f74003f847fcef03d9efc6`. Its assembly SHA-256 is `7E9C1F7844A8E1FF3106C6180B4DF61DE1B77BEAD39F4945522B05299192622A`. The eight changes cover the receiving, inventory, after-sales, history, reconciliation and promotions desks. The evidence distinguishes the automated run, developer visual inspection and the pending chief-designer and consolidated user review. [Results, commands and business accounts](evidence/desktop-revision/README.md) · [Same-size screen comparisons](evidence/desktop-revision/comparison/index.html) · [Role and page walkthrough](evidence/desktop-revision/page-walkthrough.csv)
