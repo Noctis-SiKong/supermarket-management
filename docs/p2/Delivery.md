@@ -1,12 +1,16 @@
 # Running and verifying P2
 
-## Windows JSON snapshot replacement candidate
+## Windows receiving desk candidate
+
+The tested local code is **`7076bb73d14a415ee2d390a6fcc645fe0651a36e`**. The Windows JAR SHA-256 is **`40E807942FB42FCE051E2ED6888A9ABE2CC33E3138C8F08FBB3B8E331675F679`**. The clean Wrapper run passed 286/286 JUnit tests with zero failures, errors or skips. The same JAR passed all 80 expected GUI stages, including AC01–AC07, the same-store grading route and both stock-registration recovery cases. The independent workday also ran in two fresh JVMs from that JAR and its original accounts were queried from a separate connection. The two revised desk tasks await separate human review. [Delivery and same-size comparisons](evidence/receiving-workspace/README.md) · [Per-scenario results](evidence/receiving-workspace/p2-results.md) · [Reviewer guide](evidence/receiving-workspace/review.md)
+
+## Archived Windows JSON snapshot replacement candidate
 
 The local Windows executable was built and tested at **`5e37bca921e632b609edd81561fdfc0cd1d2fd53`**. The build-A JAR SHA-256 is **`7D28DCAC3B8383B5B6CA55B45860811692B6CA900D90764F34D96FF135A17DB9`**. Launch it with `run.cmd` in the project root. Each of two independent clean Wrapper builds passed all 281 JUnit tests and packaged the application. Each ran 219 inherited P1 tests, nine new P1 tests and 53 P2 tests with zero failures, errors or skips. [Complete report and commands](evidence/snapshot-replacement/README.md) · [All individual test results](evidence/snapshot-replacement/junit-cases.csv)
 
 Real Windows handles denied atomic replacement during receipt creation and promoted sale confirmation. Releasing the handle after the first refusal let the original confirmation complete once. Holding it through the deadline returned `FAILED / PERSISTENCE_FAILED`; after reopening on the original bytes, an explicit same-key retry posted once. Each original business method also passed 300 additional runs. [Observed holds, original keys, receipts and accounts](evidence/snapshot-replacement/p1-results.md)
 
-Build A passed the independent workday and same-store grading routes, AC01–AC07, and the opening and loss recovery scenarios. The GUI run completed 77 stages across 52 fixture databases, with 895 named checks and 121 screenshots. The two-column checkout and wide/narrow approval layouts retain their accepted status. Navigation on a 24-line receipt and ticket preview/zoom perception each await independent human review. [P2 results by scenario](evidence/snapshot-replacement/p2-results.md) · [Independent query results](evidence/snapshot-replacement/p2-route-ledger.log) · [Archive of both builds and the desktop evidence](evidence/snapshot-replacement/acceptance.zip)
+Build A passed the independent workday and same-store grading routes, AC01–AC07, and the opening and loss recovery scenarios. The GUI run completed 77 stages across 52 fixture databases, with 895 named checks and 121 screenshots. The two-column checkout and wide/narrow approval layouts retain their accepted status. At that handoff, 24-line navigation and ticket preview/zoom perception awaited human review. The subsequent session on that executable informed the receiving desk revision above. [P2 results by scenario](evidence/snapshot-replacement/p2-results.md) · [Independent query results](evidence/snapshot-replacement/p2-route-ledger.log) · [Archive of both builds and the desktop evidence](evidence/snapshot-replacement/acceptance.zip)
 
 ## Archived Windows opening and loss recovery candidate
 
@@ -14,7 +18,7 @@ The preceding local Windows executable was built from **`081dd00f548430466228fe3
 
 The same JAR passed all seven GUI scenarios, the continuous grading route and 16 registration-specific GUI stages. The complete GUI run recorded 77 stages, 52 file databases, 895 named checks and 121 screenshots. The independent workday finished at 3/1 with five stock movements and one +8.00 payment on its original sale. Each of two full Wrapper runs passed 53/53 P2 tests and 218/219 inherited P1 tests. Each stopped before packaging on a failed assertion in the P1 JSON store tests. These are reported separately from the subsequent successful assembly and GUI verification. At that handoff the user elected to retain the P1 implementation. [Historical delivery report and exact commands](evidence/stock-registration/acceptance-report.md) · [JUnit evidence](evidence/stock-registration/junit-cases.csv) · [JFR and both failures](evidence/stock-registration/p1-investigation.zip) · [Packaged acceptance evidence](evidence/stock-registration/acceptance.zip)
 
-The A checkout and accepted wide/narrow receiving actions remain in use. The 24-line navigation and ticket zoom/perception checks each await independent human feedback. [Review screens and interactive fixture](evidence/stock-registration/visual-review.md)
+The A checkout and accepted wide/narrow receiving actions remain in use. At that handoff the 24-line navigation and ticket zoom/perception checks awaited independent human feedback. [Review screens and interactive fixture](evidence/stock-registration/visual-review.md)
 
 ## Archived Windows design-audit candidate
 

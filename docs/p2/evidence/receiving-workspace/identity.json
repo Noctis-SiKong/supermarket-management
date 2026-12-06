@@ -1,0 +1,39 @@
+{
+  "code": "7076bb73d14a415ee2d390a6fcc645fe0651a36e",
+  "jar": "40E807942FB42FCE051E2ED6888A9ABE2CC33E3138C8F08FBB3B8E331675F679",
+  "baselineJar": "7D28DCAC3B8383B5B6CA55B45860811692B6CA900D90764F34D96FF135A17DB9",
+  "inherited": 281,
+  "junit": {
+    "P1": 228,
+    "P2": 58
+  },
+  "newTests": [
+    [
+      "nz.ac.aut.pdc.p2.DocumentChoiceTest",
+      "deniedDraftLookupPreservesTheClerksExistingDraftAndVoucherGrant"
+    ],
+    [
+      "nz.ac.aut.pdc.p2.DocumentChoiceTest",
+      "receiptChoicesFollowTheLiveCorrectionRoundAndUseTheRegisteredDay"
+    ],
+    [
+      "nz.ac.aut.pdc.p2.DocumentChoiceTest",
+      "reviewerSeesTheReturnedSubmissionUntilTheAssignedClerkResubmits"
+    ],
+    [
+      "nz.ac.aut.pdc.p2.DocumentChoiceTest",
+      "stockAndDraftSummariesBelongToTheirOperatorAndNeverUseIntentTimeAsBusinessDate"
+    ],
+    [
+      "nz.ac.aut.pdc.p2.InventoryWorkflowTest",
+      "twoBrandsShareAProductNameButACompleteLeadingZeroBarcodeIsExact"
+    ]
+  ],
+  "stages": 80,
+  "stores": 55,
+  "namedChecks": 1199,
+  "screenshots": 202,
+  "sampleSource": "6FD20824D63785D869EDF6FD7FB251EC9E3796F72C015093C94FA52567E8162C",
+  "reviewSample": "811570ED48F951E9840D686CDB698628964FB0C7DE77F3807B60260F78D499A5",
+  "archive": "5386193A09E98A98AC6C6DBBE0731C7E0583DC591D13CBDE56AAD475A26A20CD"
+}
