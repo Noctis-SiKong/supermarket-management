@@ -184,7 +184,7 @@ public final class Desktop extends JFrame {
         JPanel head = new JPanel(new BorderLayout(18, 0));
         head.setBackground(Color.WHITE);
         head.setBorder(new EmptyBorder(9, 24, 6, 20));
-        JLabel name = label("Supermarket", "超市货物管理系统");
+        JLabel name = new JLabel();
         name.setIcon(new ImageIcon(storeIcon(34)));
         name.setIconTextGap(10);
         name.setForeground(DeskForm.INK);
@@ -205,6 +205,20 @@ public final class Desktop extends JFrame {
         }
         actions.add(languageSelector());
         head.add(actions, BorderLayout.EAST);
+        Runnable fitBrand=()->{
+            String title=t("Supermarket","超市货物管理系统");
+            Insets insets=head.getInsets();
+            int room=head.getWidth()-insets.left-insets.right-actions.getPreferredSize().width-18;
+            boolean compact=head.getWidth()>0 && room < name.getIcon().getIconWidth()+name.getIconTextGap()
+                    +name.getFontMetrics(name.getFont()).stringWidth(title);
+            name.setText(compact?"":title);
+            name.setToolTipText(title);
+            name.getAccessibleContext().setAccessibleName(title);
+        };
+        language(fitBrand);
+        head.addComponentListener(new ComponentAdapter(){
+            @Override public void componentResized(ComponentEvent event){fitBrand.run();}
+        });
         return head;
     }
 
@@ -284,7 +298,22 @@ public final class Desktop extends JFrame {
         add(header(), BorderLayout.NORTH);
         getRootPane().setDefaultButton(null);
         JPanel center = new JPanel(new BorderLayout());
-        JPanel nav = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0));
+        JPanel nav = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0)) {
+            @Override public Dimension getPreferredSize(){
+                Dimension size=super.getPreferredSize();
+                int width=getWidth();
+                if(width<=0 || size.width<=width)return size;
+                Insets pad=getInsets();
+                int available=width-pad.left-pad.right-8,used=0,lines=1,lineHeight=0;
+                for(Component action:getComponents()){
+                    Dimension button=action.getPreferredSize();
+                    if(used>0 && used+button.width>available){lines++;used=0;}
+                    used+=button.width+4;
+                    lineHeight=Math.max(lineHeight,button.height);
+                }
+                return new Dimension(width,pad.top+pad.bottom+lines*lineHeight);
+            }
+        };
         nav.setBackground(Color.WHITE);
         nav.setBorder(new EmptyBorder(1,21,8,12));
         deck = new JPanel(pages);
