@@ -1,0 +1,92 @@
+Recording exact-57.jfr, SHA-256 AA8FDF6A91457C64177F9D4244D9E3288747B49C4FCFC98379C1458493403BE6
+
+  startTime = 15:46:39.429
+  message = N/A
+  thrownClass = java.nio.file.AccessDeniedException (classLoader = bootstrap)
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Throwable.<init>(String) line: 273
+    java.lang.Exception.<init>(String) line: 67
+    java.io.IOException.<init>(String) line: 57
+    java.nio.file.FileSystemException.<init>(String, String, String) line: 82
+    java.nio.file.AccessDeniedException.<init>(String, String, String) line: 67
+    sun.nio.fs.WindowsException.translateToIOException(String, String) line: 89
+    sun.nio.fs.WindowsException.rethrowAsIOException(WindowsPath, WindowsPath) line: 103
+    sun.nio.fs.WindowsFileCopy.move(WindowsPath, WindowsPath, CopyOption[]) line: 317
+    sun.nio.fs.WindowsFileSystemProvider.move(Path, Path, CopyOption[]) line: 293
+    java.nio.file.Files.move(Path, Path, CopyOption[]) line: 1432
+    nz.ac.aut.pdc.infrastructure.JsonStore.save(JsonStore$Snapshot) line: 211
+    nz.ac.aut.pdc.infrastructure.JsonStore.submit(OperationContext, JsonCodec$BusinessRequest, WorkingCopy, ChangeSet) line: 190
+    nz.ac.aut.pdc.supermarket.app.AOperationsTest.execute(OperationContext, Object) line: 35
+    nz.ac.aut.pdc.supermarket.app.AOperationsTest.receiptNeedsCorrectionThenSelfReviewApprovesOnlyOnceWithMatchingOrdinal() line: 57
+    jdk.internal.reflect.GeneratedMethodAccessor85.invoke(Object, Object[])
+    jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(Object, Object[]) line: 43
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 568
+    org.junit.runners.model.FrameworkMethod$1.runReflectiveCall() line: 59
+    org.junit.internal.runners.model.ReflectiveCallable.run() line: 12
+    org.junit.runners.model.FrameworkMethod.invokeExplosively(Object, Object[]) line: 56
+    org.junit.internal.runners.statements.InvokeMethod.evaluate() line: 17
+    org.junit.internal.runners.statements.RunBefores.evaluate() line: 26
+    org.junit.internal.runners.statements.RunAfters.evaluate() line: 27
+    org.junit.rules.ExternalResource$1.evaluate() line: 54
+    org.junit.runners.ParentRunner$3.evaluate() line: 306
+    org.junit.runners.BlockJUnit4ClassRunner$1.evaluate() line: 100
+    org.junit.runners.ParentRunner.runLeaf(Statement, Description, RunNotifier) line: 366
+    org.junit.runners.BlockJUnit4ClassRunner.runChild(FrameworkMethod, RunNotifier) line: 103
+    org.junit.runners.BlockJUnit4ClassRunner.runChild(Object, RunNotifier) line: 63
+    org.junit.runners.ParentRunner$4.run() line: 331
+    org.junit.runners.ParentRunner$1.schedule(Runnable) line: 79
+    org.junit.runners.ParentRunner.runChildren(RunNotifier) line: 329
+    org.junit.runners.ParentRunner.access$100(ParentRunner, RunNotifier) line: 66
+    org.junit.runners.ParentRunner$2.evaluate() line: 293
+    org.junit.runners.ParentRunner$3.evaluate() line: 306
+    ...
+  ]
+}
+
+
+Recording class-6.jfr, SHA-256 D9E9B29549075BBD3BD181F5892AD400F04B61B5038D3F9152BAA824150F23B4
+
+  startTime = 15:44:56.783
+  message = N/A
+  thrownClass = java.nio.file.AccessDeniedException (classLoader = bootstrap)
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Throwable.<init>(String) line: 273
+    java.lang.Exception.<init>(String) line: 67
+    java.io.IOException.<init>(String) line: 57
+    java.nio.file.FileSystemException.<init>(String, String, String) line: 82
+    java.nio.file.AccessDeniedException.<init>(String, String, String) line: 67
+    sun.nio.fs.WindowsException.translateToIOException(String, String) line: 89
+    sun.nio.fs.WindowsException.rethrowAsIOException(WindowsPath, WindowsPath) line: 103
+    sun.nio.fs.WindowsFileCopy.move(WindowsPath, WindowsPath, CopyOption[]) line: 317
+    sun.nio.fs.WindowsFileSystemProvider.move(Path, Path, CopyOption[]) line: 293
+    java.nio.file.Files.move(Path, Path, CopyOption[]) line: 1432
+    nz.ac.aut.pdc.infrastructure.JsonStore.save(JsonStore$Snapshot) line: 211
+    nz.ac.aut.pdc.infrastructure.JsonStore.submit(OperationContext, JsonCodec$BusinessRequest, WorkingCopy, ChangeSet) line: 190
+    nz.ac.aut.pdc.supermarket.app.AOperationsTest.execute(OperationContext, Object) line: 35
+    nz.ac.aut.pdc.supermarket.app.AOperationsTest.promotedSaleKeepsOriginalActivityAndAllocationAfterActivityEditAndRestart() line: 170
+    jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Method, Object, Object[])
+    jdk.internal.reflect.NativeMethodAccessorImpl.invoke(Object, Object[]) line: 77
+    jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(Object, Object[]) line: 43
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 568
+    org.junit.runners.model.FrameworkMethod$1.runReflectiveCall() line: 59
+    org.junit.internal.runners.model.ReflectiveCallable.run() line: 12
+    org.junit.runners.model.FrameworkMethod.invokeExplosively(Object, Object[]) line: 56
+    org.junit.internal.runners.statements.InvokeMethod.evaluate() line: 17
+    org.junit.internal.runners.statements.RunBefores.evaluate() line: 26
+    org.junit.internal.runners.statements.RunAfters.evaluate() line: 27
+    org.junit.rules.ExternalResource$1.evaluate() line: 54
+    org.junit.runners.ParentRunner$3.evaluate() line: 306
+    org.junit.runners.BlockJUnit4ClassRunner$1.evaluate() line: 100
+    org.junit.runners.ParentRunner.runLeaf(Statement, Description, RunNotifier) line: 366
+    org.junit.runners.BlockJUnit4ClassRunner.runChild(FrameworkMethod, RunNotifier) line: 103
+    org.junit.runners.BlockJUnit4ClassRunner.runChild(Object, RunNotifier) line: 63
+    org.junit.runners.ParentRunner$4.run() line: 331
+    org.junit.runners.ParentRunner$1.schedule(Runnable) line: 79
+    org.junit.runners.ParentRunner.runChildren(RunNotifier) line: 329
+    org.junit.runners.ParentRunner.access$100(ParentRunner, RunNotifier) line: 66
+    org.junit.runners.ParentRunner$2.evaluate() line: 293
+    ...
+  ]
+}

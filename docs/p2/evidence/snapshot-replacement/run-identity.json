@@ -1,0 +1,62 @@
+{
+  "code": "5e37bca921e632b609edd81561fdfc0cd1d2fd53",
+  "jars": {
+    "A": "7D28DCAC3B8383B5B6CA55B45860811692B6CA900D90764F34D96FF135A17DB9",
+    "B": "1B3207C8C9039467CF68783C1CA404528207F51F4F853DA8A45C8A3EC8E6330D"
+  },
+  "junit": {
+    "A": {
+      "P1": 219,
+      "New P1": 9,
+      "P2": 53
+    },
+    "B": {
+      "P1": 219,
+      "New P1": 9,
+      "P2": 53
+    }
+  },
+  "guiStages": 77,
+  "guiStores": 52,
+  "guiChecks": 895,
+  "guiPng": 121,
+  "repetitions": [
+    "receiptNeedsCorrectionThenSelfReviewApprovesOnlyOnceWithMatchingOrdinal attempts=300 SUCCESS=300 failures=0 file-exception-events=0",
+    "promotedSaleKeepsOriginalActivityAndAllocationAfterActivityEditAndRestart attempts=300 SUCCESS=300 failures=0 file-exception-events=0"
+  ],
+  "opening": {
+    "first": {
+      "event": "EV-ade15ea4-ad88-42b9-a0ac-40059531d1fb",
+      "identity": {
+        "key": "506b19a7-d10c-4006-ad0b-b2ddbf3fd234",
+        "target": "OPEN-001004"
+      },
+      "line": "L-506b19a7-d10c-4006-ad0b-b2ddbf3fd234",
+      "movement": "ST-a502a0dd-10f2-4dc3-bc45-f5678168a325",
+      "ordinal": 4,
+      "receipt": "{\"document\":\"OPEN-001004\",\"line\":\"L-506b19a7-d10c-4006-ad0b-b2ddbf3fd234\",\"shelf\":5,\"warehouse\":13}"
+    },
+    "reconciliationStages": [
+      "opening-lost",
+      "opening-reopen"
+    ]
+  },
+  "loss": {
+    "first": {
+      "event": "EV-1331ab6c-2b1f-41ac-9721-3cbf0e2f7f46",
+      "identity": {
+        "key": "36f6a630-a257-4262-b44e-26bf4a7381ef",
+        "target": "LOSS-001004"
+      },
+      "line": "L-36f6a630-a257-4262-b44e-26bf4a7381ef",
+      "movement": "ST-fc521a42-fb0d-441f-856c-94e14dd05869",
+      "ordinal": 4,
+      "receipt": "{\"balance\":{\"barcode\":\"82000001\",\"shelfAfter\":5,\"shelfDelta\":0,\"warehouseAfter\":8,\"warehouseDelta\":-2},\"document\":\"LOSS-001004\",\"line\":\"L-36f6a630-a257-4262-b44e-26bf4a7381ef\",\"registration\":{\"barcode\":\"82000001\",\"disposition\":\"Damaged goods bin\",\"pending\":false,\"position\":\"W\",\"quantity\":2,\"reason\":\"Packaging torn\"}}"
+    },
+    "reconciliationStages": [
+      "loss-lost",
+      "loss-reopen"
+    ]
+  },
+  "evidenceSha256": "E1CBAF85FB37184048985ABA1A4D701B1043144DEA4686738485CD277A8C76B1"
+}

@@ -1,0 +1,290 @@
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.staleAndForgedHandlesCannotOverwriteAndSecondWriterCannotStart (0.026 s)
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.atomicReplaceFailureKeepsPreviousSnapshotAndOrdinal (0.06 s)
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.exhaustedExplicitRecoveryKeepsCorruptCurrentAndPreviousUntilOperatorRetriesRecovery (1.125 s)
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=2, maximum retry delay nanos=20000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=3, maximum retry delay nanos=40000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=4, maximum retry delay nanos=80000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=5, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=6, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=7, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=8, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=9, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=10, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=11, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=12, maximum retry delay nanos=45382600 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+RECOVERY_HELD opened=false error=RECOVERY_WRITE_BLOCKED: validate snapshot and attachments before recovery cause=java.nio.file.AccessDeniedException refusals=12 elapsedMs=1013 corrupt=a3e5410026a0dd73ea296b6ee61610580cf22937fe1e6e75514da8fcd0dd5607 current=a3e5410026a0dd73ea296b6ee61610580cf22937fe1e6e75514da8fcd0dd5607 previous=03cec3f2aa791da39069b4bc36f8036f771a769905ee1ac7cdd7e741d572ebc7
+12月 06, 2026 4:12:03 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: RECOVERY atomic move retry window exhausted, attempt=12
+java.nio.file.AccessDeniedException: D:\Temp\junit1129036917826938364\junit395633963427538669\data\recovery.next.json -> D:\Temp\junit1129036917826938364\junit395633963427538669\data\snapshot.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:89)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.<init>(JsonStore.java:87)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.<init>(JsonStore.java:57)
+	at nz.ac.aut.pdc.infrastructure.StoreTest$Versions.recover(StoreTest.java:123)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.lambda$exhaustedExplicitRecoveryKeepsCorruptCurrentAndPreviousUntilOperatorRetriesRecovery$15(StoreTest.java:238)
+	at org.junit.Assert.assertThrows(Assert.java:1001)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.exhaustedExplicitRecoveryKeepsCorruptCurrentAndPreviousUntilOperatorRetriesRecovery(StoreTest.java:238)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:299)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:293)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.lang.Thread.run(Thread.java:833)
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.explicitPreviousRecoveryRestoresWholeSnapshotAndContinuesAtLastPlusOne (0.065 s)
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.replayBeforeStaleAndLookupRequiresAllFourMatchesAfterRestart (0.038 s)
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.persistentBackupDenialLeavesBothVersionsIntactAndOriginalKeyUsableAfterReopen (1.1 s)
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=2, maximum retry delay nanos=20000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=3, maximum retry delay nanos=40000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=4, maximum retry delay nanos=80000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=5, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=6, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=7, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=8, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=9, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=10, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=11, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=12, maximum retry delay nanos=39208300 | java.nio.file.AccessDeniedException | target=D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+BACKUP_HELD result=FAILED/PERSISTENCE_FAILED key=4235c621-4496-48e8-a056-b2ad24af11d8 refusedAttempts=12 elapsedMs=1012 currentMoveHook=0 old=67e395a1719c0e71697ad80e6898a292331d78d307cc4783ac9ce21527b59c3c current=67e395a1719c0e71697ad80e6898a292331d78d307cc4783ac9ce21527b59c3c previous=3754a813ed221b34fecd1902166e8a51e691d1d60af45190a76557d0f5f4bb84 D2=2
+BACKUP_REOPEN_RETRY key=4235c621-4496-48e8-a056-b2ad24af11d8 receipt=CommitReceipt[requestKey=4235c621-4496-48e8-a056-b2ad24af11d8, resultIds=[three], commitOrdinal=3, replayed=false] count=3
+12月 06, 2026 4:12:04 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: PREVIOUS atomic move retry window exhausted, attempt=12
+java.nio.file.AccessDeniedException: D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.next.json -> D:\Temp\junit1759815322846112728\junit14913416668043052975\data\previous.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:89)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.save(JsonStore.java:212)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.submit(JsonStore.java:194)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.submit(StoreTest.java:134)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.persistentBackupDenialLeavesBothVersionsIntactAndOriginalKeyUsableAfterReopen(StoreTest.java:188)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:299)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:293)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.lang.Thread.run(Thread.java:833)
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.malformedRecoveryBlocksAndDoesNotLoadTemporarySnapshot (0.03 s)
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.interruptAfterTheWindowsDenialLeavesOldCurrentAndPreservesInterruptStatus (0.091 s)
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit6557126202949212796\junit18346126790624498239\data\snapshot.json
+CURRENT_INTERRUPTED key=f49f9868-2ada-4e13-b713-f3d0e39e819d result=FAILED/PERSISTENCE_FAILED interrupt=true refusedAttempts=1 D2=2 current=7f9dc1775759c10e6b6bd4a8293167f2aa4b32fc3e0b0b4af8599ec816c61f7b
+12月 06, 2026 4:12:04 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: CURRENT atomic move interrupted during retry, attempt=1
+java.io.InterruptedIOException: Snapshot writer interrupted during retry
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:57)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.save(JsonStore.java:215)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.submit(JsonStore.java:194)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.submit(StoreTest.java:134)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.interruptAfterTheWindowsDenialLeavesOldCurrentAndPreservesInterruptStatus(StoreTest.java:262)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:299)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:293)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.lang.Thread.run(Thread.java:833)
+	Suppressed: java.lang.InterruptedException: sleep interrupted
+		at java.base/java.lang.Thread.sleep(Native Method)
+		at java.base/java.lang.Thread.sleep(Thread.java:337)
+		at java.base/java.util.concurrent.TimeUnit.sleep(TimeUnit.java:446)
+		at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:54)
+		... 16 more
+Caused by: java.nio.file.AccessDeniedException: D:\Temp\junit6557126202949212796\junit18346126790624498239\data\snapshot.next.json -> D:\Temp\junit6557126202949212796\junit18346126790624498239\data\snapshot.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:89)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	... 16 more
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.recoveryRetriesOnlyTheVerifiedBackupWhilePreservingTheBackupBytes (0.085 s)
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit7678285950244263813\junit13125036810864224810\data\snapshot.json
+RECOVERY_RELEASE opened=true first=846f11ab-566a-4377-8506-25ccda42b715 second=60805aa0-b9ee-4d78-8963-52f50d7fdc30 originalBackup=e1a61bc96b4e8889d38e7bff365da35900a7a34c02ae587c4d9ed2147a26903a retainedBackup=e1a61bc96b4e8889d38e7bff365da35900a7a34c02ae587c4d9ed2147a26903a installed=e1a61bc96b4e8889d38e7bff365da35900a7a34c02ae587c4d9ed2147a26903a D2=1
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.missingPreparedFileFailsOnFirstRecoveryMoveAndRetainsUnderlyingException (0.071 s)
+MISSING_PREPARED result=RECOVERY_WRITE_BLOCKED: validate snapshot and attachments before recovery diagnostic=RECOVERY atomic move failed, attempt=1 cause=java.nio.file.NoSuchFileException current=ee39a5dacd0ef49ff06a6984fbe1e6f5e01824c45d092e429ffe6bb27538320b previous=845af009431bc69fbbf1945b5ae201e9e45ac4fac8525a0c7603ba31b0969dfc
+12月 06, 2026 4:12:04 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: RECOVERY atomic move failed, attempt=1
+java.nio.file.NoSuchFileException: D:\Temp\junit1003550870676880907\junit11313779018892568213\data\recovery.next.json -> D:\Temp\junit1003550870676880907\junit11313779018892568213\data\snapshot.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:85)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.<init>(JsonStore.java:87)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.<init>(JsonStore.java:57)
+	at nz.ac.aut.pdc.infrastructure.StoreTest$Versions.recover(StoreTest.java:123)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.lambda$missingPreparedFileFailsOnFirstRecoveryMoveAndRetainsUnderlyingException$18(StoreTest.java:281)
+	at org.junit.Assert.assertThrows(Assert.java:1001)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.missingPreparedFileFailsOnFirstRecoveryMoveAndRetainsUnderlyingException(StoreTest.java:281)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.execute(JUnit4Provider.java:316)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.executeWithRerun(JUnit4Provider.java:240)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.executeTestSet(JUnit4Provider.java:214)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.invoke(JUnit4Provider.java:155)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+PASS nz.ac.aut.pdc.infrastructure.StoreTest.temporaryBackupDenialKeepsOnePreparedSnapshotOneValidationAndOneAcceptanceTime (0.113 s)
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit17503802915678765951\junit9048024094942117053\data\previous.json
+BACKUP_RELEASE result=SUCCESS key=76a96d80-a59d-427b-83cb-5bdc1970cffc D2=2->3 accepted=1 validated=1 prepared=1 old=8b6343331bd87be22849c40477032438b036ae98af79fb6bf12b978752415849 backup=8b6343331bd87be22849c40477032438b036ae98af79fb6bf12b978752415849 candidate=5a2e0604e6f6ae8f6d794daa202ebcb3a029938b28ea5551265cc7018971c838 installed=5a2e0604e6f6ae8f6d794daa202ebcb3a029938b28ea5551265cc7018971c838
+
+PASS nz.ac.aut.pdc.infrastructure.SubmissionTimeTest.crossingMidnightRejectsOldPriceThenRebuildStampsNewAcceptanceNotPreview (0.045 s)
+
+PASS nz.ac.aut.pdc.infrastructure.SubmissionTimeTest.pricingUsesAcceptanceEvenIfActualReplacementOccursAfterMidnightAndRecoveryRejectsWrongTime (0.135 s)
+
+PASS nz.ac.aut.pdc.supermarket.app.AOperationsTest.promotedSaleKeepsOriginalActivityAndAllocationAfterActivityEditAndRestart (0.121 s)
+first confirmation: operation=SALE held=false request=f46ddd17-50c8-4aae-b1fc-adcf35eee360 status=SUCCESS code=null ordinal=4
+sale ledger: document=8f0bcc51-996c-30f6-9de2-83659f57a64d line=35ebc419-f612-3efd-8424-9d3dfd1229ff request=f46ddd17-50c8-4aae-b1fc-adcf35eee360 saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=4
+replay: operation=SALE request=f46ddd17-50c8-4aae-b1fc-adcf35eee360 status=SUCCESS commitOrdinal=4 persistedOrdinal=5 sameSnapshot=true
+sale ledger: document=8f0bcc51-996c-30f6-9de2-83659f57a64d line=35ebc419-f612-3efd-8424-9d3dfd1229ff request=f46ddd17-50c8-4aae-b1fc-adcf35eee360 saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=5
+
+PASS nz.ac.aut.pdc.supermarket.app.AOperationsTest.windowsPersistentSaleReplacementDenialKeepsOldAccountsUntilAnExplicitSameKeyRetry (1.127 s)
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=2, maximum retry delay nanos=20000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=3, maximum retry delay nanos=40000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=4, maximum retry delay nanos=80000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=5, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=6, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=7, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=8, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=9, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=10, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=11, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=12, maximum retry delay nanos=39863100 | java.nio.file.AccessDeniedException | target=D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+held sale: request=152ba6a9-3c83-4a42-b292-2c17fe7c8d66 step=CURRENT refusals=12 elapsedMs=1014 status=FAILED code=PERSISTENCE_FAILED beforeSha=7b34ff5ffbe8419863e82eee3dd1f8d235781747d82adb86572d7e1f5edf72ae currentSha=7b34ff5ffbe8419863e82eee3dd1f8d235781747d82adb86572d7e1f5edf72ae ordinal=3
+reopened before explicit retry: request=152ba6a9-3c83-4a42-b292-2c17fe7c8d66 result=NOT_FOUND ordinal=3 saleDocs=0 moneyRows=0 shelf=5
+first confirmation: operation=SALE held=false request=152ba6a9-3c83-4a42-b292-2c17fe7c8d66 status=SUCCESS code=null ordinal=4
+replay: operation=SALE request=152ba6a9-3c83-4a42-b292-2c17fe7c8d66 status=SUCCESS commitOrdinal=4 persistedOrdinal=4 sameSnapshot=true
+sale ledger: document=4e2ad645-ea92-30c7-9ddb-06d8574f80f1 line=d4143c44-f37c-3fe8-a34b-56d364858962 request=152ba6a9-3c83-4a42-b292-2c17fe7c8d66 saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=4
+12月 06, 2026 4:14:38 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: CURRENT atomic move retry window exhausted, attempt=12
+java.nio.file.AccessDeniedException: D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.next.json -> D:\Temp\junit9569233419995850309\junit4381072998243345633\data\snapshot.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:89)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.save(JsonStore.java:215)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.submit(JsonStore.java:194)
+	at nz.ac.aut.pdc.supermarket.app.AOperationsTest.submit(AOperationsTest.java:334)
+	at nz.ac.aut.pdc.supermarket.app.AOperationsTest.windowsPersistentSaleReplacementDenialKeepsOldAccountsUntilAnExplicitSameKeyRetry(AOperationsTest.java:245)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.execute(JUnit4Provider.java:316)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.executeWithRerun(JUnit4Provider.java:240)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.executeTestSet(JUnit4Provider.java:214)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.invoke(JUnit4Provider.java:155)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+PASS nz.ac.aut.pdc.supermarket.app.AOperationsTest.windowsReceiptCreationCompletesTheSameCallAfterTheCurrentSnapshotIsReleased (0.148 s)
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit6492252123653137460\junit16216417295084547727\data\snapshot.json
+replacement: operation=RECEIPT_CREATE request=993e865e-aeb6-422e-904d-a9aeb8575384 beforeSha=dd82a5face5d79a3923671225d4ade8ef18951bca3f33d2494a09c088fb96261 previousSha=dd82a5face5d79a3923671225d4ade8ef18951bca3f33d2494a09c088fb96261 currentSha=1ad3d5f021c7041671423708865180002d094d32bba6dae91260404a7e54effd
+first confirmation: operation=RECEIPT_CREATE held=true request=993e865e-aeb6-422e-904d-a9aeb8575384 status=SUCCESS code=null ordinal=2
+one accepted time and one prepared snapshot for RECEIPT_CREATE request=993e865e-aeb6-422e-904d-a9aeb8575384 ordinal=2
+replay: operation=RECEIPT_CREATE request=993e865e-aeb6-422e-904d-a9aeb8575384 status=SUCCESS commitOrdinal=2 persistedOrdinal=5 sameSnapshot=true
+replay: operation=RECEIPT_REVIEW request=287226db-0c72-47f0-b9a7-2b31e706d190 status=SUCCESS commitOrdinal=5 persistedOrdinal=5 sameSnapshot=true
+receipt route: document=b4787283-900c-3cae-8c73-abcae689e016 line=abad7541-35e8-3954-b1b0-70b459708632 createKey=993e865e-aeb6-422e-904d-a9aeb8575384 approvalKey=287226db-0c72-47f0-b9a7-2b31e706d190 first=SUCCESS approve=SUCCESS code=null W:0/0/0/+3 stockRows=1 moneyRows=0 reopenedOrdinal=5
+
+PASS nz.ac.aut.pdc.supermarket.app.AOperationsTest.windowsPromotedSaleCompletesTheSameCallAfterTheCurrentSnapshotIsReleased (0.142 s)
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\Temp\junit13995678717826242120\junit859827303085684476\data\snapshot.json
+replacement: operation=SALE request=14949035-b000-49f3-af47-8b57efa5236b beforeSha=60aac3e8173d79ae045dccbb288dde4f92ab2161fd4bcfd864b0fffe820745c5 previousSha=60aac3e8173d79ae045dccbb288dde4f92ab2161fd4bcfd864b0fffe820745c5 currentSha=11dce4b9a1c21b13b7a337235000499366fe3e5d78c5b8f121446f7b09fc49a5
+first confirmation: operation=SALE held=true request=14949035-b000-49f3-af47-8b57efa5236b status=SUCCESS code=null ordinal=4
+one accepted time and one prepared snapshot for SALE request=14949035-b000-49f3-af47-8b57efa5236b ordinal=4
+sale ledger: document=afec7035-80a1-34ea-b01b-12f0f095cf5d line=6d3a6856-c8ec-320d-8a4d-7ce3b033b281 request=14949035-b000-49f3-af47-8b57efa5236b saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=4
+replay: operation=SALE request=14949035-b000-49f3-af47-8b57efa5236b status=SUCCESS commitOrdinal=4 persistedOrdinal=5 sameSnapshot=true
+sale ledger: document=afec7035-80a1-34ea-b01b-12f0f095cf5d line=6d3a6856-c8ec-320d-8a4d-7ce3b033b281 request=14949035-b000-49f3-af47-8b57efa5236b saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=5
+
+PASS nz.ac.aut.pdc.supermarket.app.AOperationsTest.persistedReceiptAttachmentHashAndOrdinalCorruptionBlockStartup (0.143 s)
+
+PASS nz.ac.aut.pdc.supermarket.app.AOperationsTest.receiptNeedsCorrectionThenSelfReviewApprovesOnlyOnceWithMatchingOrdinal (0.121 s)
+first confirmation: operation=RECEIPT_CREATE held=false request=a0548a01-a68e-4deb-b5fb-02cffa9951cb status=SUCCESS code=null ordinal=2
+replay: operation=RECEIPT_CREATE request=a0548a01-a68e-4deb-b5fb-02cffa9951cb status=SUCCESS commitOrdinal=2 persistedOrdinal=5 sameSnapshot=true
+replay: operation=RECEIPT_REVIEW request=6970eeac-182a-4b4c-b648-ed75e4dfdf0f status=SUCCESS commitOrdinal=5 persistedOrdinal=5 sameSnapshot=true
+receipt route: document=33824b15-480a-3456-8760-cc1187d6d6f1 line=76f13b55-e2f2-37e3-a3b8-5c912be35c3d createKey=a0548a01-a68e-4deb-b5fb-02cffa9951cb approvalKey=6970eeac-182a-4b4c-b648-ed75e4dfdf0f first=SUCCESS approve=SUCCESS code=null W:0/0/0/+3 stockRows=1 moneyRows=0 reopenedOrdinal=5
+
+PASS nz.ac.aut.pdc.supermarket.app.FullRuntimeTest.actualStartupRejectsCorruptSnapshotAndDoesNotInstallAnEmptyReplacement (0.062 s)
+
+PASS nz.ac.aut.pdc.supermarket.app.FullRuntimeTest.reversalRejectsMissingEffectsSmugglingAndClerkAndSupportsOtherProcessWriterLock (0.636 s)

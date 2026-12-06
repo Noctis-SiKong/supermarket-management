@@ -1,0 +1,2 @@
+receiptNeedsCorrectionThenSelfReviewApprovesOnlyOnceWithMatchingOrdinal attempts=300 SUCCESS=300 failures=0 file-exception-events=0
+promotedSaleKeepsOriginalActivityAndAllocationAfterActivityEditAndRestart attempts=300 SUCCESS=300 failures=0 file-exception-events=0
