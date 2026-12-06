@@ -19,7 +19,7 @@ param(
     [string]$EvidenceDirectory,
     [string]$Revision = $env:P2_SOURCE_REVISION,
     [scriptblock]$GradingLaunch,
-    [ValidateSet('All','Workday','Sales','Inventory','StockRecovery','ReceiptCorrections')][string]$Suite = 'All',
+    [ValidateSet('All','Workday','Sales','Inventory','StockRecovery','ReceiptCorrections','Desktop')][string]$Suite = 'All',
     [switch]$SkipBuild,
     [switch]$Offline
 )
@@ -48,8 +48,8 @@ function Invoke-GuiCase([string]$runner, [string]$fixture, [string[]]$stages, [s
         & $java @arguments
         $observed = $LASTEXITCODE
         $expected = if ($stage -eq 'fault-no-intent') {43} else {0}
-        if ($observed -ne $expected) { throw "GUI stage $stage returned $observed, expected $expected. See $evidence" }
         "$stage | native exit $observed | $db" | Add-Content -LiteralPath $manifest -Encoding UTF8
+        if ($observed -ne $expected) { throw "GUI stage $stage returned $observed, expected $expected. See $evidence" }
     }
 }
 
@@ -73,6 +73,17 @@ try {
     if (!$commit -and (Test-Path -LiteralPath (Join-Path $project '.git'))) { $commit = git -C $project rev-parse HEAD }
     if (!$commit) { $commit = 'unregistered source copy' }
     "Git $commit | packaged SHA-256 $((Get-FileHash -LiteralPath $jar.FullName).Hash) | $java" | Set-Content -LiteralPath $manifest -Encoding UTF8
+    if ($Suite -in 'All','Desktop') {
+        foreach ($role in 'manager','clerk','admin') {
+            Invoke-GuiCase DeskWalkthroughProbe "desktop/$role" @("desk-$role")
+        }
+        Invoke-GuiCase PromotionDraftProbe 'desktop/promotions' @('promotion-draft','promotion-draft-reopen')
+        Invoke-GuiCase DocumentHandoffProbe 'desktop/handoff' @('document-handoff','document-handoff-reopen')
+        Invoke-GuiCase InventoryReflowProbe 'desktop/reflow' @('inventory-reflow')
+        Invoke-GuiCase ReceivingDeskRevisionProbe 'desktop/receipt-states' @('receipt-desk-states')
+        Invoke-GuiCase ReceivingDeskRevisionProbe 'desktop/receipt-picker' @('receipt-file-correction','receipt-file-correction-reopen')
+        Invoke-GuiCase ReceiptLayoutContractProbe 'desktop/receipt-layout' @('receipt-layout-contract') (Join-Path $project 'docs/p2/evidence/stock-registration/review-fixture.zip')
+    }
     if ($Suite -in 'All','Inventory','ReceiptCorrections') {
         foreach ($scenario in 'refresh','typed','missing','foreign','cancel-returned','cancel-saved',
                               'current-typed','current-cancel-returned','current-cancel-saved') {
