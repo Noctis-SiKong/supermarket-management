@@ -54,4 +54,10 @@ The desktop route confirmed two packs of tissues for CNY 8.00. After process res
 
 ## Human follow-up
 
-The contemporary checkout pair has been shown to the reviewer. Their verdict on the new visual style and their independent answers to the guided amount and receipt-number questions are pending. For a guided follow-up, show the pair in order and record what the reviewer notices first and where they hesitate. Then ask them to point out the amount due, completed receipt number and amount received. On receiving, ask them to find the delivered quantity, pending status, warehouse and shelf quantities, and original image. Ask them to find the same delivery line at narrow width. Record their actual remarks and the result of any repeat check. [Wide receiving page](../inventory/cloth/ac02-review-wide.png) · [Narrow delivery lines](../inventory/cloth/ac02-review-narrow-lines.png) · [Narrow original image](../inventory/cloth/ac02-review-narrow-image.png)
+After seeing the contemporary checkout pair, the reviewer accepted the revision and asked that it be retained as the comparison point for another design demonstration.
+
+> 本次修改我觉得是优质修改，解决了很多，记录一下这个ui，然后你可以使用oil-ui这个skill做一个demo，这个要记录哪些文件修改了，如果我觉得不如这个你就回退到现在
+
+The retained desktop theme is in commit `fd4a470`, the revised checkout and capture checks are in `322edc4`, and the reviewed images are in `a33b256`. The confirmed layout and images above identify the working version the reviewer requested.
+
+The reviewer has given their overall verdict. Their independent answers to the guided amount and receipt-number questions and their receiving-page observations are still pending. For the guided exercise, show the pair in order and record what the reviewer notices first and where they hesitate. Then ask them to point out the amount due, completed receipt number and amount received. On receiving, ask them to find the delivered quantity, pending status, warehouse and shelf quantities, and original image. Ask them to find the same delivery line at narrow width. [Wide receiving page](../inventory/cloth/ac02-review-wide.png) · [Narrow delivery lines](../inventory/cloth/ac02-review-narrow-lines.png) · [Narrow original image](../inventory/cloth/ac02-review-narrow-image.png)
