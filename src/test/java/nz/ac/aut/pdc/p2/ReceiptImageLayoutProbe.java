@@ -173,7 +173,16 @@ public final class ReceiptImageLayoutProbe {
         var current=receipts.open(observer,id);
         var counted=new Receipt.Form(current.form().lines(),"Delivery count verified",current.form().images());
         receipts.save(g.ui.session(),Store.key(),id,current.version(),current.round(),counted,java.util.Map.of());
+        var savedLedger=ledger(observer,id);
         open(id,false);
+        String feedback=g.read("status");
+        g.check((feedback.contains("updated")||feedback.contains("已更新")) && g.edt(()->{
+            Component originalButton=GuiDriver.find(g.ui,"receipt.viewImage");
+            return originalButton==null||!originalButton.isEnabled();
+        }),"Opening the outdated form reports a new version and withdraws the old original");
+        g.click("receipt.open");
+        g.check(counted.note().equals(g.read("receipt.note")) && savedLedger.equals(ledger(observer,id)),
+                "Explicit reopen retrieves the saved correction without changing its accounts");
         JDialog dialog=g.openReceiptOriginal();
         try{
             var saved=receipts.open(observer,id);
