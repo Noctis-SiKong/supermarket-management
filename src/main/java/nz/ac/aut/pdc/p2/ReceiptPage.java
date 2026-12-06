@@ -99,7 +99,9 @@ final class ReceiptPage extends DeskForm {
             refreshState();refreshLines();refreshImages();
             if(selected>=0&&selected<lines.size())table.setRowSelectionInterval(selected,selected);
             lineNavigator.restorePosition(position);barcode.setText(code);quantity.setText(units);
+            review.fitToImageCard();
         });
+        imagePanel.addComponentListener(new ComponentAdapter(){public void componentResized(ComponentEvent e){review.fitToImageCard();}});
         addComponentListener(new ComponentAdapter(){public void componentResized(ComponentEvent e){
             layoutComparison(getWidth()<880);lineNavigator.resizeForReceipt(small,getHeight());
         }});
@@ -168,6 +170,8 @@ final class ReceiptPage extends DeskForm {
         private final JButton sendBack=review("receipt.return","Return for correction","退回补正",ReceiptPage.this::sendBack);
         private final JButton approve=review("receipt.approve","Approve into warehouse","审核通过并入仓",ReceiptPage.this::approve);
         private final GroupLayout layout=new GroupLayout(this);
+        private boolean stacked;
+        private int trailingGap;
 
         ReviewPanel(){
             setOpaque(false);
@@ -175,8 +179,29 @@ final class ReceiptPage extends DeskForm {
             primary(approve,1);
             setLayout(layout);
             layout.linkSize(SwingConstants.VERTICAL,opinion,assignee,sendBack,approve);
+            arrange(false,0);
         }
-        void arrange(boolean compact){
+        private void fitToImageCard(){
+            int gap=0;
+            boolean compact=small;
+            if(!small && imagePanel.getWidth()>0){
+                int width=sendBack.getPreferredSize().width+8+approve.getPreferredSize().width;
+                int center=SwingUtilities.convertPoint(imagePanel,imagePanel.getWidth()/2,0,this).x;
+                int left=center-width/2;
+                gap=getWidth()-getInsets().right-left-width;
+                int minimumFields=opinionLabel.getPreferredSize().width+assignee.getPreferredSize().width+16;
+                compact=gap<0 || left<getInsets().left+minimumFields;
+                if(compact)gap=0;
+            }
+            if(compact!=stacked || gap!=trailingGap)arrange(compact,gap);
+        }
+        @Override public void doLayout(){
+            fitToImageCard();
+            super.doLayout();
+        }
+        private void arrange(boolean compact,int gap){
+            stacked=compact;
+            trailingGap=gap;
             var fieldColumns=layout.createSequentialGroup()
                     .addGroup(layout.createParallelGroup().addComponent(opinionLabel).addComponent(opinion,0,GroupLayout.PREFERRED_SIZE,GroupLayout.PREFERRED_SIZE))
                     .addGap(8)
@@ -188,12 +213,11 @@ final class ReceiptPage extends DeskForm {
             var columns=layout.createSequentialGroup();
             var rows=layout.createSequentialGroup().addGroup(labels).addGap(3);
             if(compact){
-                var inputRow=layout.createSequentialGroup().addGroup(fieldColumns).addGap(0,0,Short.MAX_VALUE);
-                var decisionRow=layout.createSequentialGroup().addGap(0,0,Short.MAX_VALUE).addGroup(actionColumns);
-                columns.addGroup(layout.createParallelGroup().addGroup(inputRow).addGroup(decisionRow));
+                columns.addGroup(layout.createParallelGroup().addGroup(fieldColumns).addGroup(actionColumns))
+                        .addGap(0,0,Short.MAX_VALUE);
                 rows.addGroup(fields).addGap(6).addGroup(actions);
             }else{
-                columns.addGroup(fieldColumns).addGap(8,8,Short.MAX_VALUE).addGroup(actionColumns);
+                columns.addGroup(fieldColumns).addGap(8,8,Short.MAX_VALUE).addGroup(actionColumns).addGap(gap);
                 rows.addGroup(layout.createParallelGroup().addGroup(fields).addGroup(actions));
             }
             layout.setHorizontalGroup(columns);
@@ -215,7 +239,6 @@ final class ReceiptPage extends DeskForm {
     private void layoutComparison(boolean compact){
         if(comparison.getComponentCount()>0 && compact==small)return;
         small=compact;imageState.setVisible(small);comparison.removeAll();narrow.removeAll();
-        review.arrange(compact);
         if(small){
             narrow.addTab(ui.t("Delivery lines","到货明细"),linePanel);
             narrow.addTab(ui.t("Original images","票据原图"),topAligned(imagePanel));comparison.add(narrow);
@@ -225,7 +248,7 @@ final class ReceiptPage extends DeskForm {
             g.weightx=.59;g.insets=new Insets(0,0,0,6);side.add(topAligned(linePanel),g);
             g.weightx=.41;g.insets=new Insets(0,6,0,0);side.add(topAligned(imagePanel),g);comparison.add(side);
         }
-        comparison.revalidate();comparison.repaint();
+        review.fitToImageCard();comparison.revalidate();comparison.repaint();
     }
     private static JPanel topAligned(JPanel card){
         // Column widths come from the available window, while each card keeps its own content height.
