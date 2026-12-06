@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import javax.swing.*;
 
 /** Compares two pending deliveries and their originals at the same desktop window coordinates. */
@@ -141,12 +140,7 @@ public final class ReceiptImageLayoutProbe {
     }
 
     private void checkOriginalWindow(ReceiptEvidenceSample sample) throws Exception {
-        g.edt(()->{
-            var open=(JButton)g.component("receipt.viewImage");
-            SwingUtilities.invokeLater(open::doClick);
-            return null;
-        });
-        JDialog dialog=awaitOriginal();
+        JDialog dialog=g.openReceiptOriginal();
         try{
             g.edt(()->{
                 var view=(JComponent)GuiDriver.find(dialog,"receipt.originalView");
@@ -173,17 +167,4 @@ public final class ReceiptImageLayoutProbe {
         } finally {g.edt(()->{dialog.dispose();return null;});}
     }
 
-    private JDialog awaitOriginal() throws Exception {
-        long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(6);
-        do {
-            JDialog dialog=g.edt(()->{
-                for(Window window:Window.getWindows())
-                    if(window instanceof JDialog d&&d.isShowing()&&GuiDriver.find(d,"receipt.originalView")!=null)return d;
-                return null;
-            });
-            if(dialog!=null)return dialog;
-            Thread.sleep(25);
-        } while(System.nanoTime()<until);
-        throw new AssertionError("The original image did not open");
-    }
 }

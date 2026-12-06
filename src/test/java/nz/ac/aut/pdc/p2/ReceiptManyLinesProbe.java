@@ -104,7 +104,11 @@ public final class ReceiptManyLinesProbe {
         resize(740,690);g.tab("receipt.narrow",1);
         g.check(g.read("receipt.imageState").equals("待审核"),"Pending review remains visible while reading the original");
         g.check(g.edt(()->((JLabel)g.component("receipt.image")).getIcon()!=null),"Narrow image tab displays the stored delivery note");
+        JDialog original=g.openReceiptOriginal();
+        g.edt(()->{original.dispose();return null;});
         g.tab("receipt.narrow",0);checkSelected(LAST);
+        g.check(g.read("receipt.id").equals(id) && cell(LAST,2).toString().contains("12"),
+                "Closing the original returned to "+id+" with jasmine tea, 12 bottles, selected");
         checkVisibleRows(5);checkBalancesVisible("7","2");selectedScreenshot("receipt-24-narrow-zh");
         g.click("language.en");checkSelected(LAST);
         g.check(cell(LAST,0).equals("Jasmine tea"),"Language switch retains the selected product in English");
@@ -115,7 +119,13 @@ public final class ReceiptManyLinesProbe {
         g.check(ordinal()==before,"All scroll, search, language and image checks leave successful sequence "+before);
 
         resize(1160,780);String decision="逐行核对无误";
-        g.type("receipt.reviewOpinion",decision);g.click("receipt.approve");
+        g.type("receipt.reviewOpinion",decision);
+        g.check(g.edt(()->{
+            var approve=(JButton)g.component("receipt.approve");
+            Rectangle bounds=new Rectangle(approve.getSize());approve.scrollRectToVisible(bounds);
+            return approve.isEnabled() && approve.getVisibleRect().equals(bounds);
+        }),"Manager can reach and read the complete approval action");
+        g.shot("receipt-24-approval-zh");g.click("receipt.approve");
         var key=store.read(manager,(c,a)->(String)Sql.one(c,
             "SELECT i.request_key FROM op_intent i JOIN op_result r ON i.request_key=r.request_key WHERE i.target_id=? AND i.kind='RECEIPT_APPROVE'",id).get("REQUEST_KEY"));
         verifyStock(before+1);
