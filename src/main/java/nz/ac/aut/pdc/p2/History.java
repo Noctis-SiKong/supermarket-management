@@ -33,9 +33,18 @@ public final class History {
             var lines=Sql.rows(c,"SELECT l.*,s.product_name_snapshot,s.unit_snapshot,s.unit_price_snapshot,s.gross_amount,s.discount_amount,s.paid_amount,"
                     +"s.promotion_snapshot FROM doc_line l LEFT JOIN sale_line s ON s.line_id=l.line_id WHERE l.document_id=? ORDER BY l.line_id",id);
             for(var l:lines) {
-                if(l.get("PAID_AMOUNT")!=null) l.putAll(Sql.one(c,"SELECT COALESCE(SUM(CASE WHEN r.effect='CONSUME' THEN x.quantity ELSE -x.quantity END),0) AS USED_UNITS,"
+                if(l.get("PAID_AMOUNT")!=null) {
+                    var used=Sql.one(c,"SELECT COALESCE(SUM(CASE WHEN r.effect='CONSUME' THEN x.quantity ELSE -x.quantity END),0) AS USED_UNITS,"
                         +" COALESCE(SUM(CASE WHEN r.effect='CONSUME' THEN r.amount ELSE -r.amount END),0) AS USED_AMOUNT FROM redemption r "
-                        +"JOIN doc_line x ON x.line_id=r.source_line_id WHERE r.original_sale_line_id=?",l.get("LINE_ID")));
+                        +"JOIN doc_line x ON x.line_id=r.source_line_id WHERE r.original_sale_line_id=?",l.get("LINE_ID"));
+                    l.put("REMAINING_UNITS",((Number)l.get("QUANTITY")).intValue()-((Number)used.get("USED_UNITS")).intValue());
+                    l.put("REMAINING_AMOUNT",((java.math.BigDecimal)l.get("PAID_AMOUNT")).subtract((java.math.BigDecimal)used.get("USED_AMOUNT")));
+                }
+                if("SURRENDER".equals(l.get("LINE_KIND"))) {
+                    l.putAll(Sql.one(c,"SELECT original_sale_line_id,kind AS settlement_kind,amount AS applied_amount FROM redemption WHERE source_line_id=?",l.get("LINE_ID")));
+                } else if("REPLACEMENT".equals(l.get("LINE_KIND"))) {
+                    l.putAll(Sql.one(c,"SELECT product_name_snapshot,unit_price_snapshot,replacement_amount FROM replacement WHERE line_id=?",l.get("LINE_ID")));
+                }
                 var loss=Sql.one(c,"SELECT loss_id,origin,source_position,disposition AS actual_disposition,disposition_state FROM loss_record WHERE source_line_id=?",l.get("LINE_ID"));
                 l.putAll(loss);
             }
