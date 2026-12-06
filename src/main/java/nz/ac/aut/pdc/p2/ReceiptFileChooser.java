@@ -16,7 +16,8 @@ final class ReceiptFileChooser extends JFileChooser {
 
     ReceiptFileChooser(Desktop ui) {
         this.ui = ui;
-        setLocale(ui.isChinese() ? Locale.SIMPLIFIED_CHINESE : Locale.ENGLISH);
+        // Swing's base bundle is English. An "en" variant can fall back to the Windows default locale.
+        setLocale(ui.isChinese() ? Locale.SIMPLIFIED_CHINESE : Locale.ROOT);
         updateUI();
         setDialogTitle(ui.t("Choose delivery image", "选择收货票据图片"));
         setApproveButtonText(ui.t("Select image", "选择图片"));
@@ -79,7 +80,8 @@ final class ReceiptFileChooser extends JFileChooser {
         for (File location : entries) {
             String display = getFileSystemView().getSystemDisplayName(location);
             String path = location.getAbsolutePath();
-            JMenuItem item = new JMenuItem(display.isBlank() || display.contains(path) ? path : display+"   "+path);
+            String text=display.isBlank()?path:display;
+            JMenuItem item = new JMenuItem(text.contains(path)?text:text+"   "+path);
             item.setToolTipText(path);
             item.addActionListener(e -> setCurrentDirectory(location));
             menu.add(item);

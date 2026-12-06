@@ -45,6 +45,24 @@ final class ReceiptChooserActions implements AutoCloseable {
         dialogShot(g,dialog,name);
         g.log("  Displayed chooser current directory "+chooser.getCurrentDirectory()+", UI "+chooser.getUI().getClass().getName());
     }
+
+    void checkLocale(boolean chinese)throws Exception{
+        java.util.List<String> visible=new java.util.ArrayList<>();
+        g.edt(()->{labels(chooser,visible);return null;});
+        for(String expected:chinese?new String[]{"查找","文件名","文件类型","取消"}
+                :new String[]{"look in","file name","files of type","cancel"}){
+            g.check(visible.stream().anyMatch(text->text.toLowerCase(java.util.Locale.ROOT).startsWith(expected)),
+                    "File chooser's own controls include "+expected+" in the selected language");
+        }
+    }
+
+    private static void labels(Container parent,java.util.List<String> text){
+        for(Component c:parent.getComponents()){
+            if(c instanceof JLabel l&&l.isShowing()&&l.getText()!=null)text.add(l.getText());
+            if(c instanceof AbstractButton b&&b.isShowing()&&b.getText()!=null)text.add(b.getText());
+            if(c instanceof Container child)labels(child,text);
+        }
+    }
     static void dialogShot(GuiDriver g,JDialog dialog,String name)throws Exception{
         BufferedImage image=g.edt(()->{
             dialog.validate();

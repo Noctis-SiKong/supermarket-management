@@ -92,7 +92,7 @@ public final class ReceivingDeskRevisionProbe {
         g.shot("new-delivery-no-image");
         try(var picker=new ReceiptChooserActions(g,"receipt.addImage")){
             picker.shot("add-chooser-zh");
-            if(!before){picker.locations("receipt.file.folders");picker.locations("receipt.file.drives");}
+            if(!before){picker.checkLocale(true);picker.locations("receipt.file.folders");picker.locations("receipt.file.drives");}
             picker.cancel();
         }
         if(before){
@@ -119,7 +119,7 @@ public final class ReceivingDeskRevisionProbe {
         g.check(page.slots.size()==1&&Arrays.equals(page.image(0),Files.readAllBytes(jpg)),"Mouse folder and JPG selection produced one unsaved original");
         g.click("language.en");
         try(var picker=new ReceiptChooserActions(g,"receipt.addImage")){
-            picker.shot("add-chooser-en");picker.paste(jpeg);
+            picker.shot("add-chooser-en");picker.checkLocale(false);picker.paste(jpeg);
         }
         g.check(page.slots.size()==2&&Arrays.equals(page.image(1),Files.readAllBytes(jpeg)),"Full JPEG path produced the second original; both await save");
         var first=g.edt(()->page.viewImage.getBounds());g.shot("unsaved-original-second");
