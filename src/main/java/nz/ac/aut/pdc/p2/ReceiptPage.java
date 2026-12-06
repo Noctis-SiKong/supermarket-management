@@ -450,7 +450,7 @@ final class ReceiptPage extends DeskForm {
         state.showState(label,status);imageState.showState(label,status);
         returnReason.setVisible(view!=null && view.opinion()!=null);
         if(view==null){staff.setText("");return;}
-        staff.setText(ui.t("Receipt number ","收货单号 ")+ui.store().publicNumber(view.id())+"  ·  "+view.registrationDay()
+        staff.setText(ui.t("Receipt no. ","收货单号 ")+ui.store().publicNumber(view.id())+"  ·  "+view.registrationDay()
                 +"  ·  "+ui.t("Registered by ","登记人 ")+InventoryPanel.status(ui,view.registrar()));
         if(view.opinion()!=null){
             String submitted=view.formVersion()!=view.version()?ui.t("Last submitted lines and images · ","上次送审明细与票据 · "):"";

@@ -52,7 +52,10 @@ final class ReceiptPictures {
                 height = narrow ? Math.max(200, Math.min(282, (pageHeight - 88) / 2))
                         : Math.max(240, Math.min(440, pageHeight - 202));
             }
-            if (getPreferredSize().height != height) setPreferredSize(new Dimension(250, height));
+            if (getPreferredSize().height != height) {
+                setPreferredSize(new Dimension(250, height));
+                revalidate();
+            }
         }
 
         void display(byte[] bytes) {
