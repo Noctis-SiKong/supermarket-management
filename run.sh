@@ -1,7 +1,7 @@
 #!/bin/sh
 # Cross-platform launcher for macOS and Linux.
-# Finds a full JDK 17+, seeds the demo store when empty, builds the jar when
-# missing, then starts the CUI. Works with `./run.sh` and `sh run.sh`.
+# Finds a full JDK 17+, builds the jar when
+# missing, then starts the P2 desktop. Works with `./run.sh` and `sh run.sh`.
 
 set -eu
 cd "$(dirname "$0")"
@@ -64,16 +64,10 @@ fi
 
 echo "[info] Using Java: $java_home_found"
 
-if [ ! -f "data/snapshot.json" ] && [ -f "p1-sample-data/preset_snapshot_20261022.json" ]; then
-    mkdir -p data
-    cp "p1-sample-data/preset_snapshot_20261022.json" "data/snapshot.json"
-    echo "[info] Seeded the demo accounts into data/snapshot.json"
-fi
-
-jar="target/supermarket-management-0.1.0-SNAPSHOT-jar-with-dependencies.jar"
+jar="target/supermarket-management-2.0.0-jar-with-dependencies.jar"
 if [ ! -f "$jar" ]; then
     echo "[info] Building the executable jar..."
-    sh ./mvnw -B --no-transfer-progress clean package -DskipTests
+    JAVA_HOME="$java_home_found" sh ./mvnw -B --no-transfer-progress package -DskipTests
 fi
 
 exec "$java_exe" -Dfile.encoding=UTF-8 -jar "$jar" "$@"

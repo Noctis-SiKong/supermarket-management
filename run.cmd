@@ -41,18 +41,10 @@ if not defined JAVA_EXE (
 
 echo [info] Using Java: %JAVA_HOME%
 
-if not exist "data\snapshot.json" (
-  if exist "p1-sample-data\preset_snapshot_20261022.json" (
-    if not exist "data" mkdir "data"
-    copy /y "p1-sample-data\preset_snapshot_20261022.json" "data\snapshot.json" >nul
-    echo [info] Seeded the demo accounts into data\snapshot.json
-  )
-)
-
-set "JAR=target\supermarket-management-0.1.0-SNAPSHOT-jar-with-dependencies.jar"
+set "JAR=target\supermarket-management-2.0.0-jar-with-dependencies.jar"
 if not exist "%JAR%" (
   echo [info] Building the executable jar...
-  call ".\mvnw.cmd" -B --no-transfer-progress clean package -DskipTests
+  call ".\mvnw.cmd" -B --no-transfer-progress package -DskipTests
   if errorlevel 1 exit /b 1
 )
 
@@ -71,7 +63,7 @@ if not exist "%~1" exit /b 0
 if not exist "%~dp1javac.exe" exit /b 0
 set "VER="
 set "MAJOR="
-set "VF=%TEMP%\p1-java-version.txt"
+set "VF=%TEMP%\p2-java-version-%RANDOM%-%RANDOM%.txt"
 "%~1" -version > "%VF%" 2>&1
 for /f "tokens=3" %%v in ('findstr /i "version" "%VF%"') do if not defined VER set "VER=%%~v"
 del "%VF%" >nul 2>nul

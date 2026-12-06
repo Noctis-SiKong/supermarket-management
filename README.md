@@ -1,14 +1,31 @@
 # Supermarket Management System
 
-A single-store supermarket management system developed across two course projects. This development worktree starts at the P1 baseline. The frozen P2 Spec v1.1, PRD v1.1, ERD v1.0 and Shared Boundaries and Interface Specification v1.0 are available in English. The implemented application in this checkout is the P1 Java console program with JSON persistence.
+This Java 17 desktop application runs a single store with warehouse and shelf inventory, checkout, receiving, after-sales and authorized reversals. The Swing interface opens in English. The language selector also works before sign-in.
 
-| What you need | Entry |
-| --- | --- |
-| Approved P2 design for the Java GUI and Derby Embedded extension | [P2 design index](docs/p2/README.md) |
-| P1 requirements, implementation and verification | [P1 baseline and evidence](docs/p1/README.md) |
-| Build and run the inherited P1 application | [P1 quick start](docs/p1/Run_and_Delivery.md#quick-start) |
-| P1 console seed and grading identities | [P1 sample data](p1-sample-data/README.md) |
-| P1 final demonstration video | [Watch or download V11](Project1-Demonstration-Video.mp4) |
-| Public AI development and verification records | [P1 evidence](docs/p1/evidence/) |
+## Start the application
 
-Use [the documentation index](docs/README.md) to locate documents by phase. The checkout folder may have any name. Build and launch from the repository root containing `pom.xml`, `README.md` and `docs/`.
+On Windows, double-click **run.cmd** in the project root. Use **run.command** on macOS or `sh run.sh` on Linux. A full JDK 17 or later is required. The first source build uses the included Maven Wrapper and downloads the declared build dependencies. The executable JAR includes the Derby Embedded engine, its shared runtime and Jackson.
+
+```powershell
+.\mvnw.cmd -B --no-transfer-progress verify
+.\run.cmd
+```
+
+The application creates its own database at `data/p2-store`. Close the desktop window to shut Derby down normally. Reopen from the same directory to continue with the original documents and dates. To run a separate example use `run.cmd --db "D:\path\to\another-store"` with a new database path. The packaged entry is `java -jar target/supermarket-management-2.0.0-jar-with-dependencies.jar`.
+
+## Grading accounts
+
+| Username | Demo password | First task |
+| --- | --- | --- |
+| manager.demo | DemoManager26 | Open Goods receipts and approve RCV-DEMO-01 |
+| clerk.a | DemoClerkA26 | Sell two packs of tissues using barcode 82000001 |
+| clerk.b | DemoClerkB26 | Open the preset sale SALE-DEMO-01 in personal history |
+| admin.demo | DemoAdmin26 | Inspect storewide records, correction and reversal |
+
+The continuous grading route includes a real close and reopen between the tissue sale and the cup exchange. The preset cup sale is dated the day before database creation in Asia/Shanghai. Its eligibility window advances with the real calendar. [Grading route and starting fixtures](docs/p2/Project_PRD.md#23-three-step-grading-route-in-the-same-database)
+
+## Verification and project history
+
+- Windows Wrapper, JUnit and packaged-launch verification uses `powershell -File scripts/verify-p2.ps1`. Pass `-Offline` after the Wrapper and dependencies have been cached. Add `-Gui` to run the Swing routes in an interactive desktop session.
+- The approved design and its SHA-256 register are in the [P2 index](docs/p2/README.md). The [development and acceptance record](docs/p2/Delivery.md) identifies the actual runs, GUI evidence and human-review status.
+- The P1 console, historical JSON work and original demonstration remain available through the [P1 index](docs/p1/README.md). Its delivery commit is `ca0aa0a`.
