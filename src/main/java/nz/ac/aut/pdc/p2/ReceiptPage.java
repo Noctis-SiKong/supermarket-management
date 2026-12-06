@@ -168,6 +168,10 @@ final class ReceiptPage extends DeskForm {
     private static JPanel flow(){return DeskForm.strip();}
     private static final class ReceiptBody extends JPanel implements Scrollable {
         ReceiptBody(){setLayout(new BoxLayout(this,BoxLayout.PAGE_AXIS));setOpaque(false);}
+        @Override protected void addImpl(Component child,Object constraints,int index){
+            if(child instanceof JComponent section)section.setAlignmentX(LEFT_ALIGNMENT);
+            super.addImpl(child,constraints,index);
+        }
         public Dimension getPreferredScrollableViewportSize(){return getPreferredSize();}
         public boolean getScrollableTracksViewportWidth(){return true;}
         public boolean getScrollableTracksViewportHeight(){return false;}
