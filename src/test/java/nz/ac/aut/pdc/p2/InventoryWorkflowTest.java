@@ -60,6 +60,20 @@ public class InventoryWorkflowTest {
         assertEquals(1L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM STOCK_ENTRY WHERE RECEIPT_REVIEW_ID IS NOT NULL")));
         assertEquals(2L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM ATTACHMENT WHERE RECEIPT_ID=?",id)));
     }
+    @Test public void newCorrectionRoundRestoresReturnedVersionAndRejectsExpiredGrant() throws Exception {
+        String code=product("82000902",5),id="RCV-ROUND";var img=new ReceiptImage("first.png",png(55));
+        var slot=Receipt.Slot.selected("IMG",1,img);var original=form(code,3,"",List.of(slot));
+        receipts.save(mgr,Store.key(),id,0,null,original,Map.of(slot.id(),img));receipts.submit(mgr,Store.key(),id,1,null);
+        receipts.returnForCorrection(mgr,Store.key(),id,2,"Recount","clerk.a");String firstRound=receipts.open(a,id).round();
+        assertEquals(original,receipts.open(a,id).form());assertArrayEquals(img.bytes(),receipts.readImage(a,id,2,1));
+        assertThrows(SecurityException.class,()->receipts.save(b,Store.key(),id,3,firstRound,original,Map.of()));
+        receipts.save(a,Store.key(),id,3,firstRound,form(code,3,"Recounted",List.of(slot)),Map.of());
+        receipts.submit(a,Store.key(),id,4,firstRound);receipts.returnForCorrection(admin,Store.key(),id,5,"Check again","clerk.b");
+        assertThrows(SecurityException.class,()->receipts.readImage(a,id,5,1));
+        assertThrows(IllegalArgumentException.class,()->receipts.readImage(b,id,2,1));
+        assertThrows(SecurityException.class,()->receipts.save(a,Store.key(),id,6,firstRound,original,Map.of()));
+        assertArrayEquals(img.bytes(),receipts.readImage(b,id,5,1));stock(code,5,0);
+    }
     @Test public void explanationOnlyCorrectionApprovesWithoutImagesAndTransferConservesStock(){
         String code=product("82000902",5),id="RCV-RECOUNT";
         receipts.save(mgr,Store.key(),id,0,null,form(code,3,"",List.of()),Map.of());
@@ -94,6 +108,25 @@ public class InventoryWorkflowTest {
         assertThrows(SecurityException.class,()->rev.confirm(a,Store.key(),"REFUSED",id,3,"Wrong delivery"));
         assertTrue(rev.preview(mgr,id).blockers().isEmpty());rev.confirm(mgr,Store.key(),"REV-R",id,3,"Wrong delivery");stock(one,0,0);stock(two,0,0);
         assertEquals(4L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM STOCK_ENTRY WHERE REVERSE_OF_ID IS NOT NULL")));
+    }
+    @Test public void reversingExchangePairsPaymentStockAndOriginalEntitlementBeforeSaleReversal(){
+        var after=new AfterSale(store);String exchange="AS-REVERSE",source="SALE-DEMO-01";
+        after.readOriginal(a,exchange,"SL-DEMO-01",List.of(),Store.key());
+        var surrendered=new AfterSale.Surrender("IN-REVERSE","SL-DEMO-01","EXCHANGE",1,false,false,"Exchange","送往回收区");
+        var input=new AfterSale.Input(List.of(surrendered),List.of(new AfterSale.Outgoing("OUT-REVERSE","82000004",1,null)));
+        var quote=after.preview(a,exchange,1,input);
+        after.confirm(a,exchange,1,input,quote,true,Store.key());
+        var service=new Reversal(store);
+        assertFalse(service.preview(mgr,source).blockers().isEmpty());
+        var plan=service.preview(admin,exchange);assertTrue(plan.blockers().isEmpty());
+        service.confirm(admin,Store.key(),"REV-EX",exchange,plan.version(),"Duplicate exchange");stock("82000004",0,3);
+        assertEquals(1L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM MONEY_ENTRY WHERE DOCUMENT_ID='REV-EX' AND AMOUNT_SIGNED=-2 AND REVERSE_OF_ID IS NOT NULL")));
+        assertEquals(1L,(long)store.read(mgr,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM REDEMPTION WHERE ORIGINAL_SALE_LINE_ID='SL-DEMO-01' AND EFFECT='RELEASE' AND AMOUNT=8 AND REVERSE_OF_ID IS NOT NULL")));
+        var restored=after.readOriginal(a,"AS-CHECK","SL-DEMO-01",List.of(),Store.key()).get(0);
+        assertEquals(2,restored.remaining());assertEquals(new BigDecimal("16.00"),restored.remainingAmount());
+        var released=service.preview(mgr,source);assertTrue(released.blockers().isEmpty());
+        service.confirm(mgr,Store.key(),"REV-SALE",source,released.version(),"Duplicate sale");
+        stock("82000003",0,4);
     }
     @Test public void productRequestNormalizesEquivalentPriceAndValidatesFieldLengths(){
         var f=new Inventory.ProductEdit("82000977","Test cloth","件",new BigDecimal("4"),"",0);
