@@ -145,6 +145,7 @@ public final class GuiDriver {
         });
         ImageIO.write(image,"png",output.resolve(name+".png").toFile());
         edt(()->{audit(ui);return null;});
+        DesktopScreenRecord.record(this,name+".png");
         log("  Checked visible labels and rendered table/combo values in "+name+".png");
     }
     private static void checkText(String value) {
