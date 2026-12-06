@@ -45,10 +45,12 @@ public final class InventoryGuiProbe {
     void saveId(String name,String value)throws Exception{Files.writeString(g.output.resolve(name+".txt"),value);}
     String savedId(String name)throws Exception{return Files.readString(g.output.resolve(name+".txt")).trim();}
     Path source(){return g.output.resolve("delivery.png");}
+    boolean chineseCloth(){return g.stage.startsWith("cloth-zh-");}
+    String recountNote(){return chineseCloth()?"已逐件复点，实到 2 件":"Recounted each piece. 2 received.";}
     void scan(String label,Color color)throws Exception{
         BufferedImage img=new BufferedImage(390,160,BufferedImage.TYPE_INT_RGB);Graphics2D graphics=img.createGraphics();
         graphics.setColor(Color.WHITE);graphics.fillRect(0,0,390,160);graphics.setColor(color);graphics.fillRect(0,0,10,160);graphics.setColor(Color.BLACK);
-        boolean chinese=g.stage.equals("cloth-zh-save"),firstNote=label.equals("A");
+        boolean chinese=chineseCloth(),firstNote=label.equals("A");
         graphics.setFont(new Font("Dialog",Font.BOLD,24));
         graphics.drawString(chinese?"送货单 "+(firstNote?"甲":"乙"):"Delivery note "+label,24,42);
         graphics.setFont(new Font("Dialog",Font.PLAIN,19));
@@ -72,9 +74,9 @@ public final class InventoryGuiProbe {
     void saveCloth()throws Exception{
         login("manager.demo");addProduct(cloth,"青禾抹布","4.00");opening(cloth,5);String id=newDelivery(cloth,3);saveId("cloth-id",id);
         scan("A",Color.ORANGE);selectImage("receipt.addImage");g.click("receipt.save");g.check(g.read("status").contains("saved"),"Image A saved to draft "+id);
-        g.click("receipt.submit");balances(cloth,5,0);g.type("receipt.reviewOpinion","请核实到货数量");g.combo("receipt.assignee","clerk.a");g.click("receipt.return");
+        g.click("receipt.submit");balances(cloth,5,0);g.type("receipt.reviewOpinion",chineseCloth()?"请核实到货数量":"Please verify the delivered quantity.");g.combo("receipt.assignee","clerk.a");g.click("receipt.return");
         relog("clerk.b");open(id);g.check(g.read("status").contains("cannot view"),"Clerk B direct link denied");
-        relog("clerk.a");open(id);g.row("receipt.lines",0);g.type("receipt.quantity","2");g.click("receipt.edit");g.type("receipt.note","已逐件复点，实到 2 件");
+        relog("clerk.a");open(id);g.row("receipt.lines",0);g.type("receipt.quantity","2");g.click("receipt.edit");g.type("receipt.note",recountNote());
         scan("B",new Color(0,100,80));selectImage("receipt.replaceImage");g.click("receipt.save");g.check(g.read("status").contains("saved"),"A saved 2/B at v4");
         scan("A",Color.ORANGE);balances(cloth,5,0);audit(id);g.shot("ac02-saved-correction");
     }
@@ -84,6 +86,9 @@ public final class InventoryGuiProbe {
         g.click("receipt.submit");balances(cloth,5,0);g.check(g.edt(()->GuiDriver.find(g.ui,"receipt.approve")==null),"Clerk has no approval action");
         relog("manager.demo");open(id);
         g.check(g.read("receipt.state").contains("Pending review"),"Pending submission v5");
+        g.check(g.read("receipt.note").equals(recountNote())
+                &&new Receipt(g.ui.store()).open(g.ui.session(),id).form().note().equals(recountNote()),
+                "Reopened correction matches the staff entry: "+recountNote());
         g.row("receipt.lines",0);
         g.check(g.read("receipt.warehouse").equals("5") && g.read("receipt.shelf").equals("0"),
                 "Selected delivery line has warehouse 5 and available shelf 0 in the balance group");
@@ -105,7 +110,7 @@ public final class InventoryGuiProbe {
         }),"Warehouse balance stays fully readable after switching back");
         g.shot("ac02-review-narrow-lines");
         g.check(g.table("receipt.lines").getSelectedRow()==0,"Narrow image tab returns to the same selected line");
-        g.edt(()->{g.ui.setSize(1160,780);g.ui.validate();return null;});g.type("receipt.reviewOpinion","已逐件核实");g.click("receipt.approve");balances(cloth,7,0);g.click("receipt.lookup");balances(cloth,7,0);
+        g.edt(()->{g.ui.setSize(1160,780);g.ui.validate();return null;});g.type("receipt.reviewOpinion",chineseCloth()?"已逐件核实":"Count verified.");g.click("receipt.approve");balances(cloth,7,0);g.click("receipt.lookup");balances(cloth,7,0);
         var svc=new Receipt(g.ui.store());byte[] original=svc.readImage(g.ui.session(),id,2,1),updated=svc.readImage(g.ui.session(),id,5,1);
         g.check(Arrays.equals(Files.readAllBytes(source()),original)&&!Arrays.equals(original,updated),"Same-name source replaced, original and corrected BLOBs differ; approved="+ReceiptImage.hash(updated));
         audit(id);
