@@ -15,7 +15,8 @@ final class AfterSalePage extends DeskForm {
     private final JTable originals, entered;
     private final JLabel settlement=named(new JLabel(),"after.settlement"), detail=new JLabel(" ");
     private final JTabbedPane tabs=named(new JTabbedPane(),"after.tabs");
-    private final JButton post;
+    private final JPanel fields=stack(), editActions=strip(), settlementActions=strip();
+    private final JButton post, revise;
     private List<AfterSale.Original> scope=List.of();
     private final List<AfterSale.Surrender> surrenders=new ArrayList<>();
     private final List<AfterSale.Outgoing> outgoing=new ArrayList<>();
@@ -53,11 +54,11 @@ final class AfterSalePage extends DeskForm {
         returned.add(ui.label("Lines read this time","本次读取范围"),BorderLayout.NORTH);
         returned.add(new JScrollPane(originals),BorderLayout.CENTER); reader.add(returned,BorderLayout.CENTER);
         reader.add(action("after.process","Use selected original line","办理选中原行",()->{
-            selectOriginal(); tabs.setSelectedIndex(1);
+            selectOriginal(); if(quote!=null&&!completed) resetQuote(); tabs.setSelectedIndex(1);
         }),BorderLayout.SOUTH); tabs.addTab("",reader);
 
         JPanel form=card(new BorderLayout(5,6));
-        JPanel fields=stack(), first=strip(), second=strip(), third=strip();
+        JPanel first=strip(), second=strip(), third=strip();
         first.add(entry("Action","业务",kind)); qty.setText("1"); first.add(entry("Units returned","交回数量",qty));
         first.add(opened); first.add(quality); opened.setName("after.opened"); quality.setName("after.quality");
         first.add(entry("Reason","原因",reason)); second.add(entry("Actual disposition","交回品实际去向",disposition));
@@ -67,18 +68,21 @@ final class AfterSalePage extends DeskForm {
         third.add(action("after.more","Add another replacement","追加替代品",this::addReplacement));
         third.add(action("after.remove","Remove selected","移除选中行",this::removeLine));
         fields.add(first); fields.add(second); fields.add(third); form.add(fields,BorderLayout.NORTH);
-        entered=table("after.items",new String[]{"Action","Original line / replacement","Quantity","Reason","Actual disposition","Credit / refund / value","Entitlement left"},
-                new String[]{"业务","原行／替代品","数量","原因","实际去向","抵扣／退款／货值","剩余件数／金额"});
+        entered=table("after.items",new String[]{"Action","Item / line number","Units","Reason","Item goes to","Value","Units / value left"},
+                new String[]{"业务","商品／行号","数量","原因","交回品去向","金额","剩余件数／金额"});
+        int[] itemWidths={97,240,50,154,164,80,128};
+        for(int i=0;i<itemWidths.length;i++) entered.getColumnModel().getColumn(i).setPreferredWidth(itemWidths[i]);
         right(entered,2,5); form.add(new JScrollPane(entered),BorderLayout.CENTER);
-        JPanel summary=stack();
-        JPanel route=strip();
-        route.add(action("after.save","Save draft","保存草稿",this::save));
-        route.add(action("after.preview","Preview settlement","预览结算",this::preview));
-        summary.add(route);
+        JPanel summary=new JPanel(new BorderLayout(14,4));summary.setOpaque(false);
+        editActions.add(action("after.save","Save draft","保存草稿",this::save));
+        editActions.add(action("after.preview","Preview settlement","预览结算",this::preview));
+        summary.add(editActions,BorderLayout.NORTH);
         settlement.setForeground(GREEN); settlement.setFont(settlement.getFont().deriveFont(Font.BOLD,24f));
-        summary.add(settlement); summary.add(detail);
-
-        post=action("after.confirm","Confirm transaction","确认办理",this::post); primary(post); summary.add(post);
+        JPanel totals=new JPanel(new GridLayout(0,1,0,3));totals.setOpaque(false);totals.add(settlement);totals.add(detail);
+        summary.add(totals,BorderLayout.CENTER);
+        revise=action("after.edit","Edit items","修改明细",this::resetQuote);settlementActions.add(revise);
+        post=action("after.confirm","Confirm transaction","确认办理",this::post); primary(post);settlementActions.add(post);
+        summary.add(settlementActions,BorderLayout.SOUTH);
         form.add(summary,BorderLayout.SOUTH);
         tabs.addTab("",form);
 
@@ -228,7 +232,10 @@ final class AfterSalePage extends DeskForm {
         detail.setText(quote==null?" ":ui.t("Credit ¥","原物抵扣 ¥")+money(quote.credit())+
                 ui.t("    Refund ¥","    退货退款 ¥")+money(quote.refunds())+ui.t("    Replacement ¥","    替代品 ¥")+money(quote.outgoing())+
                 (completed?"    "+ui.store().publicNumber(id):""));
-        boolean clerk=ui.actor().role().equals("CLERK");post.setVisible(clerk && !completed);post.setEnabled(clerk && !completed && quote!=null);
+        boolean reviewing=quote!=null;
+        fields.setVisible(!reviewing);editActions.setVisible(!reviewing);
+        settlement.getParent().setVisible(reviewing);settlementActions.setVisible(reviewing && !completed);
+        boolean clerk=ui.actor().role().equals("CLERK");post.setVisible(clerk && !completed);post.setEnabled(clerk && !completed && reviewing);
         if(quote!=null){
             String amount=money(quote.net().abs());
             post.setText(quote.net().signum()>0?ui.t("Confirm ¥"+amount+" received","确认已补收 ¥"+amount):
@@ -238,7 +245,7 @@ final class AfterSalePage extends DeskForm {
     private void cancelDraft(){
         if(completed || !ui.confirm("Cancel this after-sales draft? Saved voucher reads remain available for audit.",
                 "确定取消本售后草稿？已保存的凭证读取仍可审计。"))return;
-        String old=id;
+        String old=ui.store().publicNumber(id);
         if(version>0)ui.after.cancelDraft(ui.session(),id,version,Store.key());
         fresh();ui.message("Draft cancelled · "+old,"草稿已取消 · "+old);
     }
