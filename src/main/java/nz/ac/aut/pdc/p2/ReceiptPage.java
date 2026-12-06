@@ -188,13 +188,15 @@ final class ReceiptPage extends DeskForm {
             var columns=layout.createSequentialGroup();
             var rows=layout.createSequentialGroup().addGroup(labels).addGap(3);
             if(compact){
-                columns.addGroup(layout.createParallelGroup().addGroup(fieldColumns).addGroup(actionColumns));
+                var inputRow=layout.createSequentialGroup().addGroup(fieldColumns).addGap(0,0,Short.MAX_VALUE);
+                var decisionRow=layout.createSequentialGroup().addGap(0,0,Short.MAX_VALUE).addGroup(actionColumns);
+                columns.addGroup(layout.createParallelGroup().addGroup(inputRow).addGroup(decisionRow));
                 rows.addGroup(fields).addGap(6).addGroup(actions);
             }else{
-                columns.addGroup(fieldColumns).addGap(8).addGroup(actionColumns);
+                columns.addGroup(fieldColumns).addGap(8,8,Short.MAX_VALUE).addGroup(actionColumns);
                 rows.addGroup(layout.createParallelGroup().addGroup(fields).addGroup(actions));
             }
-            layout.setHorizontalGroup(columns.addGap(0,0,Short.MAX_VALUE));
+            layout.setHorizontalGroup(columns);
             layout.setVerticalGroup(rows);
             revalidate();
         }
