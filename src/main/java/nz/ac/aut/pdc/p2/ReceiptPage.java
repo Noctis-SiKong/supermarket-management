@@ -26,7 +26,7 @@ final class ReceiptPage extends DeskForm {
     final JTable table;
     final JLabel warehouse=named(new JLabel(),"receipt.warehouse"),shelf=named(new JLabel(),"receipt.shelf"),staff=new JLabel();
     final List<Inventory.Product> products=new ArrayList<>();
-    final JPanel balances=new JPanel(new GridLayout(1,2,16,0)),receiptMeta=stack();
+    final JPanel balances=new JPanel(new GridLayout(1,2,16,0)),receiptMeta=stack(),lineFooter=stack();
     JPanel imagePicker,noteField;
     final ReceiptLineNavigator lineNavigator;
     final JComboBox<String> images=named(new JComboBox<>(),"receipt.images");
@@ -55,6 +55,7 @@ final class ReceiptPage extends DeskForm {
         state.setFont(state.getFont().deriveFont(Font.BOLD,14f));state.setForeground(GREEN);meta.add(state,BorderLayout.EAST);
         meta.setAlignmentX(Component.LEFT_ALIGNMENT);receiptMeta.add(meta);linePanel.add(receiptMeta,BorderLayout.NORTH);
         table=table("receipt.lines",new String[]{"Product","Barcode","Delivered quantity"},new String[]{"商品","条码","本次到货数量"});
+        table.putClientProperty("FlatLaf.style","selectionBackground: #c9e8da; selectionForeground: #113f32; selectionInactiveBackground: #c9e8da; selectionInactiveForeground: #113f32");
         int[] widths={210,110,125};for(int i=0;i<widths.length;i++)table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         right(table,2);table.getSelectionModel().addListSelectionListener(e->{int row=table.getSelectedRow();if(!e.getValueIsAdjusting()&&row>=0&&row<lines.size()){
             barcode.setText(lines.get(row).barcode());quantity.setText(""+lines.get(row).quantity());refreshBalances(row);}});
@@ -63,12 +64,12 @@ final class ReceiptPage extends DeskForm {
         staff.setForeground(MUTED);summary.add(staff,BorderLayout.CENTER);summary.add(lineNavigator.rangeLabel(),BorderLayout.EAST);
         summary.setBorder(BorderFactory.createEmptyBorder(5,0,8,0));summary.setAlignmentX(Component.LEFT_ALIGNMENT);
         receiptMeta.add(summary);linePanel.add(lineNavigator,BorderLayout.CENTER);
-        balances.setOpaque(false);balances.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1,0,0,0,RULE),BorderFactory.createEmptyBorder(10,0,3,0)));
+        balances.setOpaque(false);balances.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1,0,0,0,RULE),BorderFactory.createEmptyBorder(5,0,3,0)));
         balances.add(balance("Warehouse stock · W","在仓余额 · W",warehouse));balances.add(balance("Available on shelf · S","在架可售 · S",shelf));
         editor=flow();editor.add(entry("Barcode","条码",barcode));editor.add(entry("Delivered units","实到数量",quantity));
         editor.add(edit("receipt.add","Add line","添加行",()->lineEdit(false)));editor.add(edit("receipt.edit","Update selected","修改所选行",()->lineEdit(true)));
         editor.add(edit("receipt.remove","Remove line","移除行",this::removeSelectedLine));
-        JPanel lineFooter=stack();lineFooter.add(balances);lineFooter.add(editor);linePanel.add(lineFooter,BorderLayout.SOUTH);
+        lineFooter.add(balances);lineFooter.add(editor);linePanel.add(lineFooter,BorderLayout.SOUTH);
         JPanel imageTools=new JPanel(new BorderLayout(8,2));imageTools.setOpaque(false);imageTools.add(heading("Delivery images","收货票据"),BorderLayout.WEST);
         JPanel imageStatus=strip();imageStatus.add(imageState);imagePicker=strip();imagePicker.add(images);imageStatus.add(imagePicker);imageTools.add(imageStatus,BorderLayout.EAST);imagePanel.add(imageTools,BorderLayout.NORTH);
         images.addActionListener(e->{if(!loading)thumbnail();});picture.setPreferredSize(new Dimension(200,105));picture.setForeground(MUTED);imagePanel.add(picture);
@@ -118,8 +119,10 @@ final class ReceiptPage extends DeskForm {
         JLabel caption=ui.label(english,chinese);caption.setFont(caption.getFont().deriveFont(Font.BOLD,19f));caption.setForeground(INK);return caption;
     }
     private JPanel balance(String english,String chinese,JLabel value){
-        JPanel group=new JPanel(new BorderLayout(2,2));group.setOpaque(false);var caption=ui.label(english,chinese);caption.setForeground(MUTED);
-        value.setFont(value.getFont().deriveFont(Font.BOLD,17f));value.setForeground(INK);group.add(caption,BorderLayout.NORTH);group.add(value);return group;
+        JPanel group=new JPanel(new FlowLayout(FlowLayout.LEADING,0,0));group.setOpaque(false);
+        var caption=ui.label(english,chinese);caption.setForeground(MUTED);caption.setLabelFor(value);
+        value.setFont(value.getFont().deriveFont(Font.BOLD,17f));value.setForeground(INK);
+        group.add(caption);group.add(Box.createHorizontalStrut(8));group.add(value);return group;
     }
     private static JPanel flow(){
         JPanel panel=new JPanel(new FlowLayout(FlowLayout.LEADING,8,4)){
@@ -155,6 +158,7 @@ final class ReceiptPage extends DeskForm {
             int limit=Math.max(0,page.getHeight()-viewport.getExtentSize().height);
             viewport.setViewPosition(new Point(viewport.getViewPosition().x,Math.min(top,limit)));
         }
+        if(narrow.getSelectedComponent()==linePanel)lineNavigator.revealSelection();
     }
     private void layoutComparison(boolean compact){
         if(comparison.getComponentCount()>0 && compact==small)return;
@@ -203,8 +207,14 @@ final class ReceiptPage extends DeskForm {
             products.add(product);
             items.add(new Object[]{product==null?"":product.displayName(ui.isChinese()),l.barcode(),product==null?String.valueOf(l.quantity()):product.displayQuantity(l.quantity(),ui.isChinese())});
         }
+        // Keep stock for the selected line in sight even when the status message occupies the page footer.
+        JPanel balanceParent=lines.size()>=ReceiptLineNavigator.SEARCH_THRESHOLD?receiptMeta:lineFooter;
+        if(balances.getParent()!=balanceParent){
+            balances.setAlignmentX(balanceParent==receiptMeta?Component.LEFT_ALIGNMENT:Component.CENTER_ALIGNMENT);
+            if(balanceParent==lineFooter)lineFooter.add(balances,0);else receiptMeta.add(balances);
+        }
         rows(table,items);refreshBalances(0);lineNavigator.resizeForReceipt(small,getHeight());
-        if(!items.isEmpty()&&view!=null&&(view.status().equals("PENDING_REVIEW")||view.status().equals("APPROVED")))table.setRowSelectionInterval(0,0);
+        if(!items.isEmpty()&&view!=null&&(view.status().equals("PENDING_REVIEW")||view.status().equals("APPROVED")))lineNavigator.select(0);
     }
     private void refreshBalances(int row){
         var p=row<0||row>=products.size()?null:products.get(row);balances.setVisible(p!=null);
