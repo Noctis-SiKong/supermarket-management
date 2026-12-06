@@ -137,6 +137,7 @@ public final class InventoryGuiProbe {
         g.tab("receipt.narrow",0);
         g.check(g.table("receipt.lines").getSelectedRow()==0,"Chinese narrow lines retain the selected row");
         g.shot("receipt-narrow-lines-zh");
+        ReceiptReviewAlignment.checkLayouts(g);
         g.click("language.en");
         var after=service.open(g.ui.session(),id);
         g.check(before.equals(after) && ordinal==counter()
