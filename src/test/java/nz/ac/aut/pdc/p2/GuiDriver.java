@@ -1,0 +1,122 @@
+package nz.ac.aut.pdc.p2;
+
+import java.awt.*;
+import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.lang.reflect.InvocationTargetException;
+import java.util.concurrent.*;
+import javax.imageio.ImageIO;
+import javax.swing.*;
+import javax.swing.text.JTextComponent;
+
+/** Runs the delivered Desktop.main in this JVM and drives actual enabled, showing Swing components. */
+public final class GuiDriver {
+    @FunctionalInterface public interface Route { void run(GuiDriver driver,String stage) throws Exception; }
+    public Desktop ui;
+    public final Path db,output;
+    public final String stage;
+    private GuiDriver(String[] args) {
+        stage=args[0];db=Path.of(args[1]).toAbsolutePath().normalize();output=Path.of(args[2]).toAbsolutePath().normalize();
+    }
+    public static void launch(String[] args,Route route){
+        if(args.length!=3)throw new IllegalArgumentException("STAGE DATABASE_DIRECTORY EVIDENCE_DIRECTORY");
+        GuiDriver driver=new GuiDriver(args);
+        int result=0;
+        try{
+            Files.createDirectories(driver.output);driver.log("Stage "+driver.stage+" | database "+driver.db+" | JVM "+ProcessHandle.current().pid());
+            Desktop.main(new String[]{"--db",driver.db.toString()});
+            long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(45);
+            while(driver.ui==null && System.nanoTime()<until){
+                driver.ui=driver.edt(()->{
+                    for(Frame f:Frame.getFrames())if(f instanceof Desktop d && d.isShowing())return d;
+                    return null;
+                });
+                if(driver.ui==null)Thread.sleep(50);
+            }
+            if(driver.ui==null)throw new IllegalStateException("Desktop did not open");
+            route.run(driver,driver.stage);
+            driver.log("PASS "+driver.stage);
+        }catch(Throwable failure){
+            failure.printStackTrace();
+            try{if(driver.ui!=null){driver.log("FAIL "+failure+" | status "+driver.read("status"));driver.shot(driver.stage+"-failure");}}catch(Exception ignored){}
+            result=1;
+        }finally{
+            if(driver.ui!=null){try{driver.edt(()->{driver.ui.dispatchEvent(new WindowEvent(driver.ui,WindowEvent.WINDOW_CLOSING));return null;});}
+                catch(Exception shutdown){shutdown.printStackTrace();result=1;}}
+        }
+        System.exit(result);
+    }
+    public <T>T edt(Callable<T> op)throws Exception{
+        if(SwingUtilities.isEventDispatchThread())return op.call();
+        FutureTask<T> task=new FutureTask<>(op);
+        SwingUtilities.invokeAndWait(task);
+        try{return task.get();}catch(ExecutionException e){
+            if(e.getCause() instanceof Exception x)throw x;if(e.getCause() instanceof Error x)throw x;throw e;
+        }
+    }
+    static Component find(Component parent,String name) {
+        if(name.equals(parent.getName())&&parent.isShowing())return parent;
+        if(parent instanceof Container group)for(Component child:group.getComponents()){
+            Component hit=find(child,name);if(hit!=null)return hit;
+        }return null;
+    }
+    public Component component(String id){
+        Component c=find(ui,id);
+        if(c==null)throw new AssertionError("Control not visible · "+id+" · "+ui.getTitle());
+        return c;
+    }
+    public void type(String id,String value)throws Exception{
+        edt(()->{JTextComponent c=(JTextComponent)component(id);if(!c.isEnabled()||!c.isEditable())throw new AssertionError("Field disabled "+id);c.setText(value);return null;});
+    }
+    public String read(String id)throws Exception{
+        return edt(()->{
+            Component c=component(id);
+            if(c instanceof JTextComponent t)return t.getText();if(c instanceof JLabel l)return l.getText();
+            if(c instanceof AbstractButton b)return b.getText();return c.toString();
+        });
+    }
+    public void click(String id)throws Exception{
+        edt(()->{AbstractButton b=(AbstractButton)component(id);if(!b.isEnabled())throw new AssertionError("Disabled · "+id+" · "+read("status"));
+            b.doClick(0);return null;});
+    }
+    public void confirm(String id)throws Exception{
+        edt(()->{
+            javax.swing.Timer t=new javax.swing.Timer(30,null);
+            t.addActionListener(e->{
+                for(Window w:Window.getWindows())if(w instanceof JDialog && w.isShowing()){
+                    JButton accept=buttonText(w,"Continue","继续");
+                    if(accept!=null){t.stop();accept.doClick(0);return;}
+                }
+            });t.start();try{click(id);}finally{t.stop();}return null;
+        });
+    }
+    private static JButton buttonText(Container parent,String a,String b){
+        for(Component c:parent.getComponents()){
+            if(c instanceof JButton btn && (a.equals(btn.getText())||b.equals(btn.getText())))return btn;
+            if(c instanceof Container child){JButton hit=buttonText(child,a,b);if(hit!=null)return hit;}
+        }return null;
+    }
+    public JTable table(String id)throws Exception {return edt(()->(JTable)component(id));}
+    public void row(String id,int row)throws Exception{edt(()->{table(id).setRowSelectionInterval(row,row);return null;});}
+    public void combo(String id,Object value)throws Exception{edt(()->{((JComboBox<?>)component(id)).setSelectedItem(value);return null;});}
+    public void tab(String id,int index)throws Exception{edt(()->{((JTabbedPane)component(id)).setSelectedIndex(index);return null;});}
+    public void login(String account)throws Exception{
+        String pw=switch(account){case "clerk.a"->"DemoClerkA26";case "clerk.b"->"DemoClerkB26";case "admin.demo"->"DemoAdmin26";case "manager.demo"->"DemoManager26";default->throw new IllegalArgumentException(account);};
+        type("username",account);type("password",pw);click("login");check(read("identity").contains(account),"Signed in as "+account);
+    }
+    public void shot(String name)throws Exception{
+        BufferedImage image=edt(()->{
+            ui.validate();BufferedImage result=new BufferedImage(ui.getWidth(),ui.getHeight(),BufferedImage.TYPE_INT_RGB);
+            Graphics2D g=result.createGraphics();try{ui.printAll(g);}finally{g.dispose();}return result;
+        });
+        ImageIO.write(image,"png",output.resolve(name+".png").toFile());
+    }
+    public void log(String s)throws IOException{
+        System.out.println(s);
+        Files.writeString(output.resolve(stage+".log"),s+System.lineSeparator(),StandardCharsets.UTF_8,StandardOpenOption.CREATE,StandardOpenOption.APPEND);
+    }
+    public void check(boolean condition,String message)throws IOException{if(!condition)throw new AssertionError(message);log("  "+message);}
+}

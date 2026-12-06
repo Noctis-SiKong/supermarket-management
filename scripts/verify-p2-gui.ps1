@@ -1,0 +1,92 @@
+<#
+.SYNOPSIS
+Drive the packaged Swing workbench using independent Derby databases, including process restarts.
+.PARAMETER DatabaseRoot
+Directory for new fixture databases. Each selected fixture must be new.
+.PARAMETER EvidenceDirectory
+Directory for screenshots, observed values, process IDs and the packaged executable digest.
+.PARAMETER Suite
+Run all checks or just the specified group.
+.PARAMETER SkipBuild
+Use the package and test classes already built by the Maven Wrapper.
+#>
+[CmdletBinding()]
+param(
+    [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$DatabaseRoot,
+    [string]$EvidenceDirectory,
+    [string]$Revision = $env:P2_SOURCE_REVISION,
+    [ValidateSet('All','Workday','Sales','Inventory')][string]$Suite = 'All',
+    [switch]$SkipBuild,
+    [switch]$Offline
+)
+$ErrorActionPreference = 'Stop'
+$project = (Resolve-Path -LiteralPath $ProjectRoot).Path
+$runId = [Guid]::NewGuid().ToString('N')
+if (!$DatabaseRoot) { $DatabaseRoot = Join-Path $project "target/gui-$runId/databases" }
+if (!$EvidenceDirectory) { $EvidenceDirectory = Join-Path $project "target/gui-$runId/evidence" }
+$DatabaseRoot = [IO.Path]::GetFullPath($DatabaseRoot)
+$EvidenceDirectory = [IO.Path]::GetFullPath($EvidenceDirectory)
+
+function Invoke-GuiCase([string]$runner, [string]$fixture, [string[]]$stages) {
+    $db = Join-Path (Join-Path $DatabaseRoot $fixture) 'store'
+    if ((Test-Path -LiteralPath $db) -or (Test-Path -LiteralPath "$db.bootstrap")) {
+        throw "Choose a new fixture directory. This case already exists at $db"
+    }
+    $evidence = Join-Path $EvidenceDirectory $fixture
+    foreach ($stage in $stages) {
+        $arguments = @('-Dfile.encoding=UTF-8','-cp',$classpath,"nz.ac.aut.pdc.p2.$runner",$stage,$db,$evidence)
+        & $java @arguments
+        $observed = $LASTEXITCODE
+        $expected = if ($stage -eq 'fault-no-intent') {43} else {0}
+        if ($observed -ne $expected) { throw "GUI stage $stage returned $observed, expected $expected. See $evidence" }
+        "$stage | native exit $observed | $db" | Add-Content -LiteralPath $manifest -Encoding UTF8
+    }
+}
+
+Push-Location $project
+try {
+    if (!$SkipBuild) {
+        $build = @('-B','--no-transfer-progress','-DskipTests')
+        if ($Offline) { $build += '--offline' }
+        & (Join-Path $project 'mvnw.cmd') @build package
+        if ($LASTEXITCODE -ne 0) { throw 'Package or test compilation failed.' }
+    }
+    $jar = Get-Item -LiteralPath (Join-Path $project 'target/supermarket-management-2.0.0-jar-with-dependencies.jar')
+    $testClasses = (Resolve-Path -LiteralPath (Join-Path $project 'target/test-classes')).Path
+    $classpath = $jar.FullName + [IO.Path]::PathSeparator + $testClasses
+    $java = if ($env:JAVA_HOME -and (Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin/java.exe'))) {
+        Join-Path $env:JAVA_HOME 'bin/java.exe'
+    } else { (Get-Command java -ErrorAction Stop).Source }
+    [IO.Directory]::CreateDirectory($EvidenceDirectory) | Out-Null
+    $manifest = Join-Path $EvidenceDirectory "execution-$runId.log"
+    $commit = $Revision
+    if (!$commit -and (Test-Path -LiteralPath (Join-Path $project '.git'))) { $commit = git -C $project rev-parse HEAD }
+    if (!$commit) { $commit = 'unregistered source copy' }
+    "Git $commit | packaged SHA-256 $((Get-FileHash -LiteralPath $jar.FullName).Hash) | $java" | Set-Content -LiteralPath $manifest -Encoding UTF8
+    if ($Suite -in 'All','Workday') {
+        Invoke-GuiCase GuiWorkdayRoutes 'workplace/grading' @('grade-start','grade-reopen')
+        foreach ($branch in 'no-intent','rollback','lost','pending','changed') {
+            Invoke-GuiCase GuiWorkdayRoutes "workplace/$branch" @("fault-$branch","recover-$branch")
+        }
+        Invoke-GuiCase GuiWorkdayRoutes 'workplace/language' @('language','language-reopen')
+        Invoke-GuiCase GuiWorkdayRoutes 'workplace/offer-conflict' @('offer-conflict')
+    }
+    if ($Suite -in 'All','Sales') {
+        foreach ($stage in 'ac03-offers','ac03-exchange-first','ac03-refund-first') {
+            Invoke-GuiCase GuiSalesRoutes "sales/$stage" @($stage)
+        }
+        Invoke-GuiCase GuiSalesRoutes 'sales/ac05' @('ac05','ac05-reopen')
+    }
+    if ($Suite -in 'All','Inventory') {
+        foreach ($stage in 'shortage','discrepancy','receipt-faults') { Invoke-GuiCase InventoryGuiProbe "inventory/$stage" @($stage) }
+        Invoke-GuiCase InventoryGuiProbe 'inventory/cloth' @('cloth-save','cloth-review')
+        Invoke-GuiCase InventoryGuiProbe 'inventory/no-image' @('cloth-no-image')
+        Invoke-GuiCase InventoryGuiProbe 'inventory/reversal' @('reversal-start','reversal-reopen')
+        Invoke-GuiCase InventoryGuiProbe 'inventory/product' @('product-language','product-reopen')
+        Invoke-GuiCase InventoryGuiProbe 'inventory/image-same' @('image-prepare','image-resume')
+        Invoke-GuiCase InventoryGuiProbe 'inventory/image-changed' @('image-prepare','image-change')
+        Invoke-GuiCase InventoryGuiProbe 'inventory/image-unknown' @('image-prepare','image-unknown')
+    }
+    "GUI evidence $EvidenceDirectory"
+} finally { Pop-Location }
