@@ -60,4 +60,8 @@ After seeing the contemporary checkout pair, the reviewer accepted the revision 
 
 The retained desktop theme is in commit `fd4a470`, the revised checkout and capture checks are in `322edc4`, and the reviewed images are in `a33b256`. The confirmed layout and images above identify the working version the reviewer requested.
 
+After the A/B comparison the reviewer selected the two-column version for delivery.
+
+> 保留 A，两栏版继续作为正式界面
+
 The reviewer has given their overall verdict. Their independent answers to the guided amount and receipt-number questions and their receiving-page observations are still pending. For the guided exercise, show the pair in order and record what the reviewer notices first and where they hesitate. Then ask them to point out the amount due, completed receipt number and amount received. On receiving, ask them to find the delivered quantity, pending status, warehouse and shelf quantities, and original image. Ask them to find the same delivery line at narrow width. [Wide receiving page](../inventory/cloth/ac02-review-wide.png) · [Narrow delivery lines](../inventory/cloth/ac02-review-narrow-lines.png) · [Narrow original image](../inventory/cloth/ac02-review-narrow-image.png)
