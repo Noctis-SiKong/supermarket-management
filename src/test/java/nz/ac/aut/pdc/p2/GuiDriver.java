@@ -99,7 +99,8 @@ public final class GuiDriver {
             javax.swing.Timer t=new javax.swing.Timer(30,null);
             t.addActionListener(e->{
                 for(Window w:Window.getWindows())if(w instanceof JDialog && w.isShowing()){
-                    JButton accept=buttonText(w,"Continue","继续");
+                    JButton accept=id.equals("receipt.cancelEdit")?buttonText(w,"Discard changes","放弃修改")
+                            :buttonText(w,"Continue","继续");
                     if(accept!=null){t.stop();accept.doClick(0);return;}
                 }
             });t.start();try{click(id);}finally{t.stop();}return null;

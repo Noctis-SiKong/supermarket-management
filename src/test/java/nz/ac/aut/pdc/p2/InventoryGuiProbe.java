@@ -59,11 +59,12 @@ public final class InventoryGuiProbe {
         graphics.dispose();ImageIO.write(img,"png",source().toFile());
         if(chinese&&!firstNote)Files.copy(source(),g.output.resolve("original-note-b.png"),StandardCopyOption.REPLACE_EXISTING);
     }
-    JFileChooser chooser(Component parent){if(parent instanceof JFileChooser ch)return ch;if(parent instanceof Container c)for(Component child:c.getComponents()){var found=chooser(child);if(found!=null)return found;}return null;}
-    void selectImage(String id)throws Exception{
+    private static JFileChooser chooser(Component parent){if(parent instanceof JFileChooser ch)return ch;if(parent instanceof Container c)for(Component child:c.getComponents()){var found=chooser(child);if(found!=null)return found;}return null;}
+    void selectImage(String id)throws Exception{selectImage(g,id,source());}
+    static void selectImage(GuiDriver g,String id,Path source)throws Exception{
         g.edt(()->{javax.swing.Timer timer=new javax.swing.Timer(60,null);timer.addActionListener(e->{
             for(var win:Window.getWindows())if(win instanceof JDialog&&win.isShowing()){
-                var chooser=chooser(win);if(chooser!=null){timer.stop();chooser.setSelectedFile(source().toFile());chooser.approveSelection();return;}}
+                var chooser=chooser(win);if(chooser!=null){timer.stop();chooser.setSelectedFile(source.toFile());chooser.approveSelection();return;}}
         });timer.start();try{g.click(id);}finally{timer.stop();}return null;});
     }
     void audit(String id)throws Exception{
