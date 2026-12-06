@@ -134,6 +134,12 @@ public class FinancialRecoveryTest {
         assertThrows(SecurityException.class,()->finance.reconcile(b,kind,target,payment));
         assertThrows(IllegalStateException.class,()->after.retry(a,before.input(),payment));
         assertEquals(0L,(long)first.read(a,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM op_result WHERE request_key=?",payment)));
+        first.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,
+                "UPDATE document SET status='DRAFT' WHERE document_id=?",target));
+        assertEquals("PENDING",finance.reconcile(a,kind,target,payment).state());
+        assertThrows(IllegalStateException.class,()->after.retry(a,before.input(),payment));
+        first.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,
+                "UPDATE document SET status='CANCELLED' WHERE document_id=?",target));
         // Contradictory cancellation evidence also takes precedence over the terminal header.
         first.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,
                 "UPDATE op_result SET receipt_snapshot=? WHERE request_key=?","{}",cancel));

@@ -48,6 +48,12 @@ public final class Finance {
                 :Sql.rows(c,"SELECT * FROM op_intent WHERE request_key=?",key);
         if(intents.size()>1) return state("PENDING",kind,target,key);
         var intent=intents.isEmpty()?Map.<String,Object>of():intents.get(0);
+        // A cancellation being checked inside its own write has not advanced the counter yet.
+        var cancellations=kind.equals("AFTERSALE_CONFIRM")?Sql.rows(c,
+                "SELECT i.actor_id,i.canonical_input,i.content_hash,i.expected_version,r.document_id,r.receipt_snapshot "+
+                "FROM op_intent i JOIN op_result r ON r.request_key=i.request_key "+
+                "WHERE i.kind='AFTERSALE_CANCEL' AND i.target_id=? "+
+                "AND r.commit_ordinal<=(SELECT last_ordinal FROM commit_counter)",target):List.<Map<String,Object>>of();
         if(!intent.isEmpty()) {
             if(!a.id().equals(intent.get("ACTOR_ID")) || !kind.equals(intent.get("KIND")) || !target.equals(intent.get("TARGET_ID")))
                 throw new SecurityException("Operation unavailable / 无权查看该操作");
@@ -66,7 +72,8 @@ public final class Finance {
             }
             if(!result.isEmpty()) {
                 String snapshot=(String)result.get("RECEIPT_SNAPSHOT");
-                if(!target.equals(result.get("DOCUMENT_ID")) || !a.id().equals(h.get("CONFIRMED_BY"))
+                if(!cancellations.isEmpty() || !target.equals(result.get("DOCUMENT_ID")) || !a.id().equals(h.get("CONFIRMED_BY"))
+                        || !("CONFIRMED".equals(h.get("STATUS")) || "VOIDED".equals(h.get("STATUS")))
                         || !SalesLedger.verify(c,kind,target,key,snapshot)) return state("PENDING",kind,target,key);
                 var facts=Store.JSON.readTree(snapshot);
                 var display=Store.JSON.createObjectNode();
@@ -85,8 +92,8 @@ public final class Finance {
                 || Sql.count(c,"SELECT COUNT(*) FROM replacement WHERE aftersale_id=?",target)!=0
                 || Sql.count(c,"SELECT COUNT(*) FROM loss_record r JOIN doc_line l ON l.line_id=r.source_line_id WHERE l.document_id=?",target)!=0)
             return state("PENDING",kind,target,key);
-        if(kind.equals("AFTERSALE_CONFIRM") && (h.isEmpty() || "CANCELLED".equals(h.get("STATUS")))) {
-            if((key==null || !intent.isEmpty()) && cancellationRecorded(c,a,target,key,h))
+        if(kind.equals("AFTERSALE_CONFIRM") && (h.isEmpty() || !cancellations.isEmpty() || "CANCELLED".equals(h.get("STATUS")))) {
+            if((key==null || !intent.isEmpty()) && cancellationRecorded(c,a,target,key,h,cancellations))
                 return state("CANCELLED",kind,target,key);
             return state("PENDING",kind,target,key);
         }
@@ -101,10 +108,7 @@ public final class Finance {
     }
 
     private static boolean cancellationRecorded(Connection c,Store.Actor actor,String target,String key,
-                                                Map<String,Object> header) throws Exception {
-        var cancellations=Sql.rows(c,"SELECT i.actor_id,i.canonical_input,i.content_hash,i.expected_version,"+
-                "r.document_id,r.receipt_snapshot FROM op_intent i JOIN op_result r ON r.request_key=i.request_key "+
-                "WHERE i.kind='AFTERSALE_CANCEL' AND i.target_id=?",target);
+                                                Map<String,Object> header,List<Map<String,Object>> cancellations) throws Exception {
         if(cancellations.size()!=1)return false;
         var cancellation=cancellations.get(0);
         String canonical=(String)cancellation.get("CANONICAL_INPUT");
