@@ -150,6 +150,12 @@ public final class Desktop extends JFrame {
         successTimeout.stop();
         noticeBar.setVisible(!status.getText().isBlank());
     }
+    void numberedMessage(String en, String zh, String displayNumber) {
+        message(en + DocumentNumbers.localized(displayNumber, false), zh + DocumentNumbers.localized(displayNumber, true));
+    }
+    void numberedSuccess(String en, String zh, String displayNumber) {
+        success(en + DocumentNumbers.localized(displayNumber, false), zh + DocumentNumbers.localized(displayNumber, true));
+    }
     void success(String en, String zh) {
         message(en, zh);
         successTimeout.setRepeats(false);

@@ -204,7 +204,7 @@ final class StockPage extends DeskForm {
         }catch(RuntimeException failure){
             balances=List.of();postedNumber=target.getText();render();
             var parts=ui.operatorError(failure,"The original result needs checking.","需要查询原办理结果。");
-            ui.message(parts[0]+" · "+target.getText(),parts[1]+" · "+target.getText());return;
+            ui.numberedMessage(parts[0]+" · ",parts[1]+" · ",target.getText());return;
         }
         lookup();
     }
@@ -224,7 +224,7 @@ final class StockPage extends DeskForm {
         if(outcome==Transfers.State.POSTED){
             lines.clear();refreshRows();qty.setText("");single=null;
             balances=check.receipt().balances();previewed=null;
-            ui.message("Posted · "+postedNumber,"已入账 · "+postedNumber);
+            ui.numberedMessage("Posted · ","已入账 · ",postedNumber);
         }else if(outcome==Transfers.State.ROLLED_BACK){
             previewed=operation.form();lines.clear();lines.addAll(previewed.lines());refreshRows();
             balances=List.of();

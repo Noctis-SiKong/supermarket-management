@@ -113,7 +113,7 @@ final class RecoveryPage extends DeskForm {
             else{
                 select(focus);
                 if(!automatic || !List.of("POSTED","CANCELLED","SUPERSEDED").contains(focus.state()))ui.showPage("recovery");
-                else if(focus.state().equals("POSTED"))ui.message("Payment checked · "+ui.number(focus.target()),"收退款已核对 · "+ui.number(focus.target()));
+                else if(focus.state().equals("POSTED"))ui.numberedMessage("Payment checked · ","收退款已核对 · ",ui.number(focus.target()));
             }
         }catch(RuntimeException unavailable){
             ui.resolution("SCAN",true);scanUnavailable=true;current=null;list=List.of();

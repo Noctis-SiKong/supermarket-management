@@ -67,7 +67,8 @@ final class RegistrationReview {
             else new Loss(ui.store()).record(ui.session(),op.key(),target,op.loss());
         }catch(RuntimeException failure){
             String[] why=ui.operatorError(failure,"Check the original result.","请查询原办理结果。");
-            ui.message("Outcome pending · "+label+" · "+why[0],"结果待核对 · "+label+" · "+why[1]);
+            ui.message("Outcome pending · "+DocumentNumbers.localized(label,false)+" · "+why[0],
+                    "结果待核对 · "+DocumentNumbers.localized(label,true)+" · "+why[1]);
             return;
         }finally{sending=false;changed.run();}
         lookup();
@@ -104,7 +105,7 @@ final class RegistrationReview {
         receipt=check.receipt();
         if(check.state()==StockRegistrations.State.POSTED){
             displayLine=ui.number(receipt.line());
-            state=check.state();ui.message("Posted · "+displayedTarget(),"已入账 · "+displayedTarget());
+            state=check.state();ui.numberedMessage("Posted · ","已入账 · ",displayedTarget());
         }else if(check.state()==StockRegistrations.State.ROLLED_BACK){
             state=check.state();
             ui.message("No stock was posted. Check the original entry before retrying.","本次未记入库存。请核对原登记后主动重试。");

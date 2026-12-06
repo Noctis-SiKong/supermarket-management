@@ -292,14 +292,14 @@ final class ReceiptPage extends DeskForm {
             if(editingCorrection()){
                 requireCurrentCorrection(view);
                 target.setText(activeLabel);
-                ui.message("List unavailable. Still editing receipt "+activeLabel,"暂时无法刷新列表，仍在办理收货单 "+activeLabel);
+                ui.numberedMessage("List unavailable. Still editing receipt ","暂时无法刷新列表，仍在办理收货单 ",activeLabel);
             }else{clearForm(null,true);throw unavailable;}
             return;
         }
         if(editingCorrection()){
             requireCurrentCorrection(view);
             target.setText(activeLabel);
-            ui.message("List refreshed. Still editing receipt "+activeLabel,"列表已刷新，仍在办理收货单 "+activeLabel);
+            ui.numberedMessage("List refreshed. Still editing receipt ","列表已刷新，仍在办理收货单 ",activeLabel);
             return;
         }
         boolean same=view!=null && candidates.stream().anyMatch(c->c.id().equals(view.id()));
@@ -319,7 +319,7 @@ final class ReceiptPage extends DeskForm {
         if(editingCorrection() && (entered.equals(activeLabel)||entered.equals(view.id()))){
             requireCurrentCorrection(view);
             target.setText(activeLabel);
-            ui.message("Correction checked. Still editing receipt "+activeLabel,"已核对，仍在办理收货单 "+activeLabel);
+            ui.numberedMessage("Correction checked. Still editing receipt ","已核对，仍在办理收货单 ",activeLabel);
             checkPending(number,false);
             return;
         }
@@ -329,8 +329,8 @@ final class ReceiptPage extends DeskForm {
             if(editingCorrection()){
                 requireCurrentCorrection(view);
                 target.setText(activeLabel);
-                ui.message("Could not open that receipt. Still editing receipt "+activeLabel,
-                        "未能打开该收货单，仍在办理收货单 "+activeLabel);
+                ui.numberedMessage("Could not open that receipt. Still editing receipt ",
+                        "未能打开该收货单，仍在办理收货单 ",activeLabel);
             }else{
                 String typed=target.getText();clearForm(null,true);target.setText(typed);
                 ui.message("Could not open that receipt. This account cannot view it.","未能打开该收货单，当前账号无法查看。");
@@ -340,7 +340,7 @@ final class ReceiptPage extends DeskForm {
         if(editingCorrection() && requested.id().equals(view.id())){
             requireCurrentCorrection(view);
             target.setText(activeLabel);
-            ui.message("Correction checked. Still editing receipt "+activeLabel,"已核对，仍在办理收货单 "+activeLabel);
+            ui.numberedMessage("Correction checked. Still editing receipt ","已核对，仍在办理收货单 ",activeLabel);
             checkPending(number,false);return;
         }
         showReceipt(requested);ui.message(" "," ");checkPending(number,false);
@@ -405,7 +405,7 @@ final class ReceiptPage extends DeskForm {
             hideCorrection();throw verificationUnavailable();
         }
         suspended=null;actions();
-        ui.message("Correction checked. Still editing receipt "+activeLabel,"已核对，仍在办理收货单 "+activeLabel);
+        ui.numberedMessage("Correction checked. Still editing receipt ","已核对，仍在办理收货单 ",activeLabel);
     }
 
     void load(String id){load(id,false);}
@@ -554,9 +554,9 @@ final class ReceiptPage extends DeskForm {
         load(number);if(beforeSubmit)submitKey=previousSubmit;
         ui.success(imagesChanged?"Image saved with draft. Receipt awaiting submission.":"Draft saved.",imagesChanged?"票据已暂存、收货单待提交":"草稿已保存");}
     void submit(){save(true);if(pending!=null&&!pending.kind().matches("RECEIPT_(RE)?SUBMIT"))return;String id=number;try{service.submit(ui.session(),submitKey,id,view.version(),view.round());}catch(RuntimeException failure){checkPending(id,true);throw failure;}pending=null;
-        if(ui.actor().role().equals("CLERK")){clearForm(null,true);refresh();}else load(id);String display=ui.number(id);ui.success("Pending review · "+display,"已提交待审 · "+display);}
-    void sendBack(){String who=(String)assignee.getSelectedItem();service.returnForCorrection(ui.session(),Store.key(),number,view.version(),opinion.getText(),"REGISTRAR".equals(who)?null:who);load(number);String display=ui.number(number);ui.success("Returned for correction · "+display,"已退回补正 · "+display);}
-    void approve(){String id=number;try{service.approve(ui.session(),approvalKey,id,view.version(),opinion.getText());}catch(RuntimeException failure){checkPending(id,true);throw failure;}pending=null;load(id);String display=ui.number(id);ui.success("Received into warehouse · "+display,"已审核入仓 · "+display);}
+        if(ui.actor().role().equals("CLERK")){clearForm(null,true);refresh();}else load(id);ui.numberedSuccess("Pending review · ","已提交待审 · ",ui.number(id));}
+    void sendBack(){String who=(String)assignee.getSelectedItem();service.returnForCorrection(ui.session(),Store.key(),number,view.version(),opinion.getText(),"REGISTRAR".equals(who)?null:who);load(number);ui.numberedSuccess("Returned for correction · ","已退回补正 · ",ui.number(number));}
+    void approve(){String id=number;try{service.approve(ui.session(),approvalKey,id,view.version(),opinion.getText());}catch(RuntimeException failure){checkPending(id,true);throw failure;}pending=null;load(id);ui.numberedSuccess("Received into warehouse · ","已审核入仓 · ",ui.number(id));}
     String actionLabel(String action){return switch(action){
         case "DRAFT","SAVE_DRAFT"->ui.t("Draft saved","草稿已保存");case "SUBMIT"->ui.t("Sent for review","首次提交");case "RETURN"->ui.t("Returned for correction","退回补正");
         case "SAVE_CORRECTION"->ui.t("Recount saved","补正已暂存");case "RESUBMIT"->ui.t("Resubmitted","同号重提");case "APPROVE"->ui.t("Approved","审核入仓");
@@ -584,8 +584,8 @@ final class ReceiptPage extends DeskForm {
             case "UNKNOWN"->{lookupOnly=true;ui.message("Outcome pending. Query the original result again.","结果待核对，请再次查询原操作。");}
             case "UNPOSTED"->{pending=check;if(check.kind().equals("RECEIPT_APPROVE"))approvalKey=check.key();
                 if(check.kind().matches("RECEIPT_(RE)?SUBMIT"))submitKey=check.key();
-                ui.message("The previous step did not take effect · "+ui.number(id),"上次操作尚未生效 · "+ui.number(id));}
-            case "POSTED"->{if(notify)ui.success("Previous result retrieved · "+ui.number(id),"已查回办理结果 · "+ui.number(id));}
+                ui.numberedMessage("The previous step did not take effect · ","上次操作尚未生效 · ",ui.number(id));}
+            case "POSTED"->{if(notify)ui.numberedSuccess("Previous result retrieved · ","已查回办理结果 · ",ui.number(id));}
             default->{if(notify)ui.message("No previous action to recover for this receipt.","此收货单没有需要恢复的办理记录。");}
         }
         actions();

@@ -82,6 +82,14 @@ public final class GuiWorkdayRoutes {
         d.shot("checkout-shortage");d.confirm("sale.cancel");
         String id=exchange(true);d.click("after.confirm");d.shot("grading-exchange-complete");
         d.check(d.read("after.settlement").contains("Completed"),"Exchange completed · "+id);
+        String postedEn=d.read("status");
+        d.check(postedEn.equals("Completed · "+d.visibleId(id))&&d.visibleId(id).startsWith("Aftersales-"),
+                "English settlement notice identifies the posted exchange: "+postedEn);
+        d.click("language.zh");
+        d.check(d.read("status").equals("已完成 · "+d.visibleId(id))&&d.visibleId(id).startsWith("售后-"),
+                "Chinese settlement notice identifies the same posted exchange: "+d.read("status"));
+        d.click("language.en");
+        d.check(d.read("status").equals(postedEn),"English settlement notice and reference restored");
         exchangeFacts(id,true);
         d.click("nav.history");d.type("history.query",id);d.click("history.find");d.row("history.list",0);d.click("history.open");
         String exchangeDetail=d.read("history.detail");

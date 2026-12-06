@@ -139,14 +139,14 @@ final class AfterSalePage extends DeskForm {
         }catch(RuntimeException unavailable){
             draft.setText(activeNumber);
             var error=ui.operatorError(unavailable,"Could not open that draft.","未能打开该草稿。");
-            ui.message(error[0]+" · Current after-sales number: "+activeNumber,error[1]+" · 当前售后单号："+activeNumber);
+            ui.numberedMessage(error[0]+" · Current after-sales number: ",error[1]+" · 当前售后单号：",activeNumber);
             return;
         }
         resetForm(saved.id());version=saved.version();persisted=saved.input();replaces=previous;
         surrenders.addAll(persisted.surrenders());outgoing.addAll(issues);readKey=savedRead;scope=disclosed;
         if(!scope.isEmpty())voucher.setText(ui.number(scope.get(0).saleId()));
         showScope();resetQuote();
-        ui.message("Saved draft opened · "+ui.number(id),"已打开保存的草稿 · "+ui.number(id));
+        ui.numberedMessage("Saved draft opened · ","已打开保存的草稿 · ",ui.number(id));
     }
     private List<AfterSale.Outgoing> restoredIssues(AfterSale.Draft saved){
         var returns=saved.input().surrenders();
@@ -240,7 +240,7 @@ final class AfterSalePage extends DeskForm {
             ui.after.saveDraft(ui.session(),id,version,now,Store.key());
             var saved=ui.after.draft(ui.session(),id);version=saved.version();persisted=saved.input();resetQuote();
         }
-        ui.message("Draft saved · "+ui.number(id),"草稿已保存 · "+ui.number(id));
+        ui.numberedMessage("Draft saved · ","草稿已保存 · ",ui.number(id));
     }
     private void preview(){
         if(completed)return;
@@ -260,7 +260,7 @@ final class AfterSalePage extends DeskForm {
         }
         try{
             ui.after.confirm(ui.session(),id,version,input(),quote,true,key,replaces);
-            completed=true;update();ui.message("Completed · "+ui.number(id),"已完成 · "+ui.number(id));
+            completed=true;update();ui.numberedMessage("Completed · ","已完成 · ",ui.number(id));
         }catch(RuntimeException failed){ui.error(failed);ui.recover("AFTERSALE_CONFIRM",id,key);}
     }
     private void update(){
@@ -304,6 +304,6 @@ final class AfterSalePage extends DeskForm {
                 "确定取消本售后草稿？已保存的凭证读取仍可审计。"))return;
         String old=ui.number(id);
         if(version>0)ui.after.cancelDraft(ui.session(),id,version,Store.key());
-        fresh();ui.message("Draft cancelled · "+old,"草稿已取消 · "+old);
+        fresh();ui.numberedMessage("Draft cancelled · ","草稿已取消 · ",old);
     }
 }

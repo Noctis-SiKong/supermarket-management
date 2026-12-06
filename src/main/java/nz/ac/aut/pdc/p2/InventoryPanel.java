@@ -112,7 +112,7 @@ final class InventoryPanel extends JPanel {
             for(var a:plan.allocations())t.append(ui.t("Release entitlement","释放额度")).append("   ").append(ui.number((String)a.get("ORIGINAL_SALE_LINE_ID"))).append("   ").append(a.get("QUANTITY")).append(" · ").append(a.get("AMOUNT")).append('\n');
             if(!plan.blockers().isEmpty())t.append(ui.t("Whole reversal blocked","整单冲销受阻")).append("\n").append(String.join("\n",plan.obstacles().stream().map(o->o.describe(ui.isChinese(),ui::number)).toList()));details.setText(t.toString());}
         void post(){if(plan==null||!plan.document().equals(ui.store().internalNumber(original.getText().trim())))throw new IllegalArgumentException("Preview the original document / 请先预览原单");
-            String id=ui.store().number("REV");service.confirm(ui.session(),Store.key(),id,plan.document(),plan.version(),reason.getText());String display=ui.number(id);ui.message("Reversed · "+display,"已整单冲销 · "+display);details.append("\n"+display);plan=null;}
+            String id=ui.store().number("REV");service.confirm(ui.session(),Store.key(),id,plan.document(),plan.version(),reason.getText());String display=ui.number(id);ui.numberedMessage("Reversed · ","已整单冲销 · ",display);details.append("\n"+display);plan=null;}
     }
     private static final class LossPage extends DeskForm {
         final JTextField code=field("loss.barcode",15),qty=field("loss.quantity",6),why=field("loss.reason",20),
@@ -218,8 +218,8 @@ final class InventoryPanel extends JPanel {
                 String active=activeNumber();
                 id.setText(active);
                 var error=ui.operatorError(unavailable,"Could not open that loss.","未能打开该报损单。");
-                ui.message(error[0]+(active.isEmpty()?"":" · Current loss number: "+active),
-                        error[1]+(active.isEmpty()?"":" · 当前报损单号："+active));
+                if(active.isEmpty())ui.message(error[0],error[1]);
+                else ui.numberedMessage(error[0]+" · Current loss number: ",error[1]+" · 当前报损单号：",active);
             }
         }
         void load(String key){
@@ -261,7 +261,7 @@ final class InventoryPanel extends JPanel {
                 registration.submit(StockRegistrations.loss(ui.store().number("LOSS"),Store.key(),original));
             }else{
                 String doc=ui.store().number("CORR");
-                service.correct(ui.session(),Store.key(),doc,(Loss.Correction)f);load(opened.loss());ui.message("Posted · "+ui.number(doc),"已入账 · "+ui.number(doc));
+                service.correct(ui.session(),Store.key(),doc,(Loss.Correction)f);load(opened.loss());ui.numberedMessage("Posted · ","已入账 · ",ui.number(doc));
             }
         }
     }

@@ -217,12 +217,18 @@ public final class ReceivingDeskRevisionProbe {
         historicalImage(g);
         g.click("receipt.refresh");f.open(CorrectionEditFixture.MISSING);String missing=g.read("status");
         f.open(forbidden);g.check(missing.equals(g.read("status")),"Nonexistent and unauthorized receipt have identical visible responses");
-        g.click("receipt.open");g.click("language.en");window(g,740,690);
+        g.click("receipt.open");
+        String zhStatus=g.read("status");
+        g.check(zhStatus.equals("已核对，仍在办理收货单 "+g.read("receipt.id")),"Chinese correction notice names the current Chinese receipt: "+zhStatus);
+        g.click("language.en");window(g,740,690);
+        g.check(g.read("status").equals("Correction checked. Still editing receipt "+g.read("receipt.id"))
+                        &&g.read("receipt.id").startsWith("Receiving-"),"English correction notice uses the English receipt number: "+g.read("status"));
         var p=page(g);g.shot("unsaved-narrow-lines-en");g.tab("receipt.narrow",1);
         g.check(g.read("receipt.manifest").equals("Selected · awaiting save")&&p.images.getSelectedIndex()==0,
                 "Narrow English ticket shows the same pending original slot");
         g.shot("unsaved-narrow-image-en");f.verifyOriginal(f.beta);
         g.click("language.zh");window(g,1160,780);
+        g.check(g.read("status").equals(zhStatus),"Switching back restores the complete Chinese receipt notice");
         f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);
         g.check(g.read("receipt.quantity").equals("0017"),"Unapplied text 0017, applied line 2, same note and B survived all five operations");
         Rectangle fields=g.edt(()->SwingUtilities.convertRectangle(p.tools.getParent(),p.tools.getBounds(),g.ui));
