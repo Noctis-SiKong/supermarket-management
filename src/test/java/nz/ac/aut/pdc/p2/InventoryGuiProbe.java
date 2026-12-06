@@ -54,7 +54,7 @@ public final class InventoryGuiProbe {
         graphics.setFont(new Font("Dialog",Font.BOLD,24));
         graphics.drawString(chinese?"送货单 "+(firstNote?"甲":"乙"):"Delivery note "+label,24,42);
         graphics.setFont(new Font("Dialog",Font.PLAIN,19));
-        graphics.drawString(chinese?"青禾抹布     "+(firstNote?"3":"2")+" 件":"Cleaning cloths     "+(firstNote?"3":"2")+" pcs",24,90);
+        graphics.drawString(chinese?"青禾抹布     "+(firstNote?"3":"2")+" 件":"Qinghe cleaning cloths     "+(firstNote?"3":"2")+" pcs",24,90);
         graphics.drawString(chinese?"门店练习票据":"Fictional grading fixture",24,132);
         graphics.dispose();ImageIO.write(img,"png",source().toFile());
         if(chinese&&!firstNote)Files.copy(source(),g.output.resolve("original-note-b.png"),StandardCopyOption.REPLACE_EXISTING);
