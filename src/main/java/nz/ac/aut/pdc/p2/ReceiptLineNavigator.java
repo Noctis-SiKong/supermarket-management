@@ -45,7 +45,6 @@ final class ReceiptLineNavigator extends JPanel {
         range.setForeground(DeskForm.MUTED);
         range.setFont(range.getFont().deriveFont(Font.PLAIN,12f));
         range.setHorizontalAlignment(SwingConstants.TRAILING);
-        add(range,BorderLayout.SOUTH);
         scroll.getViewport().addChangeListener(event->updateRange());
         scroll.getViewport().addComponentListener(new ComponentAdapter(){
             @Override public void componentResized(ComponentEvent event){revealSelection();}
@@ -99,10 +98,12 @@ final class ReceiptLineNavigator extends JPanel {
         int height=table.getTableHeader().getPreferredSize().height+visibleRows*rowHeight;
         scroll.setPreferredSize(new Dimension(380,height));
         search.setVisible(longReceipt);
-        range.setVisible(longReceipt);
+        range.setVisible(table.getRowCount()>0);
         updateRange();
         revalidate();
     }
+
+    JLabel rangeLabel(){return range;}
 
     void reset(){query.setText("");scroll.getViewport().setViewPosition(new Point());}
     Point position(){return scroll.getViewport().getViewPosition();}

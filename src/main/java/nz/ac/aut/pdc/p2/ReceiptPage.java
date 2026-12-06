@@ -83,6 +83,7 @@ final class ReceiptPage extends DeskForm {
         lineNavigator=new ReceiptLineNavigator(ui,table,lines,products);
         JPanel summary=new JPanel(new BorderLayout(8,0));summary.setOpaque(false);
         staff.setForeground(MUTED);summary.add(staff,BorderLayout.CENTER);
+        summary.add(lineNavigator.rangeLabel(),BorderLayout.LINE_END);
         summary.setBorder(BorderFactory.createEmptyBorder(2,0,4,0));summary.setAlignmentX(Component.LEFT_ALIGNMENT);
         receiptMeta.add(summary);linePanel.add(lineNavigator,BorderLayout.CENTER);
         balances=new ReceiptStockSummary(ui);balances.setAlignmentX(Component.LEFT_ALIGNMENT);receiptMeta.add(balances);
