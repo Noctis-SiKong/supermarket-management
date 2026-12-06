@@ -28,7 +28,8 @@ final class ReceiptPage extends DeskForm {
     JPanel imagePicker,noteField;
     final ReceiptLineNavigator lineNavigator;
     final JComboBox<String> images=named(new JComboBox<>(),"receipt.images");
-    final JPanel editor,tools,review,comparison;
+    final JPanel editor,tools,comparison;
+    final ReviewPanel review;
     JPanel correctionActions,imageEdits; JButton correctionSave,correctionSubmit,correctionCancel,recover,viewImage;
     final JPanel linePanel=card(new BorderLayout(6,6)),imagePanel=card(new BorderLayout(6,6));
     final JTabbedPane narrow=new JTabbedPane();
@@ -88,6 +89,7 @@ final class ReceiptPage extends DeskForm {
         imageEdits.add(edit("receipt.removeImage","Remove","移除图",()->{int i=images.getSelectedIndex();if(i>=0){newBytes.remove(slots.remove(i).id());refreshImages();}}));attachmentActions.add(imageEdits);imagePanel.add(attachmentActions,BorderLayout.SOUTH);
         comparison=new JPanel(new BorderLayout());comparison.setOpaque(false);body.add(comparison);
         returnReason.setEditable(false);returnReason.setOpaque(false);returnReason.setLineWrap(true);returnReason.setWrapStyleWord(true);returnReason.setForeground(MUTED);returnReason.setBorder(BorderFactory.createEmptyBorder(8,8,3,8));body.add(returnReason);
+        review=new ReviewPanel();review.setVisible(!clerk);
         narrow.setName("receipt.narrow");narrow.addChangeListener(e->{
             if(small&&narrow.isShowing())SwingUtilities.invokeLater(this::revealNarrowCard);
         });layoutComparison(false);ui.language(()->{
@@ -105,8 +107,7 @@ final class ReceiptPage extends DeskForm {
         correction.add(correctionSubmit=edit("receipt.submit","Submit for review","提交审核",this::submit));correction.add(correctionCancel=action("receipt.cancelEdit","Cancel edit","取消编辑",()->{
             if(ui.confirm("Discard unsaved changes?","放弃未保存的修改？")){if(view!=null)load(view.id());else blank();}}));
         discard=action("receipt.discard","Abandon initial draft","放弃初始草稿",()->{if(view!=null&&ui.confirm("Permanently abandon this initial draft?","确认放弃这份未送审草稿？")){service.discardDraft(ui.session(),Store.key(),view.id(),view.version());blank();refresh();}});correction.add(discard);body.add(Box.createVerticalStrut(8));body.add(correction);
-        review=flow();review.add(entry("Review opinion","审核意见",opinion));review.add(entry("Correction assigned to","补正经办人",assignee));
-        review.add(review("receipt.return","Return for correction","退回补正",this::sendBack));JButton approve=review("receipt.approve","Approve into warehouse","审核通过并入仓",this::approve);primary(approve);review.add(approve);review.setVisible(!clerk);body.add(review);
+        body.add(review);
         JPanel history=flow();history.add(action("receipt.history","Submitted versions & images","历史版本与原图",this::history));history.add(action("receipt.lookup","Check previous result","查询办理结果",this::lookup));history.add(recover=action("receipt.resume","Resume previous draft","继续上次草稿",this::resume));body.add(history);
         JScrollPane pageScroll=new JScrollPane(body,JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         pageScroll.setBorder(BorderFactory.createEmptyBorder());pageScroll.getVerticalScrollBar().setUnitIncrement(20);
@@ -161,6 +162,43 @@ final class ReceiptPage extends DeskForm {
     }
     private JButton edit(String id,String en,String zh,Runnable action){var b=action(id,en,zh,action);editControls.add(b);return b;}
     private JButton review(String id,String en,String zh,Runnable action){var b=action(id,en,zh,action);reviewControls.add(b);return b;}
+    private final class ReviewPanel extends JPanel {
+        private final JLabel opinionLabel=entryLabel("Review opinion","审核意见",opinion);
+        private final JLabel assigneeLabel=entryLabel("Correction assigned to","补正经办人",assignee);
+        private final JButton sendBack=review("receipt.return","Return for correction","退回补正",ReceiptPage.this::sendBack);
+        private final JButton approve=review("receipt.approve","Approve into warehouse","审核通过并入仓",ReceiptPage.this::approve);
+        private final GroupLayout layout=new GroupLayout(this);
+
+        ReviewPanel(){
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(4,8,4,8));
+            primary(approve,1);
+            setLayout(layout);
+            layout.linkSize(SwingConstants.VERTICAL,opinion,assignee,sendBack,approve);
+        }
+        void arrange(boolean compact){
+            var fieldColumns=layout.createSequentialGroup()
+                    .addGroup(layout.createParallelGroup().addComponent(opinionLabel).addComponent(opinion,0,GroupLayout.PREFERRED_SIZE,GroupLayout.PREFERRED_SIZE))
+                    .addGap(8)
+                    .addGroup(layout.createParallelGroup().addComponent(assigneeLabel).addComponent(assignee,GroupLayout.PREFERRED_SIZE,GroupLayout.DEFAULT_SIZE,GroupLayout.PREFERRED_SIZE));
+            var actionColumns=layout.createSequentialGroup().addComponent(sendBack).addGap(8).addComponent(approve);
+            var labels=layout.createParallelGroup(GroupLayout.Alignment.BASELINE).addComponent(opinionLabel).addComponent(assigneeLabel);
+            var fields=layout.createParallelGroup().addComponent(opinion).addComponent(assignee);
+            var actions=layout.createParallelGroup().addComponent(sendBack).addComponent(approve);
+            var columns=layout.createSequentialGroup();
+            var rows=layout.createSequentialGroup().addGroup(labels).addGap(3);
+            if(compact){
+                columns.addGroup(layout.createParallelGroup().addGroup(fieldColumns).addGroup(actionColumns));
+                rows.addGroup(fields).addGap(6).addGroup(actions);
+            }else{
+                columns.addGroup(fieldColumns).addGap(8).addGroup(actionColumns);
+                rows.addGroup(layout.createParallelGroup().addGroup(fields).addGroup(actions));
+            }
+            layout.setHorizontalGroup(columns.addGap(0,0,Short.MAX_VALUE));
+            layout.setVerticalGroup(rows);
+            revalidate();
+        }
+    }
     private void revealNarrowCard(){
         if(!small||!narrow.isShowing())return;
         JViewport viewport=(JViewport)SwingUtilities.getAncestorOfClass(JViewport.class,narrow);
@@ -175,6 +213,7 @@ final class ReceiptPage extends DeskForm {
     private void layoutComparison(boolean compact){
         if(comparison.getComponentCount()>0 && compact==small)return;
         small=compact;imageState.setVisible(small);comparison.removeAll();narrow.removeAll();
+        review.arrange(compact);
         if(small){
             narrow.addTab(ui.t("Delivery lines","到货明细"),linePanel);
             narrow.addTab(ui.t("Original images","票据原图"),topAligned(imagePanel));comparison.add(narrow);

@@ -64,14 +64,17 @@ class DeskForm extends JPanel {
     static JTextField field(String id, int columns) {
         return named(new JTextField(columns), id);
     }
-    JPanel entry(String en, String zh, JComponent control) {
-        JPanel box = new JPanel(new BorderLayout(3, 3));
-        box.setOpaque(false);
+    JLabel entryLabel(String en, String zh, JComponent control) {
         JLabel label = ui.label(en, zh);
         label.setForeground(MUTED);
         label.setFont(label.getFont().deriveFont(Font.PLAIN,13f));
         label.setLabelFor(control);
-        box.add(label, BorderLayout.NORTH);
+        return label;
+    }
+    JPanel entry(String en, String zh, JComponent control) {
+        JPanel box = new JPanel(new BorderLayout(3, 3));
+        box.setOpaque(false);
+        box.add(entryLabel(en, zh, control), BorderLayout.NORTH);
         box.add(control, BorderLayout.CENTER);
         return box;
     }
@@ -79,9 +82,12 @@ class DeskForm extends JPanel {
         return named(ui.button(en, zh, handler), id);
     }
     static void primary(JButton button) {
+        primary(button, 2);
+    }
+    static void primary(JButton button, int focusWidth) {
         button.setBackground(GREEN);
         button.setForeground(Color.WHITE);
-        button.putClientProperty("FlatLaf.style","arc: 18; borderWidth: 0; focusWidth: 2; hoverBackground: #075640; pressedBackground: #084634");
+        button.putClientProperty("FlatLaf.style","arc: 18; borderWidth: 0; focusWidth: "+focusWidth+"; hoverBackground: #075640; pressedBackground: #084634");
         button.setMargin(new Insets(8,16,8,16));
         button.setFont(button.getFont().deriveFont(Font.BOLD));
     }
