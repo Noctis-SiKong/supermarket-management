@@ -1,6 +1,6 @@
 # Windows P2 delivery regression
 
-The clean Windows checkout ran the packaged desktop from commit `f3aba1601a1d52eaa67a607683387a9ad6133a08`, JAR SHA-256 `EF6355A6FBDE9A0D4A9794AA0056811DF639818F6E22540A5B6B99F7D05381F3`. The driver completed **98 process stages on 73 independent Derby databases**, with 1728 completed named checks and 296 screenshots. 97 processes returned 0. The deliberate interruption before persistence of a financial intent returned its expected exit code 43. The manifest below records the full run of this candidate. The [stage CSV](gui-stages.csv) identifies the database, JVM, native exit and raw log for each stage in [acceptance.zip](acceptance.zip).
+The clean Windows checkout ran the packaged desktop from commit `f3aba1601a1d52eaa67a607683387a9ad6133a08`, JAR SHA-256 `EF6355A6FBDE9A0D4A9794AA0056811DF639818F6E22540A5B6B99F7D05381F3`. The driver completed **98 process stages on 73 independent Derby databases**, with 1728 completed named checks and 235 desktop screenshots and 61 input receipt images. 97 processes returned 0. The deliberate interruption before persistence of a financial intent returned its expected exit code 43. The manifest below records the full run of this candidate. The [stage CSV](gui-stages.csv) identifies the database, JVM, native exit and raw log for each stage in [acceptance.zip](acceptance.zip).
 
 ### Two business routes
 

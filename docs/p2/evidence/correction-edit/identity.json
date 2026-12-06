@@ -23,8 +23,12 @@
   "stages": 98,
   "fixtures": 73,
   "checks": 1728,
-  "screens": 296,
+  "screens": 235,
+  "inputReceiptImages": 61,
+  "imageFiles": 296,
   "correctionStages": 18,
   "correctionChecks": 529,
-  "correctionScreens": 94
+  "correctionScreens": 40,
+  "correctionInputReceiptImages": 54,
+  "correctionImageFiles": 94
 }

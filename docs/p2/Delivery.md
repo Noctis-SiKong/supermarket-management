@@ -1,6 +1,10 @@
 # Running and verifying P2
 
-## Windows receipt correction queries
+## Windows reopening of the current receipt
+
+The Windows package from `1eaf7d26051159aefd0522f0419564fd8dacbf0a`, JAR SHA-256 `DB8E782ABDB6D8AF00AE59137A24BFE27AAF5ECA553A7870930508E1A819FBD2`, kept the clerk's unsaved two units, note and replacement image when the active receipt number was opened again. Derby still held three units and the original image until the clerk saved. The normal build passed 289/289 JUnit cases. All 111 packaged desktop stages, both business routes and the additional layout check passed. The two independent receiving-desk human reviews await feedback. [Tested code, counts, evidence and commands](evidence/correction-current/README.md) · [Old failure and new input checks](evidence/correction-current/input-results.md) · [AC01–AC07 and recovery](evidence/correction-current/p2-results.md)
+
+## Archived Windows receipt correction queries
 
 The local executable at **`f3aba1601a1d52eaa67a607683387a9ad6133a08`**, JAR SHA-256 **`EF6355A6FBDE9A0D4A9794AA0056811DF639818F6E22540A5B6B99F7D05381F3`**, passed all 289 JUnit cases and 98 packaged desktop stages. Refreshing or failing to open another receipt now preserves authorized in-progress corrections. After each query the clerk still saw 2 units and an unsaved replacement while Derby held 3 units and the submitted original. Only the explicit save made the two-unit correction and replacement reopenable. Version changes, withdrawn access and temporary access-check failures were exercised in independent windows. The two subjective receiving desk reviews await separate feedback. [Report, commands and version identities](evidence/correction-edit/README.md) · [Corrections and original images](evidence/correction-edit/corrections.md) · [Seven GUI scenarios and both business routes](evidence/correction-edit/p2-results.md)
 

@@ -1,0 +1,19 @@
+{
+  "revision": "1eaf7d26051159aefd0522f0419564fd8dacbf0a",
+  "jar": "DB8E782ABDB6D8AF00AE59137A24BFE27AAF5ECA553A7870930508E1A819FBD2",
+  "junit": {
+    "P1": 228,
+    "P2": 61
+  },
+  "runnerStages": 111,
+  "runnerFixtures": 84,
+  "namedChecks": 2128,
+  "expectedNativeExitCounts": {
+    "0": 110,
+    "43": 1
+  },
+  "correctionStages": 31,
+  "correctionFixtures": 29,
+  "correctionChecks": 895,
+  "jdbcSnapshots": 164
+}
