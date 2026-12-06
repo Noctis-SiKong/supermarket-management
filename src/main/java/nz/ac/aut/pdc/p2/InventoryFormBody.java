@@ -1,19 +1,25 @@
 package nz.ac.aut.pdc.p2;
 
-import java.awt.Dimension;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.awt.Rectangle;
 import javax.swing.*;
 
 /** Inventory fields use one column on a narrow desk; the page scrolls with the reading order. */
 final class InventoryFormBody extends JPanel implements Scrollable {
-    private final GridLayout fieldGrid=new GridLayout(0,2,12,7);
-    final JPanel fields=DeskForm.card(fieldGrid);
+    private final java.util.List<JPanel> fieldCards=new java.util.ArrayList<>();
+    final JPanel fields=fieldCard();
 
     InventoryFormBody(){
         setLayout(new BoxLayout(this,BoxLayout.PAGE_AXIS));
         setOpaque(false);
+    }
+
+    JPanel fieldCard(){
+        JPanel card=DeskForm.card(new GridLayout(0,2,12,7));
+        fieldCards.add(card);
+        return card;
     }
 
     @Override protected void addImpl(Component child,Object constraints,int index){
@@ -24,9 +30,12 @@ final class InventoryFormBody extends JPanel implements Scrollable {
     @Override public void doLayout(){
         // Use the viewport's available width, including its current vertical scrollbar.
         int columns=getWidth()<760?1:2;
-        if(columns!=fieldGrid.getColumns()){
-            fieldGrid.setColumns(columns);
-            fields.revalidate();
+        for(JPanel card:fieldCards){
+            GridLayout grid=(GridLayout)card.getLayout();
+            if(columns!=grid.getColumns()){
+                grid.setColumns(columns);
+                card.revalidate();
+            }
         }
         super.doLayout();
     }

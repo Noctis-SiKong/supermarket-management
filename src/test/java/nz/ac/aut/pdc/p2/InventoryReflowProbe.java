@@ -41,6 +41,15 @@ public final class InventoryReflowProbe {
         stock(false);
         g.combo("stock.mode","OPENING");
         stock(true);
+        g.tab("inventory.tabs",2);
+        g.type("product.search",ITEM);g.click("product.find");g.row("product.results",0);
+        g.click("product.load");g.click("product.translations");
+        String brand=g.read("product.name");
+        resizeCase("catalog",List.of("product.search","product.find","product.load","product.new","product.movements",
+                "product.results","product.barcode","product.name","product.unit","product.price","product.zeroNote",
+                "product.translations","product.enName","product.enUnit","product.zhName","product.zhUnit","product.save","product.cancel"));
+        g.check(g.read("product.barcode").equals(ITEM) && g.read("product.name").equals(brand),
+                "Open catalog product and translations remain available after resizing");
         g.tab("inventory.tabs",3);
         g.click("loss.new");g.type("loss.barcode",ITEM);g.type("loss.quantity","2");
         g.type("loss.reason","Transport damage");g.type("loss.disposition","Returned to supplier");
@@ -149,6 +158,13 @@ public final class InventoryReflowProbe {
             }
             if(!baseline){
                 String first="stock.mode",second="stock.barcode";
+                if(name.startsWith("catalog")){
+                    first="product.barcode";second="product.name";
+                    JTable products=g.table("product.results");
+                    JViewport tableBody=(JViewport)products.getParent();
+                    g.check(tableBody.getExtentSize().height>=3*products.getRowHeight(),
+                            "Catalog table retains room for at least three complete product rows");
+                }
                 if(name.startsWith("loss")){first="loss.barcode";second="loss.position";}
                 if(name.startsWith("reversal")){first="reverse.document";second="reverse.reason";}
                 Rectangle a=bounds(g.component(first)),b=bounds(g.component(second));

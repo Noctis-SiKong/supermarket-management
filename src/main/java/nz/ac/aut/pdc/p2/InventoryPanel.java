@@ -38,20 +38,28 @@ final class InventoryPanel extends JPanel {
         final JTable products;long expected;String editing;
         ProductPage(Desktop ui){
             super(ui,"Product catalog","商品目录");
-            JPanel body=stack(); JPanel tools=strip();
+            InventoryFormBody body=new InventoryFormBody(); JPanel tools=strip();
             tools.add(entry("Brand, product or barcode","品牌、品名或条码",search));
             tools.add(action("product.find","Find products","查找商品",this::find));tools.add(action("product.load","View current values","查看当前值",this::load));
             tools.add(action("product.new","Add product","新增商品",this::clear));tools.add(action("product.movements","Product movements","商品流水",this::trace));body.add(tools);
-            products=table("product.results",new String[]{"Barcode","Product","Unit","Price","Warehouse W","Shelf S"},new String[]{"条码","商品","单位","售价","在仓 W","在架 S"});
+            String[] headings={"Barcode","Product","Unit","Price","Warehouse W","Shelf S"};
+            String[] translated={"条码","商品","单位","售价","在仓 W","在架 S"};
+            products=table("product.results",headings,translated);
             new ProductNameCells(products,1);
             int[] widths={145,310,70,80,110,90};
-            for(int i=0;i<widths.length;i++)products.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+            FontMetrics headerFont=products.getTableHeader().getFontMetrics(products.getTableHeader().getFont());
+            for(int i=0;i<widths.length;i++){
+                var column=products.getColumnModel().getColumn(i);
+                column.setPreferredWidth(widths[i]);
+                column.setMinWidth(Math.max(headerFont.stringWidth(headings[i]),headerFont.stringWidth(translated[i]))+22);
+            }
             products.getColumnModel().getColumn(0).setMinWidth(products.getFontMetrics(products.getFont()).stringWidth("00000000000000")+14);
-            var sp=new JScrollPane(products);sp.setPreferredSize(new Dimension(450,150));body.add(sp);
-            JPanel fields=card(new GridLayout(0,2,12,8));
+            var sp=new JScrollPane(products);
+            sp.setPreferredSize(new Dimension(450,150));sp.setMaximumSize(new Dimension(Integer.MAX_VALUE,150));body.add(sp);
+            JPanel fields=body.fields;
             fields.add(entry("Barcode","条码",barcode));fields.add(entry("Brand and product name","品牌及品名",name));
             fields.add(entry("Original package unit","包装单位原文",unit));fields.add(entry("Selling price (CNY)","售价（元）",price));fields.add(entry("Zero-price explanation","零价说明",zero));
-            body.add(fields);JPanel languages=card(new GridLayout(0,2,12,8));
+            body.add(fields);JPanel languages=body.fieldCard();
             languages.add(entry("English brand and product name","英文品牌及品名",enName));languages.add(entry("English unit","英文包装单位",enUnit));
             languages.add(entry("Chinese brand and product name","中文品牌及品名",zhName));languages.add(entry("Chinese unit","中文包装单位",zhUnit));
             languages.setVisible(false);JPanel options=strip();options.add(action("product.translations","Name and unit translations","商品名与单位译名",()->{languages.setVisible(!languages.isVisible());revalidate();}));body.add(options);body.add(languages);JPanel actions=strip();
