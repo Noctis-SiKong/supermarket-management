@@ -68,7 +68,7 @@ public final class Loss {
     public String correct(Store.Session s,String key,String id,Correction edit) {
         return store.write(s,key,"LOSS_CORRECT",id,edit,tx->{
             role(tx.actor(),"ADMIN");Facts before=facts(tx.c(),edit.loss());var plan=difference(tx.c(),before,edit);
-            String snapshot=Store.json(Map.of("before",before,"after",edit));
+            String snapshot=Store.json(Map.of("before",before,"after",edit,"correction",id));
             doc(tx.c(),tx.time(),id,"LOSS_CORRECTION","CONFIRMED",tx.actor().id(),edit.reason(),null,true);
             String line=Store.id("L");
             int unitsMoved=Math.max(Math.abs(plan.warehouseDelta()),Math.abs(plan.shelfDelta()));

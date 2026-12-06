@@ -99,6 +99,7 @@ final class HistoryPage extends DeskForm {
             case "RECEIPT_RETURN","NEEDS_CORRECTION" -> ui.t("Returned for correction","退回补正");
             case "LOSS_REGISTER" -> term("LOSS");
             case "CORRECTION" -> term("LOSS_CORRECTION");
+            case "CORRECTION_REVERSED" -> ui.t("Loss correction reversed","已冲销报损修正");
             case "REVERSE" -> term("REVERSAL");
             case "CONFIRMED","APPROVED" -> ui.t("Completed","已完成");
             case "CANCELLED" -> ui.t("Cancelled","已取消");
@@ -143,6 +144,13 @@ final class HistoryPage extends DeskForm {
         if(!selected.events().isEmpty())b.append('\n').append(ui.t("Activity","办理经过")).append('\n');
         for(var ev:selected.events()){
             b.append(time(ev,"OCCURRED_AT")).append("    ").append(value(ev,"ACTOR_ID")).append("    ").append(term(value(ev,"ACTION"))).append('\n');
+            if(List.of("CORRECTION","CORRECTION_REVERSED").contains(ev.get("ACTION")) && ev.get("DETAIL_SNAPSHOT")!=null) {
+                try {
+                    var links=Store.JSON.readTree(value(ev,"DETAIL_SNAPSHOT"));
+                    line(b,ui.t("Correction number","修正单号"),number(links.path("correction").asText("")));
+                    line(b,ui.t("Reversal number","冲销单号"),number(links.path("reversal").asText("")));
+                } catch(java.io.IOException invalid){ /* The recorded operator and event above remain readable. */ }
+            }
             if("READ_FOR_AFTERSALE".equals(ev.get("ACTION"))&&ev.get("DETAIL_SNAPSHOT")!=null)try{
                 var audit=Store.JSON.readTree(value(ev,"DETAIL_SNAPSHOT"));
                 line(b,ui.t("Original receipt","顾客凭证"),number(audit.path("sale").asText("")));

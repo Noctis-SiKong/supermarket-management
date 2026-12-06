@@ -109,6 +109,15 @@ public final class Reversal {
             }
             SalesLedger.reverseAllocations(tx,original,reverse,lines);
             Sql.update(tx.c(),"UPDATE DOCUMENT SET STATUS='VOIDED',VERSION=VERSION+1 WHERE DOCUMENT_ID=?",original);
+            var correction=Sql.one(tx.c(),"SELECT l.document_id AS loss_document FROM loss_correction x "+
+                    "JOIN loss_record r ON r.loss_id=x.loss_id JOIN doc_line l ON l.line_id=r.source_line_id "+
+                    "WHERE x.document_id=?",original);
+            if(!correction.isEmpty()){
+                String loss=str(correction,"LOSS_DOCUMENT");
+                Sql.update(tx.c(),"UPDATE document SET version=version+1 WHERE document_id=?",loss);
+                event(tx.c(),tx.time(),loss,nextEvent(tx.c(),loss),"CORRECTION_REVERSED",tx.actor().id(),
+                        Store.json(Map.of("correction",original,"reversal",reverse)));
+            }
             String receipt=Store.json(Map.of("document",reverse,"original",original,"reason",reason,"pairs",pairs));
             event(tx.c(),tx.time(),original,nextEvent(tx.c(),original),"VOIDED",tx.actor().id(),receipt);
             event(tx.c(),tx.time(),reverse,1,"REVERSAL",tx.actor().id(),receipt);return receipt;
