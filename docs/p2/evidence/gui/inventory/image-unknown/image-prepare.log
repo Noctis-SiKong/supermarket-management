@@ -1,7 +1,7 @@
-Stage image-prepare | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-image-unknown-1796532071924\store | JVM 62012
+Stage image-prepare | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-image-unknown-1796533376658\store | JVM 104980
   Signed in as manager.demo
   Product saved: 82000902
   Prepared replacement has no committed v2
-  RCV-6cf55929-3ff6-490b-9ce7-71778032515e {REQUEST_KEY=7a91d488-2f28-4dc6-a89d-fbed484b636a, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=5, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
-  RCV-6cf55929-3ff6-490b-9ce7-71778032515e {REQUEST_KEY=b318b02a-b5b6-48e7-a5be-dbeca1553369, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=null, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
+  RCV-001004 {REQUEST_KEY=867b8363-3828-4d4b-b9f5-1488cae5aa60, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=5, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
+  RCV-001004 {REQUEST_KEY=dafda5fd-4a04-4ec5-9fba-95e8d638aa5b, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=null, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
 PASS image-prepare · halting JVM before draft business transaction

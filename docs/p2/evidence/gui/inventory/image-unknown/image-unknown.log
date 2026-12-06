@@ -1,5 +1,6 @@
-Stage image-unknown | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-image-unknown-1796532071924\store | JVM 68712
+Stage image-unknown | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-image-unknown-1796533376658\store | JVM 107812
   Signed in as manager.demo
   Unknown outcome disabled save
   No new posting while unknown
+  Checked visible labels and rendered table/combo values in ac02-image-unknown.png
 PASS image-unknown

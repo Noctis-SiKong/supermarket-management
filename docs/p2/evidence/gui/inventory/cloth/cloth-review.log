@@ -1,4 +1,4 @@
-Stage cloth-review | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-cloth-1796532059047\store | JVM 51664
+Stage cloth-review | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-cloth-1796533672275\store | JVM 3892
   Signed in as clerk.a
   New JVM restored 2 units
   Cancel restored 2/B
@@ -6,15 +6,21 @@ Stage cloth-review | database D:\AUT\PDC\04-课程作业\Project_1\Project\targe
   Clerk has no approval action
   Signed in as manager.demo
   Pending submission v5
+  Selected delivery line has warehouse 5 and available shelf 0 in the balance group
+  Checked visible labels and rendered table/combo values in ac02-review-wide.png
+  The narrow image view retains the fully visible pending review status
+  Checked visible labels and rendered table/combo values in ac02-review-narrow-image.png
+  Warehouse balance stays fully readable after switching back
+  Checked visible labels and rendered table/combo values in ac02-review-narrow-lines.png
   Narrow image tab returns to the same selected line
   82000902 W/S=7/0
   82000902 W/S=7/0
   Same-name source replaced, original and corrected BLOBs differ; approved=f2d59cc46fbe7a7f08f98b35cf0f5316d7b4402f7216613f5eff7b00851b58c6
-  RCV-3b89e2e7-30f5-4fec-a206-4e212aaefcd6 {REQUEST_KEY=046c3d3a-57ba-4cf0-8965-e1fde9350ead, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=6, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
-  RCV-3b89e2e7-30f5-4fec-a206-4e212aaefcd6 {REQUEST_KEY=ed08932c-48b7-4544-8077-62e544fdf34d, KIND=RECEIPT_SUBMIT, ACTOR_ID=manager.demo, COMMIT_ORDINAL=7, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
-  RCV-3b89e2e7-30f5-4fec-a206-4e212aaefcd6 {REQUEST_KEY=ddf9ee63-08b7-4b80-ae37-825717bdbef7, KIND=RECEIPT_RETURN, ACTOR_ID=manager.demo, COMMIT_ORDINAL=8, EXPECTED_VERSION=2, SUPERSEDED_BY=null}
-  RCV-3b89e2e7-30f5-4fec-a206-4e212aaefcd6 {REQUEST_KEY=0fa1cf01-1577-47d5-95c9-a9ac8e21ae85, KIND=RECEIPT_SAVE, ACTOR_ID=clerk.a, COMMIT_ORDINAL=9, EXPECTED_VERSION=3, SUPERSEDED_BY=null}
-  RCV-3b89e2e7-30f5-4fec-a206-4e212aaefcd6 {REQUEST_KEY=a5e253ee-48ba-4775-8b82-ec01cec3479d, KIND=RECEIPT_RESUBMIT, ACTOR_ID=clerk.a, COMMIT_ORDINAL=10, EXPECTED_VERSION=4, SUPERSEDED_BY=null}
-  RCV-3b89e2e7-30f5-4fec-a206-4e212aaefcd6 {REQUEST_KEY=3200a741-630a-45d7-a255-92e0eb4b3523, KIND=RECEIPT_APPROVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=11, EXPECTED_VERSION=5, SUPERSEDED_BY=null}
-  {LINE_ID=RL-908db15d-a207-4803-9f6f-e914be9cc877, BARCODE=82000902, POSITION=W, QUANTITY_DELTA=2, REVERSE_OF_ID=null}
+  RCV-001006 {REQUEST_KEY=8669bc13-306e-46fc-a8a0-f0905eca6317, KIND=RECEIPT_SAVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=6, EXPECTED_VERSION=0, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=b60e4850-5f44-45d7-ae7d-2551447eeceb, KIND=RECEIPT_SUBMIT, ACTOR_ID=manager.demo, COMMIT_ORDINAL=7, EXPECTED_VERSION=1, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=07998966-46e9-4024-aee7-e8aca67fc424, KIND=RECEIPT_RETURN, ACTOR_ID=manager.demo, COMMIT_ORDINAL=8, EXPECTED_VERSION=2, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=93579f8e-20ea-4b59-adbf-5afd434199ba, KIND=RECEIPT_SAVE, ACTOR_ID=clerk.a, COMMIT_ORDINAL=9, EXPECTED_VERSION=3, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=e24576e6-a1cd-45d6-8671-4c713a4b249b, KIND=RECEIPT_RESUBMIT, ACTOR_ID=clerk.a, COMMIT_ORDINAL=10, EXPECTED_VERSION=4, SUPERSEDED_BY=null}
+  RCV-001006 {REQUEST_KEY=10d54950-a766-4701-90ad-b47d63f381df, KIND=RECEIPT_APPROVE, ACTOR_ID=manager.demo, COMMIT_ORDINAL=11, EXPECTED_VERSION=5, SUPERSEDED_BY=null}
+  {LINE_ID=RL-001007, BARCODE=82000902, POSITION=W, QUANTITY_DELTA=2, REVERSE_OF_ID=null}
 PASS cloth-review

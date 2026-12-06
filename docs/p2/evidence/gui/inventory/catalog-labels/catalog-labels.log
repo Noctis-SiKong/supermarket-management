@@ -1,0 +1,14 @@
+Stage catalog-labels | database D:\AUT\PDC\04-课程作业\Project_1\Project\target\p2-runs\inventory-catalog-labels-1796533363937\store | JVM 110032
+  Signed in as manager.demo
+  Seeded English catalog shows Qinghe tissues / pack
+  Checked visible labels and rendered table/combo values in english-catalog.png
+  Chinese catalog shows 青禾纸巾 / 包
+  Checked visible labels and rendered table/combo values in chinese-catalog.png
+  Product saved: 82000977
+  Untranslated product asks for the missing name and maps its package unit
+  Optional English name and unit are searchable and saved together
+  Chinese display changes while the entered original stays literal
+  English receipt displays product and package in English
+  Receipt shows a review state and a staff role without internal revision or account ID
+  Checked visible labels and rendered table/combo values in english-original-receipt.png
+PASS catalog-labels
