@@ -51,11 +51,66 @@ public final class ReceiptWorkspaceProbe {
                                 ""+atRest.height(), ""+atRest.rows(), ""+scale)+"\n", StandardOpenOption.APPEND);
                         g.log("  " + prefix + " top " + atRest.top() + " body " + atRest.height() + " complete rows " + atRest.rows());
                         g.shot(prefix);
+                        if (!before) lineCount(g, chinese, expected, prefix);
                         if (expected == 24) feedback(g, before, id, prefix);
                     }
                 }
             }
         });
+    }
+
+    private static void lineCount(GuiDriver g, boolean chinese, int total, String prefix) throws Exception {
+        checkLineCount(g, chinese, total, false);
+        if (total == 1) return;
+        JScrollPane scroll = g.edt(() -> (JScrollPane) SwingUtilities.getAncestorOfClass(
+                JScrollPane.class, g.table("receipt.lines")));
+        int initial = g.edt(() -> scroll.getVerticalScrollBar().getValue());
+        g.edt(() -> {
+            JTable lines = g.table("receipt.lines");
+            scroll.getVerticalScrollBar().setValue(lines.getCellRect(16, 0, true).y);
+            return null;
+        });
+        checkLineCount(g, chinese, total, true);
+        g.shot(prefix + "-scrolled");
+        g.edt(() -> { scroll.getVerticalScrollBar().setValue(initial); return null; });
+    }
+
+    private static void checkLineCount(GuiDriver g, boolean chinese, int total, boolean scrolled) throws Exception {
+        g.edt(() -> {
+            JTable lines = g.table("receipt.lines");
+            JLabel count = (JLabel) g.component("receipt.lineCount");
+            JComponent state = (JComponent) g.component("receipt.state");
+            Rectangle viewport = ((JViewport) lines.getParent()).getViewRect();
+            int first = 0, last = 0;
+            for (int row = 0; row < total; row++) {
+                if (viewport.intersects(lines.getCellRect(row, 0, true))) {
+                    if (first == 0) first = row + 1;
+                    last = row + 1;
+                }
+            }
+            String expected = total == 1 ? (chinese ? "共 1 行" : "1 line")
+                    : (chinese ? "第 " + first + "–" + last + " 行，共 " + total + " 行"
+                            : "Lines " + first + "–" + last + " of " + total);
+            g.check(first > 0 && (scrolled ? first > 1 : first == 1)
+                    && expected.equals(count.getText()) && matchingLabels(g.ui, expected) == 1,
+                    "Single receipt line indicator matches table viewport: " + expected + ", displayed " + count.getText());
+            Rectangle badge = SwingUtilities.convertRectangle(state.getParent(), state.getBounds(), g.ui);
+            Rectangle indicator = SwingUtilities.convertRectangle(count.getParent(), count.getBounds(), g.ui);
+            int gap = indicator.y - (badge.y + badge.height);
+            g.check(count.getVisibleRect().equals(new Rectangle(count.getSize())) && gap >= 0 && gap <= badge.height
+                            && Math.abs(indicator.getMaxX() - badge.getMaxX()) <= 1,
+                    "Visible line count directly below the pending badge: badge " + badge + ", count " + indicator);
+            return null;
+        });
+    }
+
+    private static int matchingLabels(Component c, String text) {
+        if (!c.isShowing()) return 0;
+        int matches = c instanceof JLabel label && text.equals(label.getText()) ? 1 : 0;
+        if (c instanceof Container group) {
+            for (Component child : group.getComponents()) matches += matchingLabels(child, text);
+        }
+        return matches;
     }
 
     private static JScrollPane outer(JTable table) {
