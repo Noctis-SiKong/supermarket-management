@@ -1,0 +1,3 @@
+checkout.patch text eol=lf
+style-explorer.html text eol=lf
+preview.cmd text eol=crlf

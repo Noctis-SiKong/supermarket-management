@@ -23,7 +23,7 @@ The local Oil UI skill (`0.1.0-local`, skill file SHA-256 `2F78E886394834DB71BD7
 | Restart | The initial process exited. A new process opened the same fixture and retrieved the receipt, operator and money entry. A four-pack preview was rejected with three available. [Original receipt in history](checkout-reopened-history.png) · [Second-process log](grade-reopen.log) |
 | Narrow window | A separate Derby fixture opened at 740 × 690. The full two-pack line, CNY 8.00 and confirmation control were visible together in both languages. [English](checkout-narrow-en.png) · [Chinese](checkout-narrow-zh.png) · [Run log](narrow.log) |
 | Comparison | Oil UI `build_explorer.py` assembled the [manifest](manifest.json), and `shoot.mjs` opened the resulting page at 1440 × 900. It reported no console errors, horizontal overflow or failed images. The developer inspected both the browser capture and actual Swing images. [Side-by-side capture](comparison.png) |
-| Independent launchers | The ordinary launcher and the candidate launcher opened two concurrent desktop windows from different packages and Derby paths. Both closed through their title-bar close action with exit code 0. A missing-package check in a Chinese path containing spaces and an exclamation mark displayed the rebuild location and returned exit code 1. | [Process IDs and launch arguments](parallel-launch.log) |
+| Independent launchers | The ordinary launcher and the candidate launcher opened two concurrent desktop windows from different packages and Derby paths. Both closed through their title-bar close action with exit code 0. A missing-package check in a Chinese path containing spaces and an exclamation mark displayed the rebuild location and returned exit code 1. [Process IDs and launch arguments](parallel-launch.log) |
 
 The project keeps the executable demonstration under `target/oil-ui-demo/oil-preview.jar` on the development machine. Its SHA-256 is `1A8A6C29768D1EFD217D401DD6FEA2F8BB1D3F1BAA0976A1161DFEC106CC12EB`. The clean base package used for this experiment had SHA-256 `DDD0B5761E021F0A07306D3C4BD4BA3592DCB95348D9B66A3DAED793BD1FE1FF`. The patch SHA-256 is `EA92D2BDA0B5A43C377AE9D9C09796D9E94060C79D4228EC326B3E64F5BDA57D`.
 
@@ -79,4 +79,3 @@ Copy-Item -LiteralPath $demo -Destination (Join-Path $demoFolder 'oil-preview.ja
 ```
 
 To return to the reviewed implementation, close the demo and open the ordinary project launcher. In the disposable trial source only, `git -C $source apply --reverse $patch` restores the reviewed checkout source. A forward apply, matching resulting Git blobs and a reverse-apply check were verified in a separate scratch repository.
-
