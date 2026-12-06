@@ -1,0 +1,26 @@
+Candidate 081dd00f548430466228fe3c238fb670f5731b87
+Worktree D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project
+Clean checkout without target or store
+MAVEN_ARGS=-Dmaven.repo.local=D:/AUT/PDC/04-课程作业/Project_1/_build/p2-maven-cache
+JAVA_HOME=C:\Users\11040\AppData\Roaming\.minecraft\runtime\java-runtime-gamma-snapshot
+JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8
+P2_SOURCE_REVISION=081dd00f548430466228fe3c238fb670f5731b87
+Command .\scripts\verify-p2.ps1 -Offline -Gui
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
+Maven home: C:\Users\11040\.m2\wrapper\dists\apache-maven-3.9.11\03d7e36a140982eea48e22c1dcac01d8862b2550b2939e09a0809bbc5182a5bc
+Java version: 17.0.8, vendor: Microsoft, runtime: C:\Users\11040\AppData\Roaming\.minecraft\runtime\java-runtime-gamma-snapshot
+Default locale: zh_CN, platform encoding: UTF-8
+OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
+C2F2E77F529263C49DE1B9DAE4522363AF1FB256F6396107BF7EE9AA3AE16B12 D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\docs\p2\Project_PRD.md
+0F342876444DF6671BC12F932CDBD90DA5D475DE11094B82B528A93F02B8D3CA D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\docs\p2\Project_ERD.md
+4A707E9C06B21F2C08B2E8BDA5F93FAC27F2BE075266D8894A403C71048F71FF D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\docs\p2\Project_Spec.md
+15D8712C5E803D62EB764E4A62949B131728FCE70F66E3F15E9192F5C16138BD D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\docs\p2\Shared_Boundaries_and_Interface_Spec.md
+Full Wrapper tests exited 1 before assembly. The following commands then ran in the same worktree:
+.\mvnw.cmd -B --no-transfer-progress --offline -DskipTests package
+.\scripts\verify-p2.ps1 -Offline -Gui -LauncherOnly
+10.16.1.1 - (1901046) Apache Derby Embedded JDBC Driver 10.16.1.1 - (1901046)
+wrapperVersion=3.3.4
+distributionType=only-script
+distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.zip
+distributionSha256Sum=0d7125e8c91097b36edb990ea5934e6c68b4440eef4ea96510a0f6815e7eeadb

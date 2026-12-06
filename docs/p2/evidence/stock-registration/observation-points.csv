@@ -1,0 +1,41 @@
+﻿Independent fixture,GUI stage,When,Actor,W,S,D2,Documents,Lines,Events,Loss records,Corrections,Stock rows,Receipts,Money rows,New registrations (target + key)
+loss-dispose,loss-dispose,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+loss-dispose,loss-dispose,new pending loss,manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=5cea99f1-d0e6-414d-9112-51a9da8e38f7]]"
+loss-lost,loss-lost,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+loss-lost,loss-lost,after first confirmation; feedback lost,manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=dc665554-7b52-419d-aa3a-97508dac0955]]"
+loss-lost,loss-lost,after original-page action,manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=dc665554-7b52-419d-aa3a-97508dac0955]]"
+loss-lost,loss-reopen,"new process, independently located through operator's page",manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=dc665554-7b52-419d-aa3a-97508dac0955]]"
+loss-next,loss-next,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+loss-next,loss-next,first completed registration,manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=23605b5b-2eb6-4e2f-b2f7-2706613e99d7]]"
+loss-next,loss-next,second independently confirmed registration,manager.demo,6,5,5,5,9,6,2,0,8,5,1,"[Identity[target=LOSS-001004, key=23605b5b-2eb6-4e2f-b2f7-2706613e99d7], Identity[target=LOSS-001006, key=a441cfb1-6402-433f-8da8-e80de0b9aa8e]]"
+loss-rollback,loss-rollback,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+loss-rollback,loss-rollback,after real transaction rollback,manager.demo,10,5,3,3,7,4,0,0,6,3,1,"[Identity[target=LOSS-001004, key=3367c084-3eea-4622-8573-591edda1af29]]"
+loss-rollback,loss-rollback,read-only rollback reconciliation,manager.demo,10,5,3,3,7,4,0,0,6,3,1,"[Identity[target=LOSS-001004, key=3367c084-3eea-4622-8573-591edda1af29]]"
+loss-rollback,loss-rollback,after operator retried original content,manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=3367c084-3eea-4622-8573-591edda1af29]]"
+loss-send,loss-send,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+loss-send,loss-send,after queued second click,manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=40ab113e-f949-41d9-ac95-b299386b1a5c]]"
+loss-unknown,loss-reopen-unknown,"new process, independently located through operator's page",manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=035617d0-d3eb-4374-bc13-5121c6c381f4]]"
+loss-unknown,loss-unknown,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+loss-unknown,loss-unknown,after first confirmation; feedback lost,manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=035617d0-d3eb-4374-bc13-5121c6c381f4]]"
+loss-unknown,loss-unknown,after original-page action,manager.demo,8,5,4,4,8,5,1,0,7,4,1,"[Identity[target=LOSS-001004, key=035617d0-d3eb-4374-bc13-5121c6c381f4]]"
+opening-lost,opening-lost,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+opening-lost,opening-lost,after first confirmation; feedback lost,manager.demo,13,5,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001004, key=4c230cdb-fcac-4320-9d13-1279b2950512]]"
+opening-lost,opening-lost,after original-page action,manager.demo,13,5,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001004, key=4c230cdb-fcac-4320-9d13-1279b2950512]]"
+opening-lost,opening-reopen,"new process, independently located through operator's page",manager.demo,13,5,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001004, key=4c230cdb-fcac-4320-9d13-1279b2950512]]"
+opening-next,opening-next,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+opening-next,opening-next,first completed registration,manager.demo,13,5,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001004, key=a47e4942-82ae-4c1b-a927-197b9e5b0dbc]]"
+opening-next,opening-next,second independently confirmed registration,manager.demo,16,5,5,5,9,6,0,0,8,5,1,"[Identity[target=OPEN-001004, key=a47e4942-82ae-4c1b-a927-197b9e5b0dbc], Identity[target=OPEN-001006, key=3f4cd724-a9b6-48ef-b04f-737a62177fce]]"
+opening-roles,opening-roles,after preview,admin.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+opening-roles,opening-roles,cancelled preview,admin.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+opening-roles,opening-roles,clerk access,admin.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+opening-roles,opening-roles,"admin shelf opening, warehouse unchanged",admin.demo,10,8,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001008, key=dd9a4e09-d255-4196-b3ff-51823e78f145]]"
+opening-rollback,opening-rollback,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+opening-rollback,opening-rollback,after real transaction rollback,manager.demo,10,5,3,3,7,4,0,0,6,3,1,"[Identity[target=OPEN-001004, key=5e710c0f-5fe6-4006-b53f-220c4600ae4e]]"
+opening-rollback,opening-rollback,read-only rollback reconciliation,manager.demo,10,5,3,3,7,4,0,0,6,3,1,"[Identity[target=OPEN-001004, key=5e710c0f-5fe6-4006-b53f-220c4600ae4e]]"
+opening-rollback,opening-rollback,after operator retried original content,manager.demo,13,5,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001004, key=5e710c0f-5fe6-4006-b53f-220c4600ae4e]]"
+opening-send,opening-send,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+opening-send,opening-send,after queued second click,manager.demo,13,5,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001004, key=e1745af4-5406-4573-bebd-07db4203904d]]"
+opening-unknown,opening-reopen-unknown,"new process, independently located through operator's page",manager.demo,13,5,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001004, key=85b88481-70ae-463d-844d-0bcab3d522a7]]"
+opening-unknown,opening-unknown,after preview,manager.demo,10,5,3,3,7,4,0,0,6,3,1,[]
+opening-unknown,opening-unknown,after first confirmation; feedback lost,manager.demo,13,5,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001004, key=85b88481-70ae-463d-844d-0bcab3d522a7]]"
+opening-unknown,opening-unknown,after original-page action,manager.demo,13,5,4,4,8,5,0,0,7,4,1,"[Identity[target=OPEN-001004, key=85b88481-70ae-463d-844d-0bcab3d522a7]]"

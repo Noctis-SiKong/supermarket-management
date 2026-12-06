@@ -1,0 +1,27 @@
+Stage loss-reopen-unknown | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\launcher-de80801d49a6464894f560505407e616\databases\stock-recovery\loss-unknown\store | JVM 100068
+  Signed in as manager.demo
+FAULT_INJECTED STOCK_REGISTRATION_LOOKUP hits=1 action=loss.lookup visible-status=Outcome pending. Check the original result again.
+  Fault observed at STOCK_REGISTRATION_LOOKUP
+  Pending lookup preserved and protected barcode
+  Pending lookup preserved and protected quantity
+  Pending lookup preserved and protected reason
+  Pending lookup preserved and protected disposition
+  Unresolved page blocks editing and starting or previewing another registration
+  Checked visible labels and rendered table/combo values in loss-reopen-unknown-pending.png
+JDBC new process, independently located through operator's page actor=manager.demo totals={op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=1, loss_correction=0, op_result=4, money_entry=1, D2=4, W=8, S=5} new targets/keys=[Identity[target=LOSS-001004, key=035617d0-d3eb-4374-bc13-5121c6c381f4]]
+  new process, independently located through operator's page expected {D2=4, S=5, W=8, doc_event=5, doc_line=8, document=4, loss_correction=0, loss_record=1, money_entry=1, op_intent=4, op_result=4, stock_entry=7}; observed {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=1, loss_correction=0, op_result=4, money_entry=1, D2=4, W=8, S=5}
+  new process, independently located through operator's page has 1 original operation(s)
+JDBC new process, independently located through operator's page target=LOSS-001004 key=035617d0-d3eb-4374-bc13-5121c6c381f4 intent={KIND=LOSS_RECORD, ACTOR_ID=manager.demo, TARGET_ID=LOSS-001004, CANONICAL_INPUT={"input":{"barcode":"82000001","disposition":"Damaged goods bin","pending":false,"position":"W","quantity":2,"reason":"Packaging torn"},"target":"LOSS-001004","version":1}, CONTENT_HASH=8ea6e1dfd255ae1e7635bf66c74a38fd5b6267c4983d07b86432e22bacbf60b3} document=[{DOCUMENT_ID=LOSS-001004, KIND=LOSS, STATUS=CONFIRMED, CREATED_BY=manager.demo, CONFIRMED_BY=manager.demo, REASON=Packaging torn}] lines=[{LINE_ID=L-035617d0-d3eb-4374-bc13-5121c6c381f4, BARCODE=82000001, LINE_KIND=LOSS, QUANTITY=2, DISPOSITION=Damaged goods bin}] events=[{EVENT_ID=EV-c3505bd1-96fa-4600-9647-6f2fc76288e4, ACTION=REGISTER_LOSS, ACTOR_ID=manager.demo}] stock=[{STOCK_ENTRY_ID=ST-ec44a1c7-d909-4dca-b285-e880f7a696fb, SOURCE_LINE_ID=L-035617d0-d3eb-4374-bc13-5121c6c381f4, POSITION=W, QUANTITY_DELTA=-2, COMMIT_ORDINAL=4}] receipts=[{REQUEST_KEY=035617d0-d3eb-4374-bc13-5121c6c381f4, DOCUMENT_ID=LOSS-001004, COMMIT_ORDINAL=4, RECEIPT_SNAPSHOT={"balance":{"barcode":"82000001","shelfAfter":5,"shelfDelta":0,"warehouseAfter":8,"warehouseDelta":-2},"document":"LOSS-001004","line":"L-035617d0-d3eb-4374-bc13-5121c6c381f4","registration":{"barcode":"82000001","disposition":"Damaged goods bin","pending":false,"position":"W","quantity":2,"reason":"Packaging torn"}}}] losses=[{LOSS_ID=LOSS-001004, SOURCE_LINE_ID=L-035617d0-d3eb-4374-bc13-5121c6c381f4, SOURCE_POSITION=W, DISPOSITION=Damaged goods bin, DISPOSITION_STATE=DISPOSED}] corrections=[] payments=[]
+  new process, independently located through operator's page original request matches confirmed input and operator
+  new process, independently located through operator's page exact targeted counts, zero payments and corrections
+  new process, independently located through operator's page document kind, status, source and operator
+  new process, independently located through operator's page signed stock movement linked to original line and D2 4
+  new process, independently located through operator's page one confirmation event and original receipt
+  new process, independently located through operator's page loss retains affected location and actual destination
+  Reopen returned identical original receipt, key, source line, movement and event
+VISIBLE after-reopen number=LOSS-001004 details=Posted · LOSS-001004 Barcode 82000001    Warehouse    Units 2 Reason · Packaging torn    Disposition · Damaged goods bin Recorded by manager.demo    Line L-001005 After this entry · Warehouse 8    Shelf 5
+  after-reopen original target, stable line, operator and source visible
+  after-reopen shows both recorded balances
+  Checked visible labels and rendered table/combo values in loss-reopen-unknown-after-reopen.png
+GUI assertions passed: 18
+PASS loss-reopen-unknown

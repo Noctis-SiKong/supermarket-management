@@ -1,0 +1,16 @@
+Stage loss-dispose | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\launcher-de80801d49a6464894f560505407e616\databases\stock-recovery\loss-dispose\store | JVM 66276
+JDBC START Baseline[totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}, keys=[]]
+  Fixture starts at W/S 10/5
+  Signed in as manager.demo
+JDBC after preview actor=manager.demo totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5} new targets/keys=[]
+  after preview expected {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}; observed {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}
+  after preview has 0 original operation(s)
+JDBC new pending loss actor=manager.demo totals={op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=1, loss_correction=0, op_result=4, money_entry=1, D2=4, W=8, S=5} new targets/keys=[Identity[target=LOSS-001004, key=5cea99f1-d0e6-414d-9112-51a9da8e38f7]]
+  new pending loss expected {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=1, loss_correction=0, op_result=4, money_entry=1, D2=4, W=8, S=5}; observed {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=1, loss_correction=0, op_result=4, money_entry=1, D2=4, W=8, S=5}
+  new pending loss has 1 original operation(s)
+JDBC additional disposition target=Identity[target=LOSS-001004, key=5cea99f1-d0e6-414d-9112-51a9da8e38f7] totals={op_intent=5, document=4, doc_line=8, stock_entry=7, doc_event=6, loss_record=1, loss_correction=0, op_result=5, money_entry=1, D2=5, W=8, S=5} loss={DISPOSITION=Delivered to recycling, DISPOSITION_STATE=DISPOSED, SOURCE_LINE_ID=L-5cea99f1-d0e6-414d-9112-51a9da8e38f7} stock=[{QUANTITY_DELTA=-2, POSITION=W, COMMIT_ORDINAL=4}] events=[{ACTION=REGISTER_LOSS, ACTOR_ID=manager.demo}, {ACTION=DISPOSE, ACTOR_ID=manager.demo}] receipts=[{REQUEST_KEY=5cea99f1-d0e6-414d-9112-51a9da8e38f7, KIND=LOSS_RECORD, COMMIT_ORDINAL=4}, {REQUEST_KEY=fb30da10-8e6a-451b-8a95-ad313ac83e74, KIND=LOSS_DISPOSE, COMMIT_ORDINAL=5}]
+  Additional disposition posts one event; no second loss, stock movement, correction or money entry
+  Disposition event and later receipt reference the original loss
+  Checked visible labels and rendered table/combo values in loss-disposition-completed.png
+GUI assertions passed: 8
+PASS loss-dispose

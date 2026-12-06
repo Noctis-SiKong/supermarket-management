@@ -1,0 +1,31 @@
+Stage opening-roles | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\launcher-de80801d49a6464894f560505407e616\databases\stock-recovery\opening-roles\store | JVM 97408
+JDBC START Baseline[totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}, keys=[]]
+  Fixture starts at W/S 10/5
+  Signed in as admin.demo
+JDBC after preview actor=admin.demo totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5} new targets/keys=[]
+  after preview expected {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}; observed {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}
+  after preview has 0 original operation(s)
+JDBC cancelled preview actor=admin.demo totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5} new targets/keys=[]
+  cancelled preview expected {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}; observed {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}
+  cancelled preview has 0 original operation(s)
+  Signed in as clerk.a
+  Clerk cannot select opening stock registration
+JDBC clerk access actor=admin.demo totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5} new targets/keys=[]
+  clerk access expected {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}; observed {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}
+  clerk access has 0 original operation(s)
+  Signed in as admin.demo
+JDBC admin shelf opening, warehouse unchanged actor=admin.demo totals={op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=10, S=8} new targets/keys=[Identity[target=OPEN-001008, key=dd9a4e09-d255-4196-b3ff-51823e78f145]]
+  admin shelf opening, warehouse unchanged expected {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=10, S=8}; observed {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=10, S=8}
+  admin shelf opening, warehouse unchanged has 1 original operation(s)
+JDBC admin shelf opening, warehouse unchanged target=OPEN-001008 key=dd9a4e09-d255-4196-b3ff-51823e78f145 intent={KIND=OPENING, ACTOR_ID=admin.demo, TARGET_ID=OPEN-001008, CANONICAL_INPUT={"input":{"barcode":"82000001","position":"S","quantity":3,"source":"Morning opening count"},"target":"OPEN-001008","version":1}, CONTENT_HASH=696981202075c9015a6566ecd6cb03cc35c443dcc638bc7bd475cdcacf504648} document=[{DOCUMENT_ID=OPEN-001008, KIND=OPENING, STATUS=CONFIRMED, CREATED_BY=admin.demo, CONFIRMED_BY=admin.demo, REASON=Morning opening count}] lines=[{LINE_ID=L-dd9a4e09-d255-4196-b3ff-51823e78f145, BARCODE=82000001, LINE_KIND=OPENING, QUANTITY=3, DISPOSITION=null}] events=[{EVENT_ID=EV-3d0aae65-21f4-4cc0-8659-643759144fbb, ACTION=OPENING, ACTOR_ID=admin.demo}] stock=[{STOCK_ENTRY_ID=ST-7e80e3f9-9fb4-4029-8b52-19e941d28b80, SOURCE_LINE_ID=L-dd9a4e09-d255-4196-b3ff-51823e78f145, POSITION=S, QUANTITY_DELTA=3, COMMIT_ORDINAL=4}] receipts=[{REQUEST_KEY=dd9a4e09-d255-4196-b3ff-51823e78f145, DOCUMENT_ID=OPEN-001008, COMMIT_ORDINAL=4, RECEIPT_SNAPSHOT={"document":"OPEN-001008","line":"L-dd9a4e09-d255-4196-b3ff-51823e78f145","shelf":8,"warehouse":10}}] losses=[] corrections=[] payments=[]
+  admin shelf opening, warehouse unchanged original request matches confirmed input and operator
+  admin shelf opening, warehouse unchanged exact targeted counts, zero payments and corrections
+  admin shelf opening, warehouse unchanged document kind, status, source and operator
+  admin shelf opening, warehouse unchanged signed stock movement linked to original line and D2 4
+  admin shelf opening, warehouse unchanged one confirmation event and original receipt
+VISIBLE shelf-opened number=OPEN-001008 details=Posted · OPEN-001008 Barcode 82000001    Shelf    Units 3 Opening source · Morning opening count Recorded by admin.demo    Line L-001009 After this entry · Warehouse 10    Shelf 8
+  shelf-opened original target, stable line, operator and source visible
+  shelf-opened shows both recorded balances
+  Checked visible labels and rendered table/combo values in opening-roles-shelf-opened.png
+GUI assertions passed: 20
+PASS opening-roles

@@ -1,0 +1,37 @@
+Stage opening-rollback | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\launcher-de80801d49a6464894f560505407e616\databases\stock-recovery\opening-rollback\store | JVM 91376
+JDBC START Baseline[totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}, keys=[3c8620b3-c656-353c-a370-fdc2b86286da]]
+  Fixture starts at W/S 10/5
+  Signed in as manager.demo
+JDBC after preview actor=manager.demo totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5} new targets/keys=[]
+  after preview expected {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}; observed {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}
+  after preview has 0 original operation(s)
+FAULT_INJECTED BEFORE_BUSINESS_COMMIT hits=1 action=stock.confirm visible-status=Outcome pending · OPEN-001004 · Check the original result.
+  Fault observed at BEFORE_BUSINESS_COMMIT
+JDBC after real transaction rollback actor=manager.demo totals={op_intent=4, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5} new targets/keys=[Identity[target=OPEN-001004, key=5e710c0f-5fe6-4006-b53f-220c4600ae4e]]
+  after real transaction rollback expected {op_intent=4, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}; observed {op_intent=4, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}
+  after real transaction rollback has 1 original operation(s)
+JDBC after rollback target=OPEN-001004 key=5e710c0f-5fe6-4006-b53f-220c4600ae4e intent={KIND=OPENING, ACTOR_ID=manager.demo, TARGET_ID=OPEN-001004, CANONICAL_INPUT={"input":{"barcode":"82000001","position":"W","quantity":3,"source":"Morning opening count"},"target":"OPEN-001004","version":1}, CONTENT_HASH=39e7808cc2595fffc9163272903e1da2c6967923ae3b7081351d36e751f146f6} document=[] lines=[] events=[] stock=[] receipts=[] losses=[] corrections=[] payments=[]
+  after rollback original request matches confirmed input and operator
+  after rollback exact targeted counts, zero payments and corrections
+VISIBLE after checked rollback No stock was posted. Check the original entry before retrying. | Retry checked entry
+  Reliable rollback explicitly offers original retry
+JDBC read-only rollback reconciliation actor=manager.demo totals={op_intent=4, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5} new targets/keys=[Identity[target=OPEN-001004, key=5e710c0f-5fe6-4006-b53f-220c4600ae4e]]
+  read-only rollback reconciliation expected {op_intent=4, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}; observed {op_intent=4, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}
+  read-only rollback reconciliation has 1 original operation(s)
+  Checked visible labels and rendered table/combo values in opening-rollback-checked-rollback.png
+JDBC after operator retried original content actor=manager.demo totals={op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=13, S=5} new targets/keys=[Identity[target=OPEN-001004, key=5e710c0f-5fe6-4006-b53f-220c4600ae4e]]
+  after operator retried original content expected {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=13, S=5}; observed {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=13, S=5}
+  after operator retried original content has 1 original operation(s)
+JDBC after operator retried original content target=OPEN-001004 key=5e710c0f-5fe6-4006-b53f-220c4600ae4e intent={KIND=OPENING, ACTOR_ID=manager.demo, TARGET_ID=OPEN-001004, CANONICAL_INPUT={"input":{"barcode":"82000001","position":"W","quantity":3,"source":"Morning opening count"},"target":"OPEN-001004","version":1}, CONTENT_HASH=39e7808cc2595fffc9163272903e1da2c6967923ae3b7081351d36e751f146f6} document=[{DOCUMENT_ID=OPEN-001004, KIND=OPENING, STATUS=CONFIRMED, CREATED_BY=manager.demo, CONFIRMED_BY=manager.demo, REASON=Morning opening count}] lines=[{LINE_ID=L-5e710c0f-5fe6-4006-b53f-220c4600ae4e, BARCODE=82000001, LINE_KIND=OPENING, QUANTITY=3, DISPOSITION=null}] events=[{EVENT_ID=EV-a1dec6f8-ae66-4678-831e-5967984479e2, ACTION=OPENING, ACTOR_ID=manager.demo}] stock=[{STOCK_ENTRY_ID=ST-1fa5d08a-0a8b-420b-a548-1883ab9d9f01, SOURCE_LINE_ID=L-5e710c0f-5fe6-4006-b53f-220c4600ae4e, POSITION=W, QUANTITY_DELTA=3, COMMIT_ORDINAL=4}] receipts=[{REQUEST_KEY=5e710c0f-5fe6-4006-b53f-220c4600ae4e, DOCUMENT_ID=OPEN-001004, COMMIT_ORDINAL=4, RECEIPT_SNAPSHOT={"document":"OPEN-001004","line":"L-5e710c0f-5fe6-4006-b53f-220c4600ae4e","shelf":5,"warehouse":13}}] losses=[] corrections=[] payments=[]
+  after operator retried original content original request matches confirmed input and operator
+  after operator retried original content exact targeted counts, zero payments and corrections
+  after operator retried original content document kind, status, source and operator
+  after operator retried original content signed stock movement linked to original line and D2 4
+  after operator retried original content one confirmation event and original receipt
+  Retry reused original target and original key
+VISIBLE original-retried number=OPEN-001004 details=Posted · OPEN-001004 Barcode 82000001    Warehouse    Units 3 Opening source · Morning opening count Recorded by manager.demo    Line L-001006 After this entry · Warehouse 13    Shelf 5
+  original-retried original target, stable line, operator and source visible
+  original-retried shows both recorded balances
+  Checked visible labels and rendered table/combo values in opening-rollback-original-retried.png
+GUI assertions passed: 22
+PASS opening-rollback

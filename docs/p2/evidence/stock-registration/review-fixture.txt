@@ -1,0 +1,8 @@
+Copy taken after the candidate GUI closed the independent review fixture.
+Source D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\launcher-de80801d49a6464894f560505407e616\databases\inventory\image-layout\store
+1-line pending receipt RCV-001029
+24-line pending receipt RCV-001030
+The long receipt has 3 original images and can also be used for the interactive navigation review.
+SHA-256 6FD20824D63785D869EDF6FD7FB251EC9E3796F72C015093C94FA52567E8162C
+Verified RCV-001029 1 lines, 2 readable originals, PENDING_REVIEW
+Verified RCV-001030 24 lines, 3 readable originals, PENDING_REVIEW

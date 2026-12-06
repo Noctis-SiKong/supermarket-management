@@ -1,0 +1,9 @@
+Copies of D:/Temp/P2-candidate-inventory-audit-1796541310104/store-second and D:/Temp/P2-candidate-inventory-audit-1796541310104/store-loss. Candidate SHA-256 F6B6215C1C06D095FE2651537D663751192692FBE11308E1D9EEDCF29775E0F0
+DB D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\legacy-opening legacy kind OPENING before [ordinal,receipts,stock rows,money rows,W,S] [5, 5, 8, 1, 16, 5]
+PASS original OPEN-001006 key 8b0724c2-aa96-4472-8fb5-643bef54972b line L-d067b5c7-bfa4-49d4-b968-621c9fa9a376 W/S at commit 16/5 ordinal 5 replay matched saved receipt
+PASS original OPEN-001004 key 440ac42b-0fbd-42a9-8664-b0a727498955 line L-52d4b69c-f158-4971-b9cc-5362d07f6f15 W/S at commit 13/5 ordinal 4 replay matched saved receipt
+After [5, 5, 8, 1, 16, 5]
+DB D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\legacy-loss legacy kind LOSS_RECORD before [ordinal,receipts,stock rows,money rows,W,S] [5, 5, 8, 1, 6, 5]
+PASS original LOSS-001006 key 205de436-4a0f-4e22-a575-707b949a048b line L-5947e8bd-9331-4dbe-ac07-f2c08ac69cf3 W/S at commit 6/5 ordinal 5 replay matched saved receipt
+PASS original LOSS-001004 key 859dcd38-3cf6-4e7d-bd8e-9b85eaf99cc4 line L-1ad070ed-f689-410f-8cc6-479d0e614960 W/S at commit 8/5 ordinal 4 replay matched saved receipt
+After [5, 5, 8, 1, 6, 5]

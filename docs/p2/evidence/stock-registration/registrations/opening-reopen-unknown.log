@@ -1,0 +1,25 @@
+Stage opening-reopen-unknown | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\launcher-de80801d49a6464894f560505407e616\databases\stock-recovery\opening-unknown\store | JVM 101720
+  Signed in as manager.demo
+FAULT_INJECTED STOCK_REGISTRATION_LOOKUP hits=1 action=stock.lookup visible-status=Outcome pending. Check the original result again.
+  Fault observed at STOCK_REGISTRATION_LOOKUP
+  Pending lookup preserved and protected barcode
+  Pending lookup preserved and protected quantity
+  Pending lookup preserved and protected source
+  Unresolved page blocks editing and starting or previewing another registration
+  Checked visible labels and rendered table/combo values in opening-reopen-unknown-pending.png
+JDBC new process, independently located through operator's page actor=manager.demo totals={op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=13, S=5} new targets/keys=[Identity[target=OPEN-001004, key=85b88481-70ae-463d-844d-0bcab3d522a7]]
+  new process, independently located through operator's page expected {D2=4, S=5, W=13, doc_event=5, doc_line=8, document=4, loss_correction=0, loss_record=0, money_entry=1, op_intent=4, op_result=4, stock_entry=7}; observed {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=13, S=5}
+  new process, independently located through operator's page has 1 original operation(s)
+JDBC new process, independently located through operator's page target=OPEN-001004 key=85b88481-70ae-463d-844d-0bcab3d522a7 intent={KIND=OPENING, ACTOR_ID=manager.demo, TARGET_ID=OPEN-001004, CANONICAL_INPUT={"input":{"barcode":"82000001","position":"W","quantity":3,"source":"Morning opening count"},"target":"OPEN-001004","version":1}, CONTENT_HASH=39e7808cc2595fffc9163272903e1da2c6967923ae3b7081351d36e751f146f6} document=[{DOCUMENT_ID=OPEN-001004, KIND=OPENING, STATUS=CONFIRMED, CREATED_BY=manager.demo, CONFIRMED_BY=manager.demo, REASON=Morning opening count}] lines=[{LINE_ID=L-85b88481-70ae-463d-844d-0bcab3d522a7, BARCODE=82000001, LINE_KIND=OPENING, QUANTITY=3, DISPOSITION=null}] events=[{EVENT_ID=EV-5c3c7bb6-8f65-4a64-881c-0b80a5fcc107, ACTION=OPENING, ACTOR_ID=manager.demo}] stock=[{STOCK_ENTRY_ID=ST-601b8acc-0471-4f4d-a290-4cfea5f5955e, SOURCE_LINE_ID=L-85b88481-70ae-463d-844d-0bcab3d522a7, POSITION=W, QUANTITY_DELTA=3, COMMIT_ORDINAL=4}] receipts=[{REQUEST_KEY=85b88481-70ae-463d-844d-0bcab3d522a7, DOCUMENT_ID=OPEN-001004, COMMIT_ORDINAL=4, RECEIPT_SNAPSHOT={"document":"OPEN-001004","line":"L-85b88481-70ae-463d-844d-0bcab3d522a7","shelf":5,"warehouse":13}}] losses=[] corrections=[] payments=[]
+  new process, independently located through operator's page original request matches confirmed input and operator
+  new process, independently located through operator's page exact targeted counts, zero payments and corrections
+  new process, independently located through operator's page document kind, status, source and operator
+  new process, independently located through operator's page signed stock movement linked to original line and D2 4
+  new process, independently located through operator's page one confirmation event and original receipt
+  Reopen returned identical original receipt, key, source line, movement and event
+VISIBLE after-reopen number=OPEN-001004 details=Posted · OPEN-001004 Barcode 82000001    Warehouse    Units 3 Opening source · Morning opening count Recorded by manager.demo    Line L-001005 After this entry · Warehouse 13    Shelf 5
+  after-reopen original target, stable line, operator and source visible
+  after-reopen shows both recorded balances
+  Checked visible labels and rendered table/combo values in opening-reopen-unknown-after-reopen.png
+GUI assertions passed: 16
+PASS opening-reopen-unknown

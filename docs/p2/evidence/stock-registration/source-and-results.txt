@@ -1,0 +1,12 @@
+Tested commit 081dd00f548430466228fe3c238fb670f5731b87
+Clean worktree D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project
+Candidate assembly D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\supermarket-management-2.0.0-jar-with-dependencies.jar
+Candidate JAR SHA-256 F6B6215C1C06D095FE2651537D663751192692FBE11308E1D9EEDCF29775E0F0
+Archive acceptance.zip SHA-256 1DBE6A45E42E7857D5837734F707B85829A0F0D8A68286AA7B6688FD0401D395
+Old reproduction archive SHA-256 F1AFB1E42834EF74C56C4988D72CB907552531EF6E4B1E9C2DD3556DA726D1C4
+JUnit P1 219, P2 53, total 272; results by group {('P1', 'PASS'): 218, ('P2', 'PASS'): 53, ('P1', 'FAILURE'): 1}
+Packaged GUI stages 77, independent GUI databases 52, screenshots 121, completed named checks 895
+Exit codes {0: 76, 43: 1}
+Raw Surefire XML D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\surefire-reports
+Raw GUI and SQL evidence D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\launcher-de80801d49a6464894f560505407e616\gui
+Preserved abnormal startup fixtures D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\p2-runs\missing-table-8256170244423760394\store, D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\p2-runs\unrecognized-15621407355154463829\store

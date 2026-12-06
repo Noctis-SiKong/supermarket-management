@@ -1,0 +1,20 @@
+Stage opening-send | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\launcher-de80801d49a6464894f560505407e616\databases\stock-recovery\opening-send\store | JVM 57128
+JDBC START Baseline[totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}, keys=[3c8620b3-c656-353c-a370-fdc2b86286da]]
+  Fixture starts at W/S 10/5
+  Signed in as manager.demo
+JDBC after preview actor=manager.demo totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5} new targets/keys=[]
+  after preview expected {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}; observed {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}
+  after preview has 0 original operation(s)
+INJECTION second confirmation queued at BEFORE_BUSINESS_COMMIT=true delivered=true business writes=1
+  Second confirmation arrived while original transaction was sending; one business transaction reached commit
+JDBC after queued second click actor=manager.demo totals={op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=13, S=5} new targets/keys=[Identity[target=OPEN-001004, key=e1745af4-5406-4573-bebd-07db4203904d]]
+  after queued second click expected {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=13, S=5}; observed {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=0, loss_correction=0, op_result=4, money_entry=1, D2=4, W=13, S=5}
+  after queued second click has 1 original operation(s)
+JDBC after queued second click target=OPEN-001004 key=e1745af4-5406-4573-bebd-07db4203904d intent={KIND=OPENING, ACTOR_ID=manager.demo, TARGET_ID=OPEN-001004, CANONICAL_INPUT={"input":{"barcode":"82000001","position":"W","quantity":3,"source":"Morning opening count"},"target":"OPEN-001004","version":1}, CONTENT_HASH=39e7808cc2595fffc9163272903e1da2c6967923ae3b7081351d36e751f146f6} document=[{DOCUMENT_ID=OPEN-001004, KIND=OPENING, STATUS=CONFIRMED, CREATED_BY=manager.demo, CONFIRMED_BY=manager.demo, REASON=Morning opening count}] lines=[{LINE_ID=L-e1745af4-5406-4573-bebd-07db4203904d, BARCODE=82000001, LINE_KIND=OPENING, QUANTITY=3, DISPOSITION=null}] events=[{EVENT_ID=EV-cfab47aa-a483-4ebe-bbe6-c5dc1d78736a, ACTION=OPENING, ACTOR_ID=manager.demo}] stock=[{STOCK_ENTRY_ID=ST-f00748df-6b30-4dc2-9034-ea1cbcf783d0, SOURCE_LINE_ID=L-e1745af4-5406-4573-bebd-07db4203904d, POSITION=W, QUANTITY_DELTA=3, COMMIT_ORDINAL=4}] receipts=[{REQUEST_KEY=e1745af4-5406-4573-bebd-07db4203904d, DOCUMENT_ID=OPEN-001004, COMMIT_ORDINAL=4, RECEIPT_SNAPSHOT={"document":"OPEN-001004","line":"L-e1745af4-5406-4573-bebd-07db4203904d","shelf":5,"warehouse":13}}] losses=[] corrections=[] payments=[]
+  after queued second click original request matches confirmed input and operator
+  after queued second click exact targeted counts, zero payments and corrections
+  after queued second click document kind, status, source and operator
+  after queued second click signed stock movement linked to original line and D2 4
+  after queued second click one confirmation event and original receipt
+GUI assertions passed: 12
+PASS opening-send

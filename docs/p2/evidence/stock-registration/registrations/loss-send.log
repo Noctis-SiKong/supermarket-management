@@ -1,0 +1,21 @@
+Stage loss-send | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-reg-081dd00f-r2\project\target\launcher-de80801d49a6464894f560505407e616\databases\stock-recovery\loss-send\store | JVM 96840
+JDBC START Baseline[totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}, keys=[]]
+  Fixture starts at W/S 10/5
+  Signed in as manager.demo
+JDBC after preview actor=manager.demo totals={op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5} new targets/keys=[]
+  after preview expected {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}; observed {op_intent=3, document=3, doc_line=7, stock_entry=6, doc_event=4, loss_record=0, loss_correction=0, op_result=3, money_entry=1, D2=3, W=10, S=5}
+  after preview has 0 original operation(s)
+INJECTION second confirmation queued at BEFORE_BUSINESS_COMMIT=true delivered=true business writes=1
+  Second confirmation arrived while original transaction was sending; one business transaction reached commit
+JDBC after queued second click actor=manager.demo totals={op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=1, loss_correction=0, op_result=4, money_entry=1, D2=4, W=8, S=5} new targets/keys=[Identity[target=LOSS-001004, key=40ab113e-f949-41d9-ac95-b299386b1a5c]]
+  after queued second click expected {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=1, loss_correction=0, op_result=4, money_entry=1, D2=4, W=8, S=5}; observed {op_intent=4, document=4, doc_line=8, stock_entry=7, doc_event=5, loss_record=1, loss_correction=0, op_result=4, money_entry=1, D2=4, W=8, S=5}
+  after queued second click has 1 original operation(s)
+JDBC after queued second click target=LOSS-001004 key=40ab113e-f949-41d9-ac95-b299386b1a5c intent={KIND=LOSS_RECORD, ACTOR_ID=manager.demo, TARGET_ID=LOSS-001004, CANONICAL_INPUT={"input":{"barcode":"82000001","disposition":"Damaged goods bin","pending":false,"position":"W","quantity":2,"reason":"Packaging torn"},"target":"LOSS-001004","version":1}, CONTENT_HASH=8ea6e1dfd255ae1e7635bf66c74a38fd5b6267c4983d07b86432e22bacbf60b3} document=[{DOCUMENT_ID=LOSS-001004, KIND=LOSS, STATUS=CONFIRMED, CREATED_BY=manager.demo, CONFIRMED_BY=manager.demo, REASON=Packaging torn}] lines=[{LINE_ID=L-40ab113e-f949-41d9-ac95-b299386b1a5c, BARCODE=82000001, LINE_KIND=LOSS, QUANTITY=2, DISPOSITION=Damaged goods bin}] events=[{EVENT_ID=EV-35c159ed-2044-4a94-aeff-8423569012e5, ACTION=REGISTER_LOSS, ACTOR_ID=manager.demo}] stock=[{STOCK_ENTRY_ID=ST-8df704d3-f231-40de-9ac1-bb1910f1cf58, SOURCE_LINE_ID=L-40ab113e-f949-41d9-ac95-b299386b1a5c, POSITION=W, QUANTITY_DELTA=-2, COMMIT_ORDINAL=4}] receipts=[{REQUEST_KEY=40ab113e-f949-41d9-ac95-b299386b1a5c, DOCUMENT_ID=LOSS-001004, COMMIT_ORDINAL=4, RECEIPT_SNAPSHOT={"balance":{"barcode":"82000001","shelfAfter":5,"shelfDelta":0,"warehouseAfter":8,"warehouseDelta":-2},"document":"LOSS-001004","line":"L-40ab113e-f949-41d9-ac95-b299386b1a5c","registration":{"barcode":"82000001","disposition":"Damaged goods bin","pending":false,"position":"W","quantity":2,"reason":"Packaging torn"}}}] losses=[{LOSS_ID=LOSS-001004, SOURCE_LINE_ID=L-40ab113e-f949-41d9-ac95-b299386b1a5c, SOURCE_POSITION=W, DISPOSITION=Damaged goods bin, DISPOSITION_STATE=DISPOSED}] corrections=[] payments=[]
+  after queued second click original request matches confirmed input and operator
+  after queued second click exact targeted counts, zero payments and corrections
+  after queued second click document kind, status, source and operator
+  after queued second click signed stock movement linked to original line and D2 4
+  after queued second click one confirmation event and original receipt
+  after queued second click loss retains affected location and actual destination
+GUI assertions passed: 13
+PASS loss-send
