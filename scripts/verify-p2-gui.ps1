@@ -19,7 +19,7 @@ param(
     [string]$EvidenceDirectory,
     [string]$Revision = $env:P2_SOURCE_REVISION,
     [scriptblock]$GradingLaunch,
-    [ValidateSet('All','Workday','Sales','Inventory','StockRecovery')][string]$Suite = 'All',
+    [ValidateSet('All','Workday','Sales','Inventory','StockRecovery','ReceiptCorrections')][string]$Suite = 'All',
     [switch]$SkipBuild,
     [switch]$Offline
 )
@@ -73,6 +73,19 @@ try {
     if (!$commit -and (Test-Path -LiteralPath (Join-Path $project '.git'))) { $commit = git -C $project rev-parse HEAD }
     if (!$commit) { $commit = 'unregistered source copy' }
     "Git $commit | packaged SHA-256 $((Get-FileHash -LiteralPath $jar.FullName).Hash) | $java" | Set-Content -LiteralPath $manifest -Encoding UTF8
+    if ($Suite -in 'All','Inventory','ReceiptCorrections') {
+        foreach ($scenario in 'refresh','typed','missing','foreign','cancel-returned','cancel-saved') {
+            Invoke-GuiCase CorrectionEditProbe "corrections/$scenario" @("correction-$scenario")
+        }
+        foreach ($entry in 'refresh','open') {
+            foreach ($outcome in 'revoked','version','unverified','unverified-revoked','unverified-version') {
+                Invoke-GuiCase CorrectionAccessProbe "corrections/$entry-$outcome" @("correction-$entry-$outcome")
+            }
+        }
+        foreach ($scenario in 'unverified-logout','viewer-revoked') {
+            Invoke-GuiCase CorrectionAccessProbe "corrections/$scenario" @("correction-$scenario")
+        }
+    }
     if ($Suite -in 'All','Inventory','StockRecovery') {
         foreach ($kind in 'opening','loss') {
             foreach ($branch in 'send','rollback','next') {
