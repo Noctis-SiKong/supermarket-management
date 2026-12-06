@@ -9,10 +9,49 @@ import static nz.ac.aut.pdc.p2.InventoryDao.*;
 
 /** Catalog, opening entries and transfers. The GUI submits a stable target and request key. */
 public final class Inventory {
-    public record Product(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version,long warehouse,long shelf) {}
-    public record ProductEdit(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version) {
+    public record Product(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version,long warehouse,long shelf,
+                          String enName,String enUnit,String zhName,String zhUnit) {
+        public Product(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version,long warehouse,long shelf){
+            this(barcode,name,unit,price,zeroNote,version,warehouse,shelf,null,null,null,null);
+        }
+        public String displayName(boolean chinese){return Inventory.displayName(barcode,name,chinese?zhName:enName,chinese);}
+        public String displayUnit(boolean chinese){return Inventory.displayUnit(unit,chinese?zhUnit:enUnit,chinese);}
+        public String displayQuantity(int quantity,boolean chinese){
+            String shown=displayUnit(chinese);
+            if(!chinese&&quantity!=1)shown=switch(shown){case "box"->"boxes";case "pack","piece","unit","carton","can","bag","bottle"->shown+"s";default->shown;};
+            return quantity+(chinese?"":" ")+shown;
+        }
+    }
+    public static String displayName(String barcode,String name,String text,boolean chinese){
+        if(text!=null&&!text.isBlank())return text;
+        if(name==null||name.isBlank())return "";
+        if(matchesLanguage(name,chinese))return name;
+        return chinese?"商品 "+barcode+"（待补中文名）":"Product "+barcode+" (English name needed)";
+    }
+    public static String displayUnit(String unit,String text,boolean chinese){
+        if(text!=null&&!text.isBlank())return text;
+        if(unit==null||unit.isBlank())return "";
+        if(matchesLanguage(unit,chinese))return unit;
+        return switch(unit.toLowerCase(java.util.Locale.ROOT)){
+            case "件","piece","pieces","pc","pcs"->chinese?"件":"piece";
+            case "个","unit","units","each"->chinese?"个":"unit";
+            case "盒","box","boxes"->chinese?"盒":"box";case "包","pack","packs"->chinese?"包":"pack";
+            case "袋","bag","bags"->chinese?"袋":"bag";case "瓶","bottle","bottles"->chinese?"瓶":"bottle";
+            case "箱","carton","cartons"->chinese?"箱":"carton";case "罐","can","cans"->chinese?"罐":"can";
+            default->chinese?"包装单位待补":"unit translation needed";};
+    }
+    private static boolean matchesLanguage(String text,boolean chinese){
+        boolean han=text.codePoints().anyMatch(cp->Character.UnicodeScript.of(cp)==Character.UnicodeScript.HAN);
+        boolean hasLetters=text.codePoints().anyMatch(Character::isLetter);
+        return !hasLetters || chinese==han;
+    }
+    public record ProductEdit(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version,String enName,String enUnit,String zhName,String zhUnit) {
+        public ProductEdit(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version){this(barcode,name,unit,price,zeroNote,version,null,null,null,null);}
+        boolean hasTranslations(){return enName!=null||enUnit!=null||zhName!=null||zhUnit!=null;}
         public ProductEdit {if(price!=null && price.stripTrailingZeros().scale()<=2) price=price.setScale(2);}
     }
+    /** Retain the original canonical request shape for saved forms with no translation fields. */
+    private record OriginalProductEdit(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version){}
     public record StockForm(String barcode,String position,int quantity,String source) {
         public StockForm(String barcode,String position,int quantity){this(barcode,position,quantity,"");}
     }
@@ -24,7 +63,7 @@ public final class Inventory {
         String search=query==null?"":query.trim();
         return store.read(session,(c,a)->{
             List<Product> found=new ArrayList<>();
-            for(var r:Sql.rows(c,"SELECT * FROM PRODUCT WHERE LOCATE(?,BARCODE)>0 OR LOCATE(LOWER(?),LOWER(NAME))>0 OR ?='' ORDER BY BARCODE",search,search,search))
+            for(var r:Sql.rows(c,"SELECT P.* FROM PRODUCT P WHERE LOCATE(?,P.BARCODE)>0 OR LOCATE(LOWER(?),LOWER(P.NAME))>0 OR EXISTS (SELECT 1 FROM PRODUCT_TEXT T WHERE T.BARCODE=P.BARCODE AND LOCATE(LOWER(?),LOWER(T.NAME))>0) OR CAST(? AS VARCHAR(256))='' ORDER BY P.BARCODE",search,search,search,search))
                 found.add(product(c,r));
             return List.copyOf(found);
         });
@@ -36,8 +75,10 @@ public final class Inventory {
     }
     private static Product product(Connection c,Map<String,Object> r) throws Exception {
         String b=str(r,"BARCODE");
+        var en=Sql.one(c,"SELECT NAME,UNIT FROM PRODUCT_TEXT WHERE BARCODE=? AND LOCALE_CODE='EN'",b);
+        var zh=Sql.one(c,"SELECT NAME,UNIT FROM PRODUCT_TEXT WHERE BARCODE=? AND LOCALE_CODE='ZH'",b);
         return new Product(b,str(r,"NAME"),str(r,"UNIT"),(BigDecimal)r.get("SELLING_PRICE"),str(r,"ZERO_PRICE_NOTE"),
-                number(r,"CONFIG_VERSION"),Sql.balance(c,b,"W"),Sql.balance(c,b,"S"));
+                number(r,"CONFIG_VERSION"),Sql.balance(c,b,"W"),Sql.balance(c,b,"S"),str(en,"NAME"),str(en,"UNIT"),str(zh,"NAME"),str(zh,"UNIT"));
     }
     public String saveProduct(Store.Session session,String key,ProductEdit p) {
         require(p.barcode()!=null && p.barcode().matches("[0-9]{8,14}"),"Enter an 8–14 digit barcode","条码须为 8 至 14 位数字");
@@ -47,8 +88,11 @@ public final class Inventory {
         require(p.unit().length()<=64,"Package unit is limited to 64 characters","包装单位限 64 个字符");
         require(p.price()!=null && p.price().signum()>=0 && p.price().compareTo(new BigDecimal("999999.99"))<=0 && p.price().stripTrailingZeros().scale()<=2,
                 "Price must be 0–999999.99 with at most two decimal places","价格须为 0 至 999999.99，最多两位小数");
+        for(String name:new String[]{p.enName(),p.zhName()})require(name==null||name.length()<=256,"Translated name is limited to 256 characters","商品译名限 256 个字符");
+        for(String unit:new String[]{p.enUnit(),p.zhUnit()})require(unit==null||unit.length()<=64,"Translated unit is limited to 64 characters","单位译名限 64 个字符");
         if(p.price().signum()==0) text(p.zeroNote(),"Explain the zero price or gift","请填写赠品或零价说明");
-        return store.write(session,key,"PRODUCT_SAVE",p.barcode(),p,tx->{
+        Object input=p.hasTranslations()?p:new OriginalProductEdit(p.barcode(),p.name(),p.unit(),p.price(),p.zeroNote(),p.version());
+        return store.write(session,key,"PRODUCT_SAVE",p.barcode(),input,tx->{
             role(tx.actor(),"MANAGER","ADMIN");
             if(p.version()==0) {
                 require(Sql.one(tx.c(),"SELECT BARCODE FROM PRODUCT WHERE BARCODE=?",p.barcode()).isEmpty(),"Barcode already exists","条码已存在");
@@ -59,8 +103,17 @@ public final class Inventory {
                         p.name(),p.unit(),p.price(),p.zeroNote(),p.barcode(),p.version());
                 require(changed==1,"Product details have changed. View the current values","商品资料已更新，请查看当前值");
             }
+            if(p.hasTranslations()){
+                Sql.update(tx.c(),"DELETE FROM PRODUCT_TEXT WHERE BARCODE=?",p.barcode());
+                translation(tx.c(),p.barcode(),"EN",p.enName(),p.enUnit());
+                translation(tx.c(),p.barcode(),"ZH",p.zhName(),p.zhUnit());
+            }
             return Store.json(Map.of("barcode",p.barcode(),"version",p.version()+1));
         });
+    }
+    private static void translation(Connection c,String code,String locale,String name,String unit)throws Exception {
+        if((name==null||name.isBlank())&&(unit==null||unit.isBlank()))return;
+        Sql.update(c,"INSERT INTO PRODUCT_TEXT(BARCODE,LOCALE_CODE,NAME,UNIT) VALUES (?,?,?,?)",code,locale,name,unit);
     }
     public StockPreview previewOpening(Store.Session session,StockForm form) {
         return store.read(session,(c,a)->{role(a,"MANAGER","ADMIN");return preview(c,form,false);});

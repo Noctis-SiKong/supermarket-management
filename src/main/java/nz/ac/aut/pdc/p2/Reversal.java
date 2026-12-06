@@ -8,7 +8,21 @@ import static nz.ac.aut.pdc.p2.InventoryDao.*;
 /** D1 dependency groups are excluded only when their individual signed effects match. */
 public final class Reversal {
     public record Plan(String document,long version,List<Map<String,Object>> lines,List<Map<String,Object>> stock,
-                       List<Map<String,Object>> money,List<Map<String,Object>> allocations,List<String> blockers) {}
+                       List<Map<String,Object>> money,List<Map<String,Object>> allocations,List<Obstacle> obstacles) {
+        public List<String> blockers(){return obstacles.stream().map(o->o.describe(false,id->id)).toList();}
+    }
+    public record Obstacle(String type,String document,String barcode,String position,long quantity) {
+        String describe(boolean chinese,java.util.function.Function<String,String> number){
+            String source=document==null?"":number.apply(document);
+            String location="W".equals(position)?(chinese?"在仓":"warehouse"):(chinese?"在架":"shelf");
+            return switch(type){
+                case "AFTERSALE" -> (chinese?"原销售单仍有关联售后 ":"Related after-sale is still effective: ")+source;
+                case "CORRECTION" -> (chinese?"报损修正仍有效 ":"Related loss correction is still effective: ")+source;
+                case "OUTFLOW" -> chinese?barcode+" 的"+location+"库存随后减少 "+quantity+" 件，来源 "+source:barcode+" had a later "+location+" outflow of "+quantity+" units on "+source;
+                default -> chinese?barcode+" 的"+location+"余额不足以冲销":barcode+" has insufficient "+location+" stock to reverse";
+            };
+        }
+    }
     private final Store store;
     public Reversal(Store store){this.store=store;}
     private static final String MOVES="SELECT S.*,L.BARCODE,L.DOCUMENT_ID FROM STOCK_ENTRY S JOIN DOC_LINE L ON L.LINE_ID=S.SOURCE_LINE_ID ";
@@ -44,15 +58,14 @@ public final class Reversal {
         require(List.of("APPROVED","CONFIRMED").contains(h.get("STATUS"))&&!"REVERSAL".equals(h.get("KIND")),
                 "Choose an effective original document","请选择已生效的原单");
         var lines=Sql.rows(c,"SELECT * FROM DOC_LINE WHERE DOCUMENT_ID=? ORDER BY LINE_ID",id);
-        var stock=moves(c,id);var blockers=new LinkedHashSet<String>();
-        String saleBlock=SalesLedger.blockSale(c,id);if(saleBlock!=null)blockers.add(saleBlock);
+        var stock=moves(c,id);var blockers=new LinkedHashSet<Obstacle>();
         var claims=Sql.rows(c,"SELECT DISTINCT R.AFTERSALE_ID FROM REDEMPTION R JOIN DOC_LINE L ON L.LINE_ID=R.ORIGINAL_SALE_LINE_ID WHERE L.DOCUMENT_ID=? AND R.EFFECT='CONSUME'",id);
         for(var claim:claims){
             String aftersale=str(claim,"AFTERSALE_ID");
-            if(!paired(c,aftersale))blockers.add("After-sale / 售后 "+aftersale);
+            if(!paired(c,aftersale))blockers.add(new Obstacle("AFTERSALE",aftersale,null,null,0));
         }
         var corrections=Sql.rows(c,"SELECT X.DOCUMENT_ID FROM LOSS_CORRECTION X JOIN DOCUMENT D ON D.DOCUMENT_ID=X.DOCUMENT_ID JOIN LOSS_RECORD K ON K.LOSS_ID=X.LOSS_ID JOIN DOC_LINE L ON L.LINE_ID=K.SOURCE_LINE_ID WHERE D.STATUS='CONFIRMED' AND (L.DOCUMENT_ID=? OR EXISTS (SELECT 1 FROM LOSS_CORRECTION Y WHERE Y.DOCUMENT_ID=? AND Y.LOSS_ID=X.LOSS_ID AND Y.CORRECTION_VERSION<X.CORRECTION_VERSION))",id,id);
-        for(var r:corrections)blockers.add("Loss correction / 报损修正 "+r.get("DOCUMENT_ID"));
+        for(var r:corrections)blockers.add(new Obstacle("CORRECTION",str(r,"DOCUMENT_ID"),null,null,0));
         Map<Location,Long> deltas=new LinkedHashMap<>();
         Map<String,Boolean> exclusions=new HashMap<>();
         for(var effect:stock) {
@@ -62,13 +75,13 @@ public final class Reversal {
             for(var row:later) {
                 String candidate=str(row,"DOCUMENT_ID");
                 if(!exclusions.containsKey(candidate))exclusions.put(candidate,paired(c,candidate));
-                if(!exclusions.get(candidate))blockers.add(code+" "+pos+row.get("QUANTITY_DELTA")+" · "+candidate);
+                if(!exclusions.get(candidate))blockers.add(new Obstacle("OUTFLOW",candidate,code,pos,-number(row,"QUANTITY_DELTA")));
             }
             deltas.merge(new Location(code,pos),-number(effect,"QUANTITY_DELTA"),Long::sum);
         }
         for(var e:deltas.entrySet()) {
             Location loc=e.getKey();
-            if(Sql.balance(c,loc.barcode(),loc.position())+e.getValue()<0)blockers.add(loc.barcode()+" "+loc.position()+" — Insufficient balance / 余额不足");
+            if(Sql.balance(c,loc.barcode(),loc.position())+e.getValue()<0)blockers.add(new Obstacle("BALANCE",null,loc.barcode(),loc.position(),0));
         }
         return new Plan(id,number(h,"VERSION"),lines,stock,money(c,id),allocs(c,id),List.copyOf(blockers));
     }
@@ -77,7 +90,7 @@ public final class Reversal {
         return store.write(s,key,"REVERSAL",reverse,List.of(original,version,reason),tx->{
             role(tx.actor(),"MANAGER","ADMIN");var p=plan(tx.c(),original);
             require(version==p.version(),"Original changed. Preview again","原单已更新，请重新预览");
-            require(p.blockers().isEmpty(),"Whole reversal blocked: "+String.join(", ",p.blockers()),"整单冲销受阻 "+String.join("，",p.blockers()));
+            require(p.obstacles().isEmpty(),"Whole reversal blocked. Check the original document.","整单冲销受阻，请查看原单的关联业务。");
             doc(tx.c(),tx.time(),reverse,"REVERSAL","CONFIRMED",tx.actor().id(),reason,null,true);
             Sql.update(tx.c(),"INSERT INTO REVERSAL(DOCUMENT_ID,TARGET_DOCUMENT_ID,AUTHORIZED_BY) VALUES (?,?,?)",reverse,original,tx.actor().id());
             Map<String,String> lines=new LinkedHashMap<>(),pairs=new LinkedHashMap<>();

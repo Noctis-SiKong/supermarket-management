@@ -18,7 +18,7 @@ public final class InventoryGuiProbe {
     private void run(String stage)throws Exception{
         switch(stage){
             case "cloth-save"->saveCloth();case "cloth-review"->reviewCloth();case "cloth-no-image"->noImage();
-            case "reversal-start"->reversalStart();case "reversal-reopen"->reversalFinish();case "discrepancy"->discrepancy();case "shortage"->shortage();case "receipt-faults"->receiptFaults();case "product-language"->language();case "product-reopen"->productReopen();
+            case "reversal-start"->reversalStart();case "reversal-reopen"->reversalFinish();case "discrepancy"->discrepancy();case "shortage"->shortage();case "receipt-faults"->receiptFaults();case "catalog-labels"->catalogLabels();case "product-language"->language();case "product-reopen"->productReopen();
             case "image-prepare"->prepareImage();case "image-resume"->resumeImage(false,false);case "image-change"->resumeImage(true,false);case "image-unknown"->resumeImage(false,true);
             default->throw new IllegalArgumentException(stage);
         }
@@ -27,7 +27,9 @@ public final class InventoryGuiProbe {
     void relog(String who)throws Exception{g.click("logout");login(who);}
     void tab(int n)throws Exception{g.tab("inventory.tabs",n);}
     void addProduct(String b,String name,String price)throws Exception{
-        tab(2);g.click("product.new");g.type("product.barcode",b);g.type("product.name",name);g.type("product.unit","件");g.type("product.price",price);g.click("product.save");
+        tab(2);g.click("product.new");g.type("product.barcode",b);g.type("product.name",name);g.type("product.unit","件");g.type("product.price",price);
+        if(b.equals(cloth)){g.click("product.translations");g.type("product.enName","Qinghe cleaning cloth");g.type("product.enUnit","piece");}
+        g.click("product.save");
         g.check(g.read("status").contains(b),"Product saved: "+b);
     }
     void opening(String b,int q)throws Exception{
@@ -115,7 +117,7 @@ public final class InventoryGuiProbe {
     }
     void discrepancy()throws Exception{
         login("manager.demo");addProduct(cloth,"青禾抹布","4");opening(cloth,5);g.combo("stock.position","S");g.type("stock.quantity","5");g.click("stock.preview");g.click("stock.confirm");balances(cloth,5,5);
-        relog("clerk.a");String tr=transfer(cloth,5);g.click("nav.checkout");g.type("sale.search",cloth);g.click("sale.find");g.type("sale.qty","2");g.click("sale.add");g.click("sale.cash");g.click("sale.confirm");
+        relog("clerk.a");String tr=transfer(cloth,5);g.click("nav.checkout");g.type("sale.search",cloth);g.click("sale.find");g.type("sale.qty","2");g.click("sale.add");g.click("sale.confirm");
         String sale=g.read("sale.document").split(" ")[0];balances(cloth,0,8);relog("manager.demo");long before=counter();g.click("nav.history");
         for(String id:List.of(tr,sale)){g.type("history.query",id);g.click("history.find");g.click("history.open");g.check(g.read("history.detail").contains("clerk.a"),"Source "+id+" points to clerk.a");g.click("history.back");}
         balances(cloth,0,8);g.check(counter()==before,"Physical fixture 7; book 8 and ordinal unchanged after both source reads");audit(tr);audit(sale);
@@ -127,6 +129,17 @@ public final class InventoryGuiProbe {
         g.check(Arrays.equals(new Receipt(g.ui.store()).readImage(g.ui.session(),id,1,1),Files.readAllBytes(source())),"Original saved image intact");balances(cloth,5,0);g.click("receipt.submit");
         g.ui.store().faults(p->{if(p.equals("AFTER_COMMIT"))throw new IllegalStateException("Injected lost approval response");});g.click("receipt.approve");g.ui.store().faults(null);g.click("receipt.lookup");
         balances(cloth,8,0);g.check(g.read("receipt.state").contains("Received into warehouse"),"Recovered effective approval");audit(id);
+    }
+    void catalogLabels()throws Exception{
+        login("manager.demo");tab(2);g.type("product.search","82000001");g.click("product.find");
+        var table=g.table("product.results");g.check("Qinghe tissues".equals(table.getValueAt(0,1))&&"pack".equals(table.getValueAt(0,2)),"Seeded English catalog shows Qinghe tissues / pack");g.shot("english-catalog");
+        g.click("language");g.check("青禾纸巾".equals(table.getValueAt(0,1))&&"包".equals(table.getValueAt(0,2)),"Chinese catalog shows 青禾纸巾 / 包");
+        g.shot("chinese-catalog");g.click("language");addProduct("82000977","新商品","4");g.check(table.getValueAt(0,1).toString().contains("English name needed")&&"piece".equals(table.getValueAt(0,2)),"Untranslated product asks for the missing name and maps its package unit");
+        g.row("product.results",0);g.click("product.load");g.click("product.translations");g.type("product.enName","Qinghe hand towel");g.type("product.enUnit","cloth");g.type("product.zhName","青禾方巾");g.type("product.zhUnit","件");g.click("product.save");
+        g.type("product.search","towel");g.click("product.find");g.check("Qinghe hand towel".equals(table.getValueAt(0,1))&&"cloth".equals(table.getValueAt(0,2)),"Optional English name and unit are searchable and saved together");
+        g.click("language");g.check("青禾方巾".equals(table.getValueAt(0,1))&&"新商品".equals(g.read("product.name")),"Chinese display changes while the entered original stays literal");
+        g.click("language");open("RCV-DEMO-01");g.check("Qinghe cotton cloth".equals(g.table("receipt.lines").getValueAt(0,0))&&g.table("receipt.lines").getValueAt(0,2).toString().contains("piece"),"English receipt displays product and package in English");
+        g.check(!g.read("receipt.state").contains("v2")&&!g.read("receipt.state").contains("manager.demo"),"Receipt shows a review state and a staff role without internal revision or account ID");g.shot("english-original-receipt");
     }
     void language()throws Exception{
         g.check(g.read("login").equals("Sign in"),"English default");g.click("language");login("manager.demo");tab(2);g.click("product.new");g.type("product.barcode","82000907");g.type("product.name","青禾方巾");g.type("product.unit","件");g.type("product.price","5.00");

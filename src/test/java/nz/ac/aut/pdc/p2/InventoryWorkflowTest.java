@@ -132,6 +132,17 @@ public class InventoryWorkflowTest {
         service.confirm(mgr,Store.key(),"REV-SALE",source,released.version(),"Duplicate sale");
         stock("82000003",0,4);
     }
+    @Test public void translatedCatalogSearchAndVersionCheckKeepLiteralInputsTogether(){
+        String code="82000971";var text=new Inventory.ProductEdit(code,"青禾方巾","件",new BigDecimal("5"),null,0,"Qinghe towel","piece","青禾方巾","件");
+        inv.saveProduct(mgr,Store.key(),text);
+        var english=inv.products(a,"TOWEL").get(0);assertEquals("Qinghe towel",english.displayName(false));assertEquals("piece",english.displayUnit(false));
+        assertEquals("青禾方巾",inv.products(a,"方巾").get(0).displayName(true));
+        inv.saveProduct(admin,Store.key(),new Inventory.ProductEdit(code,"青禾方巾","件",new BigDecimal("6"),null,1,"Qinghe hand towel","piece","青禾方巾","件"));
+        assertThrows(IllegalArgumentException.class,()->inv.saveProduct(mgr,Store.key(),new Inventory.ProductEdit(code,"旧表单","袋",new BigDecimal("5"),null,1,"Stale name","bag",null,null)));
+        var current=inv.products(a,code).get(0);assertEquals("青禾方巾",current.name());assertEquals("Qinghe hand towel",current.displayName(false));assertEquals(2,current.version());
+        assertEquals("pack",Inventory.displayUnit("包",null,false));assertEquals("box",Inventory.displayUnit("盒",null,false));
+        assertTrue(Inventory.displayName(code,"自定商品",null,false).contains("English name needed"));
+    }
     @Test public void productRequestNormalizesEquivalentPriceAndValidatesFieldLengths(){
         var f=new Inventory.ProductEdit("82000977","Test cloth","件",new BigDecimal("4"),"",0);
         String k=Store.key();String result=inv.saveProduct(mgr,k,f);
