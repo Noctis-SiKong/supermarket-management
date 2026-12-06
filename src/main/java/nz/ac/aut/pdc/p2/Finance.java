@@ -57,7 +57,10 @@ public final class Finance {
                     || !target.equals(Store.JSON.readTree(canonical).path("target").asText())) return state("PENDING",kind,target,key);
             var result=Sql.one(c,"SELECT * FROM op_result WHERE request_key=?",key);
             if(intent.get("SUPERSEDED_BY")!=null) {
-                if(!result.isEmpty() || Sql.count(c,"SELECT COUNT(*) FROM money_entry WHERE request_key=?",key)!=0)
+                var next=Sql.one(c,"SELECT actor_id,kind,target_id FROM op_intent WHERE request_key=?",intent.get("SUPERSEDED_BY"));
+                if(!result.isEmpty() || !a.id().equals(next.get("ACTOR_ID")) || !kind.equals(next.get("KIND"))
+                        || !target.equals(next.get("TARGET_ID")) || key.equals(intent.get("SUPERSEDED_BY"))
+                        || Sql.count(c,"SELECT COUNT(*) FROM money_entry WHERE request_key=?",key)!=0)
                     return state("PENDING",kind,target,key);
                 return new Check("SUPERSEDED",target,key,kind,"","",(String)intent.get("SUPERSEDED_BY"));
             }
