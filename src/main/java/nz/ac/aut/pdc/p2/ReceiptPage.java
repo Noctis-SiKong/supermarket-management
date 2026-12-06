@@ -2,17 +2,15 @@ package nz.ac.aut.pdc.p2;
 
 import java.awt.*;
 import java.awt.event.*;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.*;
 import java.util.List;
-import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /** Draft editing, current-round recounts and review all reopen the same receipt number. */
 final class ReceiptPage extends DeskForm {
+    private static final int PREVIEW_WIDTH=290,PREVIEW_HEIGHT=168,PREVIEW_MARGIN=9;
     final Receipt service;final ReceiptRecovery recovery;
     ReceiptRecovery.Check pending; boolean lookupOnly;
     final JComboBox<String> queue=named(new JComboBox<>(),"receipt.queue"),docs=named(new JComboBox<>(),"receipt.documents"),
@@ -70,10 +68,22 @@ final class ReceiptPage extends DeskForm {
         editor.add(edit("receipt.add","Add line","添加行",()->lineEdit(false)));editor.add(edit("receipt.edit","Update selected","修改所选行",()->lineEdit(true)));
         editor.add(edit("receipt.remove","Remove line","移除行",this::removeSelectedLine));
         lineFooter.add(balances);lineFooter.add(editor);linePanel.add(lineFooter,BorderLayout.SOUTH);
-        JPanel imageTools=new JPanel(new BorderLayout(8,2));imageTools.setOpaque(false);imageTools.add(heading("Delivery images","收货票据"),BorderLayout.WEST);
-        JPanel imageStatus=strip();imageStatus.add(imageState);imagePicker=strip();imagePicker.add(images);imageStatus.add(imagePicker);imageTools.add(imageStatus,BorderLayout.EAST);imagePanel.add(imageTools,BorderLayout.NORTH);
-        images.addActionListener(e->{if(!loading)thumbnail();});picture.setPreferredSize(new Dimension(200,105));picture.setForeground(MUTED);imagePanel.add(picture);
-        JPanel attachmentActions=stack(),viewActions=flow();manifest.setForeground(MUTED);viewActions.add(manifest);viewActions.add(viewImage=action("receipt.viewImage","View original","查看原图",this::viewOriginal));attachmentActions.add(viewActions);
+        JPanel imageTools=new JPanel(new BorderLayout(6,0));imageTools.setOpaque(false);
+        JLabel imageTitle=heading("Delivery images","收货票据");imageTools.add(imageTitle,BorderLayout.WEST);
+        JPanel imageStatus=new JPanel(new FlowLayout(FlowLayout.TRAILING,5,0));imageStatus.setOpaque(false);
+        imageStatus.add(imageState);imagePicker=new JPanel(new BorderLayout());imagePicker.setOpaque(false);
+        images.setPrototypeDisplayValue("Image 3");imagePicker.add(images);imageStatus.add(imagePicker);
+        imageTools.add(imageStatus,BorderLayout.EAST);
+        int imageHeaderHeight=Math.max(images.getPreferredSize().height,imageTitle.getPreferredSize().height);
+        imageTools.setPreferredSize(new Dimension(0,imageHeaderHeight));imagePanel.add(imageTools,BorderLayout.NORTH);
+        images.addActionListener(e->{if(!loading)thumbnail();});
+        picture.setPreferredSize(new Dimension(PREVIEW_WIDTH,PREVIEW_HEIGHT));picture.setOpaque(true);
+        picture.setBackground(CANVAS);picture.setForeground(MUTED);picture.setBorder(BorderFactory.createLineBorder(RULE));
+        JPanel previewStage=new JPanel(new GridBagLayout());previewStage.setOpaque(false);previewStage.add(picture);imagePanel.add(previewStage);
+        JPanel attachmentActions=stack(),viewActions=new JPanel(new BorderLayout(8,0));viewActions.setOpaque(false);
+        manifest.setForeground(MUTED);viewActions.add(manifest,BorderLayout.CENTER);
+        viewActions.add(viewImage=action("receipt.viewImage","View original","查看原图",this::viewOriginal),BorderLayout.EAST);
+        attachmentActions.add(viewActions);
         imageEdits=flow();imageEdits.add(edit("receipt.addImage","Add image","添加图",()->selectImage(false)));imageEdits.add(edit("receipt.replaceImage","Replace","替换图",()->selectImage(true)));
         imageEdits.add(edit("receipt.removeImage","Remove","移除图",()->{int i=images.getSelectedIndex();if(i>=0){newBytes.remove(slots.remove(i).id());refreshImages();}}));attachmentActions.add(imageEdits);imagePanel.add(attachmentActions,BorderLayout.SOUTH);
         comparison=new JPanel(new BorderLayout());comparison.setOpaque(false);body.add(comparison);
@@ -98,7 +108,9 @@ final class ReceiptPage extends DeskForm {
         review=flow();review.add(entry("Review opinion","审核意见",opinion));review.add(entry("Correction assigned to","补正经办人",assignee));
         review.add(review("receipt.return","Return for correction","退回补正",this::sendBack));JButton approve=review("receipt.approve","Approve into warehouse","审核通过并入仓",this::approve);primary(approve);review.add(approve);review.setVisible(!clerk);body.add(review);
         JPanel history=flow();history.add(action("receipt.history","Submitted versions & images","历史版本与原图",this::history));history.add(action("receipt.lookup","Check previous result","查询办理结果",this::lookup));history.add(recover=action("receipt.resume","Resume previous draft","继续上次草稿",this::resume));body.add(history);
-        scrollContent(this,body);blank();refresh();queue.addActionListener(e->refresh());watch(target,this::actions);actions();
+        JScrollPane pageScroll=new JScrollPane(body,JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        pageScroll.setBorder(BorderFactory.createEmptyBorder());pageScroll.getVerticalScrollBar().setUnitIncrement(20);
+        add(pageScroll,BorderLayout.CENTER);blank();refresh();queue.addActionListener(e->refresh());watch(target,this::actions);actions();
     }
     private static final class StateLabel extends JLabel {
         Color fill=Color.WHITE;
@@ -163,9 +175,24 @@ final class ReceiptPage extends DeskForm {
     private void layoutComparison(boolean compact){
         if(comparison.getComponentCount()>0 && compact==small)return;
         small=compact;imageState.setVisible(small);comparison.removeAll();narrow.removeAll();
-        if(small){narrow.addTab(ui.t("Delivery lines","到货明细"),linePanel);narrow.addTab(ui.t("Original images","票据原图"),imagePanel);comparison.add(narrow);}
-        else {JPanel side=new JPanel(new GridBagLayout());GridBagConstraints g=new GridBagConstraints();g.fill=GridBagConstraints.BOTH;g.weighty=1;g.weightx=.59;g.insets=new Insets(0,0,0,6);side.add(linePanel,g);g.weightx=.41;g.insets=new Insets(0,6,0,0);side.add(imagePanel,g);side.setOpaque(false);comparison.add(side);}
+        if(small){
+            narrow.addTab(ui.t("Delivery lines","到货明细"),linePanel);
+            narrow.addTab(ui.t("Original images","票据原图"),topAligned(imagePanel));comparison.add(narrow);
+        }else{
+            JPanel side=new JPanel(new GridBagLayout());side.setOpaque(false);
+            GridBagConstraints g=new GridBagConstraints();g.fill=GridBagConstraints.BOTH;g.weighty=1;
+            g.weightx=.59;g.insets=new Insets(0,0,0,6);side.add(topAligned(linePanel),g);
+            g.weightx=.41;g.insets=new Insets(0,6,0,0);side.add(topAligned(imagePanel),g);comparison.add(side);
+        }
         comparison.revalidate();comparison.repaint();
+    }
+    private static JPanel topAligned(JPanel card){
+        // Column widths come from the available window, while each card keeps its own content height.
+        JPanel column=new JPanel(new BorderLayout()){
+            @Override public Dimension getPreferredSize(){return new Dimension(0,super.getPreferredSize().height);}
+            @Override public Dimension getMinimumSize(){return new Dimension(0,super.getMinimumSize().height);}
+        };
+        column.setOpaque(false);column.add(card,BorderLayout.NORTH);return column;
     }
     void refresh(){var selected=target.getText();var items=service.list(ui.session(),(String)queue.getSelectedItem()).stream().map(ui.store()::publicNumber).toList();docs.removeAllItems();items.forEach(docs::addItem);
         if(selected!=null && items.contains(selected))docs.setSelectedItem(selected);if(docs.getSelectedItem()!=null){String id=ui.store().internalNumber(docs.getSelectedItem().toString());load(id);checkPending(id,false);}else if(view!=null)blank();}
@@ -232,12 +259,15 @@ final class ReceiptPage extends DeskForm {
     byte[] image(int i){var slot=slots.get(i);var selected=newBytes.get(slot.id());if(selected!=null)return selected.bytes();
         if(view==null)throw new IllegalArgumentException("Image unavailable / 图片不可用");int index=view.form().images().indexOf(slot);if(index<0)throw new IllegalArgumentException("Select the matching original / 请重新选择对应的原图");
         return service.readImage(ui.session(),view.id(),view.version(),index+1);}
-    static ImageIcon icon(byte[] data,int w,int h){try{BufferedImage img=ImageIO.read(new ByteArrayInputStream(data));if(img==null)return null;
-        double f=Math.min(1,Math.min((double)w/img.getWidth(),(double)h/img.getHeight()));return new ImageIcon(img.getScaledInstance(Math.max(1,(int)(img.getWidth()*f)),Math.max(1,(int)(img.getHeight()*f)),Image.SCALE_SMOOTH));
-        }catch(IOException e){throw new IllegalArgumentException("Cannot display image / 无法显示图片",e);}}
-    void thumbnail(){int i=images.getSelectedIndex();boolean available=i>=0&&(newBytes.containsKey(slots.get(i).id())||view!=null&&view.form().images().contains(slots.get(i)));imagePicker.setVisible(slots.size()>1);viewImage.setVisible(i>=0);viewImage.setEnabled(available);picture.setIcon(available?icon(image(i),288,128):null);picture.setText(i<0?ui.t("No supporting images","未附票据"):"");manifest.setText(i<0?"":(newBytes.containsKey(slots.get(i).id())?ui.t("Selected · awaiting save","已选择，待暂存"):available?ui.t("Saved original","已保存原图"):ui.t("Reselect the original image","请重新选择原图")));}
+    void thumbnail(){
+        int i=images.getSelectedIndex();boolean available=i>=0&&(newBytes.containsKey(slots.get(i).id())||view!=null&&view.form().images().contains(slots.get(i)));
+        imagePicker.setVisible(slots.size()>1);viewImage.setEnabled(available);
+        picture.setIcon(available?ReceiptPictures.preview(image(i),PREVIEW_WIDTH-2*PREVIEW_MARGIN,PREVIEW_HEIGHT-2*PREVIEW_MARGIN):null);
+        picture.setText(i<0?ui.t("No supporting images","未附票据"):"");
+        manifest.setText(i<0?"":(newBytes.containsKey(slots.get(i).id())?ui.t("Selected · awaiting save","已选择，待暂存"):available?ui.t("Saved original","已保存原图"):ui.t("Reselect the original image","请重新选择原图")));
+    }
     void viewOriginal(){int i=images.getSelectedIndex();if(i>=0)showImage(image(i));}
-    void showImage(byte[] bytes){JOptionPane.showMessageDialog(this,new JScrollPane(new JLabel(icon(bytes,820,610))),ui.t("Original evidence image","原始票据"),JOptionPane.PLAIN_MESSAGE);}
+    void showImage(byte[] bytes){ReceiptPictures.showOriginal(this,bytes,ui.t("Original evidence image","原始票据"));}
     Receipt.Form form(){return new Receipt.Form(lines,note.getText(),slots);}
     void save(boolean beforeSubmit){Receipt.Form input=form();String previousSubmit=submitKey;
         if(beforeSubmit&&view!=null&&view.form().equals(input))return;
