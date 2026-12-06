@@ -54,7 +54,10 @@ final class RecoveryPage extends DeskForm {
 
         var detail=card(new BorderLayout(0,14));
         var summary=stack();
-        for(var label:List.of(receipt,state,amount))label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        for(var label:List.of(receipt,state,amount)){
+            label.setAlignmentX(Component.LEFT_ALIGNMENT);
+            label.setMaximumSize(new Dimension(Integer.MAX_VALUE,Integer.MAX_VALUE));
+        }
         receipt.setForeground(MUTED);
         state.setFont(state.getFont().deriveFont(Font.BOLD,17f));
         amount.setFont(amount.getFont().deriveFont(Font.BOLD,30f));

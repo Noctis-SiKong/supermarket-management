@@ -218,6 +218,11 @@ public final class GuiWorkdayRoutes {
             JTable checks=d.table("recovery.results");
             for(int row=0;row<checks.getRowCount();row++)if(String.valueOf(checks.getValueAt(row,2)).contains("Replaced"))d.row("recovery.results",row);
             d.click("recovery.check");d.check(d.read("recovery.state").contains("Replaced"),"Original payment is marked as replaced without exposing a request key");
+            d.check(d.edt(()->{
+                JLabel state=(JLabel)d.component("recovery.state");
+                return state.getWidth()>state.getPreferredSize().width && state.getWidth()==state.getParent().getWidth();
+            }),"The revised-payment heading uses its summary width with room for its final glyph");
+            d.shot("ac04-replaced-heading");
             d.click("recovery.scan");
         }else if(!branch.equals("lost")){
             d.check(visible.contains("has not been posted"),"Original request persisted; business write rolled back");
