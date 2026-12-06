@@ -67,8 +67,8 @@ final class AfterSalePage extends DeskForm {
         third.add(action("after.more","Add another replacement","追加替代品",this::addReplacement));
         third.add(action("after.remove","Remove selected","移除选中行",this::removeLine));
         fields.add(first); fields.add(second); fields.add(third); form.add(fields,BorderLayout.NORTH);
-        entered=table("after.items",new String[]{"Action","Original line / replacement","Quantity","Reason","Actual disposition","Credit / refund / value"},
-                new String[]{"业务","原行／替代品","数量","原因","实际去向","抵扣／退款／货值"});
+        entered=table("after.items",new String[]{"Action","Original line / replacement","Quantity","Reason","Actual disposition","Credit / refund / value","Entitlement left"},
+                new String[]{"业务","原行／替代品","数量","原因","实际去向","抵扣／退款／货值","剩余件数／金额"});
         right(entered,2,5); form.add(new JScrollPane(entered),BorderLayout.CENTER);
         JPanel summary=stack();
         JPanel route=strip();
@@ -104,6 +104,7 @@ final class AfterSalePage extends DeskForm {
         reason.setText("");disposition.setText("");replacement.setText("");voucher.setText("");draft.setText(id);
         tabs.setSelectedIndex(0); resetQuote(); showScope();
     }
+    void closePostedTarget(String target){ if(!completed && target.equals(id)) fresh(); }
     void resume(String target,String previous){
         AfterSale.Draft saved=ui.after.draft(ui.session(),target);
         fresh();id=saved.id();draft.setText(id);version=saved.version();persisted=saved.input();replaces=previous;
@@ -205,10 +206,12 @@ final class AfterSalePage extends DeskForm {
         if(post==null)return;
         var data=new ArrayList<Object[]>();
         for(var s:surrenders){
-            String amount="";
-            if(quote!=null)for(var a:quote.allocations())if(a.line().lineId().equals(s.lineId()))amount=money(a.amount());
+            String amount="", left="";
+            if(quote!=null)for(var a:quote.allocations())if(a.line().lineId().equals(s.lineId())){
+                amount=money(a.amount());left=a.remaining()+" / ¥ "+money(a.remainingAmount());
+            }
             data.add(new Object[]{s.kind().equals("EXCHANGE")?ui.t("Exchange","换货"):ui.t("Return","退货"),
-                    s.originalLineId(),s.quantity(),s.reason(),s.disposition(),amount});
+                    s.originalLineId(),s.quantity(),s.reason(),s.disposition(),amount,left});
         }
         for(var o:outgoing){
             String amount="";if(quote!=null)for(var i:quote.issues())if(i.line().lineId().equals(o.lineId()))amount=money(i.amount());

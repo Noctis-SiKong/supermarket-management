@@ -20,6 +20,7 @@ public final class GuiWorkdayRoutes {
             case "language" -> language();
             case "language-reopen" -> languageReopen();
             case "offer-conflict" -> offerConflict();
+            case "sale-recovery" -> saleRecovery();
             default -> {
                 if(stage.startsWith("fault-"))fault(stage.substring(6));
                 else if(stage.startsWith("recover-"))recover(stage.substring(8));
@@ -160,6 +161,19 @@ public final class GuiWorkdayRoutes {
         d.type("product.search","82000907");d.click("product.find");d.row("product.results",0);d.click("product.load");
         d.check(d.read("product.name").equals("青禾方巾")&&d.read("product.unit").equals("件")&&d.read("product.price").equals("5.00"),
                 "Original text and price retrieved by 82000907 in English");
+    }
+    private void saleRecovery()throws Exception{
+        d.login("clerk.a");d.type("sale.search","82000001");d.click("sale.find");d.type("sale.qty","2");
+        d.click("sale.cash");d.ui.store().faults(point->{if(point.equals("PARTIAL"))throw new IllegalStateException("Injected rollback");});
+        d.click("sale.confirm");d.ui.store().faults(null);
+        String original=d.read("recovery.target"),key=d.read("recovery.key");long before=ordinal();
+        d.check(d.read("recovery.state").contains("has not been posted")&&money(original).isEmpty(),"Sale was not posted; original key "+key);
+        d.click("recovery.verified");d.click("recovery.resume");
+        d.check(d.table("sale.lines").getRowCount()==1&&d.read("sale.amount").contains("8.00")&&ordinal()==before,
+                "Saved basket restored under original sale number; quote has zero writes");
+        d.click("nav.recovery");d.click("recovery.verified");d.click("recovery.retry");
+        d.check(d.read("recovery.state").equals("Posted")&&money(original).size()==1&&ws("82000001").equals("10/3"),
+                "Original-sale retry posted +8.00 exactly once "+money(original));
     }
     private void offerConflict()throws Exception{
         d.login("manager.demo");d.click("nav.offers");d.type("offer.id","OFFER-AC07");d.type("offer.scope","82000001");d.click("offer.save");

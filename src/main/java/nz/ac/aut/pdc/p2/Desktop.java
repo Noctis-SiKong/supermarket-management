@@ -192,7 +192,7 @@ public final class Desktop extends JFrame {
             try {
                 session = store.login(user.getText().trim(), new String(chars));
                 actor = store.resolve(session);
-            } catch (RuntimeException denied) {
+            } catch (SecurityException denied) {
                 message("Incorrect username or password. Try again.", "账号或密码不正确，请重新输入。");
                 status.setForeground(DeskForm.ERROR);
                 pass.selectAll(); pass.requestFocusInWindow(); return;
@@ -255,18 +255,22 @@ public final class Desktop extends JFrame {
     void documentAction(String id, boolean correction) {
         showPage("inventory"); inventoryPage.openDocumentAction(id, correction);
     }
+    void posted(Finance.Check result) {
+        if (result.kind().equals("SALE_CONFIRM") && checkout != null) checkout.closePostedTarget(result.target());
+        if (result.kind().equals("AFTERSALE_CONFIRM") && afterPage != null) afterPage.closePostedTarget(result.target());
+    }
     void recover(String kind, String target, String key) {
         showPage("recovery"); recoveryPage.check(kind, target, key);
     }
     void resumeAfter(String id, String replaces) {
         showPage("after"); afterPage.resume(id, replaces);
     }
-    void resumeSale(String id, String replaces) {
-        showPage("checkout"); checkout.resume(id, replaces);
+    void resumeSale(Finance.Check original) {
+        showPage("checkout"); checkout.resume(original);
     }
     private void logout() {
         store.logout(session);
-        session = null; actor = null; unresolved.clear();
+        session = null; actor = null; checkout = null; afterPage = null; unresolved.clear();
         loginPage();
     }
     private void closeApplication() {

@@ -70,6 +70,7 @@ try {
             Invoke-GuiCase GuiWorkdayRoutes "workplace/$branch" @("fault-$branch","recover-$branch")
         }
         Invoke-GuiCase GuiWorkdayRoutes 'workplace/language' @('language','language-reopen')
+        Invoke-GuiCase GuiWorkdayRoutes 'workplace/sale-recovery' @('sale-recovery')
         Invoke-GuiCase GuiWorkdayRoutes 'workplace/offer-conflict' @('offer-conflict')
     }
     if ($Suite -in 'All','Sales') {

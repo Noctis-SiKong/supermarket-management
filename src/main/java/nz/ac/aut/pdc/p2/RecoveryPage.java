@@ -79,6 +79,7 @@ final class RecoveryPage extends DeskForm {
         ui.resolution(found.target(),found.state().equals("PENDING"));select(found);
     }
     private void select(Finance.Check c){
+        if("POSTED".equals(c.state()))ui.posted(c);
         current=c;verified.setSelected(false);kind.setSelectedItem(c.kind());target.setText(c.target());key.setText(c.key()==null?"":c.key());render();
     }
     private void renderList(){
@@ -125,8 +126,9 @@ final class RecoveryPage extends DeskForm {
     }
     private void resume(){
         if(current==null||!verified.isSelected()||!(current.state().equals("UNPOSTED")||current.state().equals("NO_INTENT")))return;
+        verified.setSelected(false);buttons();
         String replacement=current.state().equals("UNPOSTED")?current.key():null;
-        if(current.kind().equals("SALE_CONFIRM"))ui.resumeSale(current.target(),replacement);
+        if(current.kind().equals("SALE_CONFIRM"))ui.resumeSale(current);
         else ui.resumeAfter(current.target(),replacement);
     }
 }

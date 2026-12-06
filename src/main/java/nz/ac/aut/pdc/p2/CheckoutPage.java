@@ -79,7 +79,21 @@ final class CheckoutPage extends DeskForm {
         ui.language(this::render);
         reset(null, null);
     }
-    void resume(String docId, String previous) { reset(docId, previous); }
+    void resume(Finance.Check original) {
+        reset(original.target(), original.state().equals("UNPOSTED") ? original.key() : null);
+        if (original.input().isBlank()) return;
+        try {
+            var input = Store.JSON.readTree(original.input()).required("input");
+            var saved = Store.JSON.treeToValue(input, Sales.ConfirmInput.class);
+            for (Sales.Item item : saved.items()) {
+                stableLines.put(item.barcode(), item.lineId());
+                basket.put(item.barcode(), item);
+            }
+            recalculate();
+        } catch (java.io.IOException invalid) {
+            throw new IllegalStateException("Unable to read the saved sale. / 无法读取已保存的销售内容。", invalid);
+        }
+    }
     private void reset(String docId, String previous) {
         target = docId == null ? Store.id("SALE") : docId; key = Store.key(); replaces = previous;
         posted = false; quoted = List.of(); quote = null; basket.clear(); stableLines.clear();
@@ -87,6 +101,7 @@ final class CheckoutPage extends DeskForm {
         controls.setVisible(true); cash.setVisible(true); commit.setVisible(true); remove.setVisible(true);
         loadProducts();
     }
+    void closePostedTarget(String id) { if (!posted && id.equals(target)) reset(null, null); }
     void refreshStock() { if (!posted) loadProducts(); }
     private void loadProducts() {
         List<Inventory.Product> found = ui.inventory.products(ui.session(), search.getText());
@@ -133,8 +148,8 @@ final class CheckoutPage extends DeskForm {
         updating=true; qty.setText(""); updating=false; recalculate();
     }
     private void removeItem() {
-        int row=lines.getSelectedRow(); if(row<0 || quote==null) return;
-        basket.remove(quote.lines().get(row).barcode());
+        int row=lines.getSelectedRow(); if(row<0 || row>=quoted.size()) return;
+        basket.remove(quoted.get(row).barcode());
         updating=true; qty.setText(""); updating=false; recalculate();
     }
     private void render() {
@@ -151,6 +166,8 @@ final class CheckoutPage extends DeskForm {
         List<Object[]> data=new ArrayList<>();
         if(quote!=null) for(var line:quote.lines()) data.add(new Object[]{line.name(),line.quantity()+" "+line.unit(),
                 money(line.price()),money(line.gross()),money(line.discount()),money(line.paid())});
+        if(quote==null) for(var item:quoted)
+            data.add(new Object[]{item.barcode(),item.quantity(),"","","",""});
         rows(lines,data);
         boolean hasOffer=quote!=null && !quote.candidates().isEmpty();
         offers.setText(hasOffer?ui.t("Offer comparison","优惠比较")+"  "+
