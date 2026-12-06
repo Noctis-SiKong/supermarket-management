@@ -37,6 +37,21 @@ The revised sign-in screen and signed-in header keep **English** and **中文** 
 
 The revised checkout pair is from receipt **SALE-001005**. Clerk A confirmed two packs for CNY 8.00. The running form showed the amount and receipt number, and the new process retrieved the same sale and one CNY 8.00 collection. The three-item checkout retained its basket and payable CNY 20.00 after two language changes. The screenshot check examined visible labels, rendered cells and combo selections for exposed UUIDs, SQL and raw JSON. [Desktop route](../../../../../src/test/java/nz/ac/aut/pdc/p2/GuiWorkdayRoutes.java) · [Visible text check](../../../../../src/test/java/nz/ac/aut/pdc/p2/GuiDriver.java)
 
+## Third feedback, after the payment and language changes
+
+> 你提出的问题都没有 唯一的问题就是我觉得这个ui有种20年前的感觉，还记得prd我们是怎么写的嘛？现在的ios和鸿蒙的ui绝对不会这样
+
+The reviewer reported that the earlier readability issues were resolved and asked for a more contemporary design. The revised desktop uses flat controls, a compact navigation bar and a fixed language selector with a deep green selected state. Checkout now places the basket beside a payment summary. The main amount and confirmation action sit together before payment. Once the sale succeeds, the same card shows the completed state, actual amount received and receipt number together. The basket keeps the purchased goods visible. Below the wide-screen breakpoint the summary moves beneath the basket. [Desktop](../../../../../src/main/java/nz/ac/aut/pdc/p2/Desktop.java) · [Common form controls](../../../../../src/main/java/nz/ac/aut/pdc/p2/DeskForm.java) · [Checkout](../../../../../src/main/java/nz/ac/aut/pdc/p2/CheckoutPage.java)
+
+| Revised view | Actual capture |
+| --- | --- |
+| Two packs, immediately before payment | [Amount due and confirmation](visual-review/modern/checkout-before-payment.png) |
+| Same purchase, after payment | [Completed receipt SALE-001005 and CNY 8.00 received](visual-review/modern/checkout-completed.png) |
+| The same basket in English | [English checkout](visual-review/modern/checkout-before-payment-en.png) |
+| Sign-in, both language choices and selected state | [English](visual-review/modern/login-english.png) · [中文](visual-review/modern/login-chinese.png) |
+
+The desktop route confirmed two packs of tissues for CNY 8.00. After process restart, clerk A retrieved the original receipt and its single collection from the same Derby database. At 1160 × 780, the automated capture also checked that the complete text fits both language selectors and the main checkout actions. [GUI route](../../../../../src/test/java/nz/ac/aut/pdc/p2/GuiWorkdayRoutes.java) · [Rendered control checks](../../../../../src/test/java/nz/ac/aut/pdc/p2/GuiDriver.java)
+
 ## Human follow-up
 
-The two comments above are the reviewer's initial observations. The revised pair has been presented for another look. The reviewer’s answers to the guided amount and receipt-number questions and a follow-up verdict on the revised views are pending. For that session, show the two Chinese checkout images in order and invite the reviewer to describe what they notice before asking them to identify the due amount, completed receipt number and amount received. On receiving, ask them to find the delivered quantity, pending review status, W/S and original image, then return to the same delivery line at narrow width. Record their actual remarks, any further change and the outcome of a repeat check. [Wide receiving page](../inventory/cloth/ac02-review-wide.png) · [Narrow delivery lines](../inventory/cloth/ac02-review-narrow-lines.png) · [Narrow original image](../inventory/cloth/ac02-review-narrow-image.png)
+The contemporary checkout pair has been shown to the reviewer. Their verdict on the new visual style and their independent answers to the guided amount and receipt-number questions are pending. For a guided follow-up, show the pair in order and record what the reviewer notices first and where they hesitate. Then ask them to point out the amount due, completed receipt number and amount received. On receiving, ask them to find the delivered quantity, pending status, warehouse and shelf quantities, and original image. Ask them to find the same delivery line at narrow width. Record their actual remarks and the result of any repeat check. [Wide receiving page](../inventory/cloth/ac02-review-wide.png) · [Narrow delivery lines](../inventory/cloth/ac02-review-narrow-lines.png) · [Narrow original image](../inventory/cloth/ac02-review-narrow-image.png)
