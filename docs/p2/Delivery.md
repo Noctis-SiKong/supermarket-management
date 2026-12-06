@@ -1,5 +1,18 @@
 # Running and verifying P2
 
+## Local review of the receiving preview and original-image viewer
+
+The Windows review package uses source and test drivers from `aee829b2d227a9217cec86aed9dbc25a05d2a380` on `p2/development`. Its executable SHA-256 is `243F08D0AC6182EFA96F60E5CCFC60B36E49C9E5F4822A7BBF7D2C22B086C56B`. A clean export of that commit compiled and packaged with `.\mvnw.cmd -B --no-transfer-progress --offline -DskipTests package` on Windows with Java 17. The build exited 0. No JUnit, GUI, store routes or specialist regression runs were performed on this candidate.
+
+Extract `PDC-P2-review-aee829b2.zip` and open `Review/Start-Review.cmd`. The launcher's `--check` mode resolved the bundled JAR and independent store and verified the digest. The same check rejected different JAR bytes in an isolated directory. The ZIP has SHA-256 `FAAE9DDFF07FCA7540C941206320346EF27E5A8F809AD55536CAB048B969C069`. All 208 packaged files were compared with the unpacked delivery. The database and input ticket files match the sealed previous review fixture byte for byte.
+
+| Review order | Sample and expected observation |
+|---|---|
+| Page preview | In the same wide window, compare the first 1000 × 600 landscape original of the one-line receipt `RCV-20261207-1030` with the single original of the five-line receipt `RCV-20261207-1057`. Compare the image corners and text size, then the original-image button and saved status. On `RCV-20261207-1032`, scroll to line 24 and switch between the 1000 × 600, 200 × 120 and 600 × 1000 originals. Check card edges, aspect ratio, and control positions. |
+| Independent viewer | Use the three-image receipt to page by edge arrows and keyboard. Maximize, zoom, switch to 100%, scroll to an edge and restore the whole image. Use the five-line single-image receipt to check that both arrows are hidden. Clerk A can use `RCV-20261207-1078` to check that title-bar close and Escape return to the selected line and unsaved correction. |
+
+`Review/Review.html` contains the two-part walkthrough, sign-in details and previous screenshots. `Review/samples.txt` identifies the authorized version, dimensions and digest of each original. **User confirmation of these two changes is pending.** Other desktop review decisions carry forward. The chief designer's final regression is pending confirmation of this commit and JAR digest. Freeze remains pending. [Expected business accounts](evidence/desktop-revision/routes.md)
+
 ## Windows package for the consolidated user review
 
 The review package binds source and GUI drivers at `07ff131cbdc08d5f1dd950812136d6e5f43b024e` on `p2/development` to executable SHA-256 `C435483DED951705A7DD1AB1D781B166BE99C8E0EDF9BE2F5606FA1D3454350D`. The Windows build used JDK 17.0.8 and the Maven Wrapper with `.\mvnw.cmd -B --no-transfer-progress --offline -DskipTests package`. Production sources and test drivers compiled, packaging exited 0 and Surefire reported that test execution was skipped.
@@ -15,7 +28,7 @@ Extract `PDC-P2-review-07ff131c.zip` into a writable directory. Open `Review/Rev
 
 **Historical count.** An offline recount of the prior executable's unchanged archive identified 3,858 named assertions in 123 stages across 93 stores. The three interrupted image-preparation logs contributed three assertions each. The expected financial interruption exited 43. [Stage index, counting rule and reproduction](evidence/desktop-revision/README.md#counts-and-reproduction)
 
-**Decision status.** The consolidated user review is pending. The new candidate's JUnit, AC01–AC07, both business routes and specialist checks have no execution results for this delivery. After the user confirms the source commit and reviewed JAR digest, the chief designer runs JUnit on that source and the final desktop and business regression on that same JAR. Freeze is pending. [Route expectations](evidence/desktop-revision/routes.md)
+**Subsequent user review.** The user reviewed this package and requested the receiving preview and original-image viewer changes recorded above. The earlier package's delivery included no new JUnit, AC01–AC07, business-route or specialist regression results. [Route expectations](evidence/desktop-revision/routes.md)
 
 ## Windows desktop revision and consolidated review
 
