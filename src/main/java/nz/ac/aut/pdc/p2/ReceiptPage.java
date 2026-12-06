@@ -36,6 +36,7 @@ final class ReceiptPage extends DeskForm {
     final ReceiptLineNavigator lineNavigator;
     final JComboBox<String> images=named(new JComboBox<>(),"receipt.images");
     final JPanel editor,tools,comparison;
+    private final FormRow imageActions=new FormRow();
     final ReviewPanel review;
     JPanel correctionActions; final List<JButton> imageEdits; JButton correctionSave,correctionSubmit,correctionCancel,recover,viewImage;
     final JPanel linePanel=card(new BorderLayout(6,6)),imagePanel=card(new BorderLayout(6,6));
@@ -116,7 +117,6 @@ final class ReceiptPage extends DeskForm {
         imageEdits=List.of(edit("receipt.addImage","Add image","添加图",()->selectImage(false)),
                 edit("receipt.replaceImage","Replace","替换图",()->selectImage(true)),
                 edit("receipt.removeImage","Remove","移除图",()->{int i=images.getSelectedIndex();if(i>=0){newBytes.remove(slots.remove(i).id());refreshImages();}}));
-        FormRow imageActions=new FormRow();
         imageEdits.forEach(imageActions::add);
         imageActions.addTrailing(viewImage=action("receipt.viewImage","View original","查看原图",this::viewOriginal));
         manifest.setForeground(MUTED);
@@ -283,19 +283,22 @@ final class ReceiptPage extends DeskForm {
             narrow.addTab(ui.t("Delivery lines","到货明细"),linePanel);
             narrow.addTab(ui.t("Original images","票据原图"),imagePanel);comparison.add(narrow);
         }else{
-            JPanel side=new JPanel(new GridBagLayout());side.setOpaque(false);
-            GridBagConstraints g=new GridBagConstraints();g.fill=GridBagConstraints.BOTH;g.weighty=1;
-            g.weightx=.59;g.insets=new Insets(0,0,0,6);side.add(wideColumn(linePanel),g);
-            g.weightx=.41;g.insets=new Insets(0,6,0,0);side.add(wideColumn(imagePanel),g);comparison.add(side);
+            BorderLayout columns=new BorderLayout(12,0);
+            JPanel side=new JPanel(columns);side.setOpaque(false);
+            JPanel imageColumn=new JPanel(new BorderLayout()){
+                @Override public Dimension getPreferredSize(){
+                    Dimension size=super.getPreferredSize();
+                    Insets padding=imagePanel.getInsets();
+                    int toolsWidth=imageActions.getPreferredSize().width+padding.left+padding.right;
+                    int share=(int)Math.round((side.getWidth()-columns.getHgap())*.41);
+                    size.width=Math.max(share,toolsWidth);
+                    return size;
+                }
+            };
+            imageColumn.setOpaque(false);imageColumn.add(imagePanel,BorderLayout.CENTER);
+            side.add(linePanel,BorderLayout.CENTER);side.add(imageColumn,BorderLayout.EAST);comparison.add(side);
         }
         review.fitToImageCard();comparison.revalidate();comparison.repaint();
-    }
-    private JPanel wideColumn(JPanel card){
-        JPanel column=new JPanel(new BorderLayout()){
-            @Override public Dimension getPreferredSize(){return new Dimension(0,super.getPreferredSize().height);}
-            @Override public Dimension getMinimumSize(){return new Dimension(0,super.getMinimumSize().height);}
-        };
-        column.setOpaque(false);column.add(card,BorderLayout.CENTER);return column;
     }
     private boolean editingCorrection(){
         return view!=null && Receipt.corrector(ui.actor(),view);

@@ -106,7 +106,14 @@ final class ReceiptImageViewer extends JFrame {
             JButton tool = (JButton)item;
             tool.putClientProperty("JButton.buttonType", "toolBarButton");
             tool.setMargin(new Insets(4, 7, 4, 7));
-            tool.setPreferredSize(new Dimension(tool.getIcon() == null ? 56 : 33, 32));
+            int width = 33;
+            if (tool.getIcon() == null) {
+                Insets insets = tool.getInsets();
+                int textWidth = tool.getFontMetrics(tool.getFont()).stringWidth(tool.getText());
+                // Allow for fractional display scaling when the text is painted on screen.
+                width = Math.max(tool.getPreferredSize().width, textWidth + insets.left + insets.right + 8);
+            }
+            tool.setPreferredSize(new Dimension(width, 32));
         }
         JPanel controls = new JPanel(new BorderLayout(8, 0));
         controls.setBorder(BorderFactory.createEmptyBorder(3, 4, 3, 5));

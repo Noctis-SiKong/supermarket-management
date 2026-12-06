@@ -39,6 +39,7 @@ final class ReceiptOriginalViewerProbe {
             Rectangle original=g.edt(dialog::getBounds);
             test.windowState(Frame.MAXIMIZED_BOTH,original);
             test.fit(samples.get(1));
+            test.capture("maximized");
             test.windowState(Frame.NORMAL,original);
             test.fit(samples.get(1));
             test.capture("page-2");
@@ -46,11 +47,11 @@ final class ReceiptOriginalViewerProbe {
 
             test.click("previous");test.state(0,samples.get(0));test.capture("page-1");
             test.zoomAndRead(samples.get(0),0);
-            test.key(KeyEvent.VK_LEFT);test.state(0,samples.get(0));
+            test.boundaryKey(KeyEvent.VK_LEFT,0,samples.get(0));
             test.key(KeyEvent.VK_RIGHT);test.state(1,samples.get(1));
             test.click("next");test.state(2,samples.get(2));test.capture("page-3");
             test.zoomAndRead(samples.get(2),2);
-            test.key(KeyEvent.VK_RIGHT);test.state(2,samples.get(2));
+            test.boundaryKey(KeyEvent.VK_RIGHT,2,samples.get(2));
             test.key(KeyEvent.VK_LEFT);test.state(1,samples.get(1));test.capture("back-to-2");
             g.check(g.edt(()->dialog.isShowing()),"One viewer completed 2 > 1 > 2 > 3 > 2");
             g.edt(()->{dialog.dispatchEvent(new WindowEvent(dialog,WindowEvent.WINDOW_CLOSING));return null;});
@@ -87,6 +88,11 @@ final class ReceiptOriginalViewerProbe {
         }
 
         private void state(int index,ReceiptEvidenceSample sample) throws Exception {
+            pageAndArrows(index);
+            fit(sample);
+        }
+
+        private void pageAndArrows(int index) throws Exception {
             boolean matches=g.edt(()->{
                 var label=(JLabel)GuiDriver.find(dialog,"receipt.originalPage");
                 return dialog.isShowing() && label.getText().equals((index+1)+" / 3")
@@ -94,7 +100,28 @@ final class ReceiptOriginalViewerProbe {
                         && (index==0 || button("previous").isEnabled()) && (index==2 || button("next").isEnabled());
             });
             g.check(matches,"Current image "+(index+1)+" / 3 with only the available edge arrows");
-            fit(sample);
+        }
+
+        private record ReadingPosition(String scale, Rectangle image, Point offset, Dimension extent, boolean manual) {}
+
+        private ReadingPosition readingPosition() throws Exception {
+            return g.edt(()->new ReadingPosition(scale(),canvas().imageBounds(),scroll().getViewport().getViewPosition(),
+                    scroll().getViewport().getExtentSize(),button("fit") != null));
+        }
+
+        private void boundaryKey(int direction,int index,ReceiptEvidenceSample sample) throws Exception {
+            new Robot(dialog.getGraphicsConfiguration().getDevice()).waitForIdle();
+            pageAndArrows(index);
+            ReadingPosition before = readingPosition();
+            g.check(before.manual && before.scale.equals("100%")
+                            && before.image.getSize().equals(new Dimension(sample.width(),sample.height())),
+                    "Endpoint starts at original pixels and manual scale on page "+(index+1)+": "+before);
+            key(direction);
+            pageAndArrows(index);
+            ReadingPosition after = readingPosition();
+            g.check(before.equals(after),
+                    "Unavailable "+KeyEvent.getKeyText(direction)+" keeps page "+(index+1)+", zoom, pixel dimensions and viewport: before="+before+", after="+after);
+            capture("endpoint-"+(index+1)+"-manual");
         }
 
         private boolean fitsCurrentViewport(ReceiptEvidenceSample sample){
@@ -178,7 +205,18 @@ final class ReceiptOriginalViewerProbe {
         }
 
         private void capture(String name)throws Exception {
-            BufferedImage image=g.edt(()->paint(dialog));
+            BufferedImage image=g.edt(()->{
+                JButton actual=button("actual");
+                Rectangle area=SwingUtilities.calculateInnerArea(actual,null);
+                Rectangle text=new Rectangle();
+                String painted=SwingUtilities.layoutCompoundLabel(actual,actual.getFontMetrics(actual.getFont()),
+                        actual.getText(),actual.getIcon(),actual.getVerticalAlignment(),actual.getHorizontalAlignment(),
+                        actual.getVerticalTextPosition(),actual.getHorizontalTextPosition(),area,new Rectangle(),text,
+                        actual.getIconTextGap());
+                g.check("100%".equals(painted) && actual.getVisibleRect().contains(text),
+                        window+" "+name+" shows the complete 100% label, text="+painted+" area="+area.width);
+                return paint(dialog);
+            });
             ImageIO.write(image,"png",g.output.resolve("receipt-viewer-"+window+"-"+name+".png").toFile());
         }
         private static BufferedImage paint(Component component){

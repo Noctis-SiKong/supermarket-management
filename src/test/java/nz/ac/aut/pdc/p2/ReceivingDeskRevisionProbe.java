@@ -1,6 +1,7 @@
 package nz.ac.aut.pdc.p2;
 
 import java.awt.*;
+import java.awt.event.InputEvent;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -125,7 +126,9 @@ public final class ReceivingDeskRevisionProbe {
             pen.setColor(Color.WHITE);pen.fillRect(0,0,210,90);pen.setColor(Color.BLUE);pen.drawString("First delivery",9,40);
         }finally{pen.dispose();}
         ImageIO.write(raster,"jpeg",jpg.toFile());
-        raster.setRGB(0,0,Color.BLUE.getRGB());ImageIO.write(raster,"jpeg",jpeg.toFile());
+        pen=raster.createGraphics();
+        try{pen.setColor(Color.BLUE);pen.fillRect(140,10,60,60);}finally{pen.dispose();}
+        ImageIO.write(raster,"jpeg",jpeg.toFile());
         try(var picker=new ReceiptChooserActions(g,"receipt.addImage")){
             picker.paste(input);picker.doubleClick(sub);picker.doubleClick(jpg);
         }
@@ -145,17 +148,99 @@ public final class ReceivingDeskRevisionProbe {
                 window(g,width,width==740?690:780);
                 if(width==740)g.tab("receipt.narrow",1);
                 checkChoices(g,page.images);
+                showControl(g,page.viewImage);
                 g.edt(()->{
-                    JButton add=page.imageEdits.get(0),remove=page.imageEdits.get(2),view=page.viewImage;
-                    Rectangle left=add.getBounds(),middle=remove.getBounds(),right=view.getBounds();
-                    g.check(left.x<middle.x&&middle.getMaxX()<=right.x&&left.getCenterY()==right.getCenterY()
-                                    &&middle.getCenterY()==right.getCenterY(),
-                            "Upload controls and view original share a center line at "+width+"px: "+left+" / "+middle+" / "+right);
+                    Rectangle previous=null;
+                    for(JButton button:java.util.List.of(page.imageEdits.get(0),page.imageEdits.get(1),page.imageEdits.get(2),page.viewImage)){
+                        Rectangle bounds=SwingUtilities.convertRectangle(button.getParent(),button.getBounds(),g.ui);
+                        g.check(button.isShowing() && button.getVisibleRect().contains(new Rectangle(button.getSize()))
+                                        && (previous==null || previous.getMaxX()<=bounds.x && previous.getCenterY()==bounds.getCenterY()),
+                                button.getText()+" fully visible, ordered and aligned at "+width+"px: "+bounds);
+                        previous=bounds;
+                    }
                     return null;
                 });
+                if(!zh && width==1160)clickSelectedOriginal(g,page,jpeg);
             }
         }
         g.check(facts(g).equals(initial),"Two selected JPEG images and a cancelled selection are local only");
+    }
+
+    private static void clickSelectedOriginal(GuiDriver g,ReceiptPage page,Path selectedFile)throws Exception{
+        BufferedImage expected=ImageIO.read(selectedFile.toFile());
+        String digest=ReceiptImage.hash(Files.readAllBytes(selectedFile));
+        GraphicsDevice screen=GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
+        boolean wasOnTop=g.edt(g.ui::isAlwaysOnTop);
+        JFrame viewer;
+        try{
+            g.edt(()->{
+                GraphicsConfiguration config=screen.getDefaultConfiguration();
+                Rectangle area=config.getBounds();
+                Insets taskbar=Toolkit.getDefaultToolkit().getScreenInsets(config);
+                area.x+=taskbar.left;
+                area.y+=taskbar.top;
+                area.width-=taskbar.left+taskbar.right;
+                area.height-=taskbar.top+taskbar.bottom;
+                g.ui.setLocation(area.x+Math.max(0,(area.width-g.ui.getWidth())/2),
+                        area.y+Math.max(0,(area.height-g.ui.getHeight())/2));
+                g.ui.setAlwaysOnTop(true);
+                g.ui.toFront();
+                g.ui.requestFocus();
+                g.log("Mouse review on "+screen.getIDstring()+" work area "+area+", scale "+config.getDefaultTransform());
+                return null;
+            });
+            Robot mouse=new Robot(screen);
+            mouse.waitForIdle();
+            g.edt(()->{
+                page.images.setSelectedIndex(1);
+                return null;
+            });
+            showControl(g,page.viewImage);
+            g.shot("upload-buttons-wide-en");
+            Point center=g.edt(()->{
+                JButton button=page.viewImage;
+                Point point=new Point(button.getWidth()/2,button.getHeight()/2);
+                SwingUtilities.convertPointToScreen(point,button);
+                return point;
+            });
+            mouse.mouseMove(center.x,center.y);
+            mouse.waitForIdle();
+            g.edt(()->{
+                Point pointer=MouseInfo.getPointerInfo().getLocation();
+                Point hovered=page.viewImage.getMousePosition();
+                g.check(hovered!=null && page.viewImage.contains(hovered) && page.viewImage.isEnabled(),
+                        "Native pointer over enabled "+page.viewImage.getName()+" at "+hovered
+                                +", screen target "+center+", pointer "+pointer+", frame "+g.ui.getBounds());
+                return null;
+            });
+            mouse.mousePress(InputEvent.BUTTON1_DOWN_MASK);
+            mouse.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
+            viewer=g.awaitReceiptOriginal();
+        }finally{g.edt(()->{g.ui.setAlwaysOnTop(wasOnTop);return null;});}
+        try{
+            g.edt(()->{
+                viewer.toFront();
+                ((JButton)GuiDriver.find(viewer,"receipt.original.actual")).doClick(0);
+                viewer.validate();
+                return null;
+            });
+            g.edt(()->{
+                var canvas=(ReceiptImageViewer.ImageCanvas)GuiDriver.find(viewer,"receipt.originalView");
+                Rectangle bounds=canvas.imageBounds();
+                int w=expected.getWidth(),h=expected.getHeight();
+                g.check(bounds.getSize().equals(new Dimension(w,h)) && canvas.getVisibleRect().contains(bounds),
+                        "Mouse click opened the selected upload at original pixel dimensions "+bounds);
+                BufferedImage displayed=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);
+                Graphics2D graphics=displayed.createGraphics();
+                try{graphics.translate(-bounds.x,-bounds.y);canvas.paint(graphics);}finally{graphics.dispose();}
+                g.check(Arrays.equals(expected.getRGB(0,0,w,h,null,0,w),displayed.getRGB(0,0,w,h,null,0,w)),
+                        "Every displayed pixel matches the selected second JPEG, SHA-256 "+digest);
+                return null;
+            });
+            ReceiptChooserActions.dialogShot(g,viewer,"upload-original-opened-by-mouse-en");
+        }finally{g.edt(()->{viewer.dispose();return null;});}
+        g.check(g.edt(()->page.images.getSelectedIndex()==1&&page.manifest.getText().contains("awaiting save")),
+                "Closing the original returns to the selected, still-unsaved upload");
     }
 
     private static void showControl(GuiDriver g,JComponent control)throws Exception{
