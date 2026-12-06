@@ -56,6 +56,6 @@ try {
     "Executable SHA-256 $((Get-FileHash -LiteralPath $jar.FullName).Hash)" | Tee-Object -FilePath (Join-Path $logDir 'launches.log')
     Invoke-DesktopLaunch "$relativeDir/store" $logDir 1
     Invoke-DesktopLaunch "$relativeDir/store" $logDir 2
-    if ($Gui) { & (Join-Path $PSScriptRoot 'verify-p2-gui.ps1') }
+    if ($Gui) { & (Join-Path $PSScriptRoot 'verify-p2-gui.ps1') -SkipBuild -Offline:$Offline }
     "Launcher evidence: $logDir"
 } finally { Pop-Location }
