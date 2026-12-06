@@ -56,6 +56,37 @@ public final class AfterSale {
             return detail(Map.of("target",id,"version",expected+1));
         });
     }
+    List<DocumentChoice> drafts(Store.Session session) {
+        return store.read(session,(c,a)->{
+            var choices=new ArrayList<DocumentChoice>();
+            for(var row:Sql.rows(c,"SELECT d.document_id,d.created_at,d.draft_input, "
+                    +"(SELECT COUNT(*) FROM read_trace t WHERE t.draft_id=d.document_id AND t.reader_id=d.created_by) AS reads "
+                    +"FROM document d JOIN aftersale s "
+                    +"ON s.document_id=d.document_id WHERE d.kind='AFTERSALE' AND d.status='DRAFT' AND d.created_by=? "
+                    +"ORDER BY d.created_at DESC,d.document_id",a.id())){
+                var input=JsonCodec.read(str(row,"DRAFT_INPUT"),Input.class);
+                String en,zh;
+                if(!input.surrenders().isEmpty()){
+                    var first=input.surrenders().get(0);
+                    en=("EXCHANGE".equals(first.kind())?"Exchange":"Refund")+" × "+first.quantity()+" · "+first.reason();
+                    zh=("EXCHANGE".equals(first.kind())?"换货":"退货")+" × "+first.quantity()+" · "+first.reason();
+                }else if(!input.outgoing().isEmpty()){
+                    var first=input.outgoing().get(0);
+                    en="Replacement "+first.barcode()+" × "+first.quantity();
+                    zh="替代商品 "+first.barcode()+" × "+first.quantity();
+                }else{
+                    boolean traced=((Number)row.get("READS")).intValue()>0;
+                    en=traced?"Voucher read · no saved lines":"No saved lines";
+                    zh=traced?"已核对凭证 · 尚无保存的明细":"尚无保存的明细";
+                }
+                // Only the owner's saved input contributes to this summary. Cross-clerk sale
+                // facts still require the separately authorized and traced original-sale read.
+                choices.add(new DocumentChoice(str(row,"DOCUMENT_ID"),DocumentKind.AFTERSALE,
+                        DocumentChoice.businessDate(row.get("CREATED_AT")),"DRAFT",en,zh));
+            }
+            return List.copyOf(choices);
+        });
+    }
     public Draft draft(Store.Session s,String id) {
         return store.read(s,(c,a)->{
             var row=SalesDao.draft(c,a,id);

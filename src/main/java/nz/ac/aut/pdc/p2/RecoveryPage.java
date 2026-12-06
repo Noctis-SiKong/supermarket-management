@@ -30,7 +30,7 @@ final class RecoveryPage extends DeskForm {
         inputs.add(entry("Operation","业务",kind));inputs.add(entry("Receipt or draft","小票或草稿号",target));
         lookup.add(inputs);lookup.add(Box.createVerticalStrut(8));
         var lookups=new JPanel(new FlowLayout(FlowLayout.LEADING,6,0));lookups.setOpaque(false);
-        lookups.add(action("recovery.check","Check receipt","核对单据",this::checkSelected));
+        lookups.add(action("recovery.check","Query original result","查询原办理结果",this::checkSelected));
         lookups.add(action("recovery.scan","Refresh my payments","刷新本人收退款",()->scan(false)));
         lookup.add(lookups);listPane.add(lookup,BorderLayout.NORTH);
         kind.setRenderer(new DefaultListCellRenderer(){
@@ -39,10 +39,16 @@ final class RecoveryPage extends DeskForm {
             }
         });
         target.addActionListener(e->checkSelected());
-        checks=table("recovery.results",new String[]{"Receipt","Operation","Status"},new String[]{"单号","业务","状态"});
+        checks=table("recovery.results",new String[]{"Receipt","Operation","Status","Amount (CNY)"},new String[]{"单号","业务","状态","金额（元）"});
         checks.getColumnModel().getColumn(0).setPreferredWidth(108);
         checks.getSelectionModel().addListSelectionListener(e->{int row=checks.getSelectedRow();
-            if(!refreshing && !e.getValueIsAdjusting() && row>=0 && row<list.size())select(list.get(checks.convertRowIndexToModel(row)));
+            if(!refreshing && !e.getValueIsAdjusting() && row>=0 && row<list.size()){
+                var selected=list.get(checks.convertRowIndexToModel(row));
+                try{check(selected.kind(),selected.target(),selected.key());}
+                catch(SecurityException denied){
+                    current=null;list=List.of();renderList();render();ui.error(denied);
+                }
+            }
         });
         listPane.add(new JScrollPane(checks),BorderLayout.CENTER);
 
@@ -139,7 +145,7 @@ final class RecoveryPage extends DeskForm {
     }
     private void renderList() {
         var data=new ArrayList<Object[]>();
-        for(var c:list)data.add(new Object[]{ui.store().publicNumber(c.target()),kindName(c.kind()),shortStatus(c.state())});
+        for(var c:list)data.add(new Object[]{ui.store().publicNumber(c.target()),kindName(c.kind()),shortStatus(c.state()),listAmount(c)});
         refreshing=true;
         try{
             rows(checks,data);
@@ -147,6 +153,29 @@ final class RecoveryPage extends DeskForm {
             if(index>=0)checks.setRowSelectionInterval(index,index);
         }finally{refreshing=false;}
     }
+    private String listAmount(Finance.Check result){
+        try{
+            BigDecimal value=null;
+            if("POSTED".equals(result.state())){
+                value=Store.JSON.readTree(result.summary()).required("amount").decimalValue();
+            }else if("UNPOSTED".equals(result.state())){
+                // An original quote is usable only when its saved pricing basis still matches.
+                var input=Store.JSON.readTree(result.input()).required("input");
+                if("SALE_CONFIRM".equals(result.kind())){
+                    var request=Store.JSON.treeToValue(input,Sales.ConfirmInput.class);
+                    var quote=ui.sales.quote(ui.session(),request.items());
+                    if(quote.basis().equals(request.basis()))value=quote.paid();
+                }else{
+                    var request=Store.JSON.treeToValue(input,AfterSale.ConfirmInput.class);
+                    var quote=ui.after.preview(ui.session(),request.target(),request.version(),request.input());
+                    if(quote.basis().equals(request.basis()))value=quote.net();
+                }
+            }
+            if(value!=null)return (value.signum()>0?"+":"")+money(value);
+        }catch(Exception unavailable){ /* The list still offers the original request for reconciliation. */ }
+        return ui.t("Unverified","待核实");
+    }
+
     private void buttons() {
         boolean original=current!=null && "UNPOSTED".equals(current.state());
         boolean editable=original || current!=null && "NO_INTENT".equals(current.state());

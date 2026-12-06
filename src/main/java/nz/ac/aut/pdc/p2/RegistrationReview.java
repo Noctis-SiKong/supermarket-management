@@ -1,27 +1,25 @@
 package nz.ac.aut.pdc.p2;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import javax.swing.JComboBox;
 
 /** Keeps a confirmed registration attached to its original intent until the operator starts another. */
 final class RegistrationReview {
     private final Desktop ui;
     private final StockRegistrations service;
     private final StockRegistrations.Kind kind;
-    private final JComboBox<String> recent;
+    private final DocumentPicker recent;
     private final Runnable changed;
-    private final Map<String,String> targetsByNumber=new LinkedHashMap<>();
     private StockRegistrations.State state;
     private StockRegistrations.Operation operation;
     private StockRegistrations.Receipt receipt;
     private String target,displayNumber,displayLine;
     private boolean sending,listUnavailable;
 
-    RegistrationReview(Desktop ui,StockRegistrations.Kind kind,JComboBox<String> recent,Runnable changed) {
+    RegistrationReview(Desktop ui,StockRegistrations.Kind kind,DocumentPicker recent,Runnable changed) {
         this.ui=ui;this.service=new StockRegistrations(ui.store());this.kind=kind;this.recent=recent;this.changed=changed;
     }
+
+    List<DocumentChoice> choices(){return service.choices(ui.session(),kind);}
 
     boolean drafting(){return state==null;}
     boolean pending(){return state==StockRegistrations.State.UNKNOWN;}
@@ -33,17 +31,14 @@ final class RegistrationReview {
 
     /** A new login offers the operator's most recent registration without requiring a number. */
     void restoreLatest(){
-        recent.removeAllItems();targetsByNumber.clear();operation=null;receipt=null;target=null;displayLine=null;displayNumber=null;
+        recent.removeAllItems();operation=null;receipt=null;target=null;displayLine=null;displayNumber=null;
         state=StockRegistrations.State.UNKNOWN;
         try{
-            List<String> ids=service.recent(ui.session(),kind);
-            for(String id:ids){
-                String number=ui.store().publicNumber(id);
-                targetsByNumber.put(number,id);recent.addItem(number);
-            }
+            List<DocumentChoice> entries=service.choices(ui.session(),kind);
+            recent.replace(entries);
             listUnavailable=false;
-            if(ids.isEmpty())state=null;
-            else{target=ids.get(0);recent.setSelectedIndex(0);displayNumber=recent.getItemAt(0);}
+            if(entries.isEmpty())state=null;
+            else{target=entries.get(0).id();recent.setSelectedIndex(0);displayNumber=recent.getItemAt(0);}
         }catch(RuntimeException failure){
             listUnavailable=true;
             ui.operatorError(failure,"Could not check previous entries.","未能读取本人办理记录。");
@@ -63,7 +58,6 @@ final class RegistrationReview {
         operation=op;target=op.target();receipt=null;
         state=StockRegistrations.State.UNKNOWN;sending=true;
         String label=displayNumber=ui.store().publicNumber(target);
-        targetsByNumber.put(label,target);
         if(recent.getItemCount()==0||!label.equals(recent.getItemAt(0))){
             recent.removeItem(label);recent.insertItemAt(label,0);
         }
@@ -91,8 +85,7 @@ final class RegistrationReview {
                 recent.setSelectedIndex(0);chosen=recent.getSelectedItem();
             }
             if(chosen==null){ui.message("No previous entry found.","未找到本人的登记。");return;}
-            String selected=targetsByNumber.get(chosen.toString());
-            if(selected==null)return;
+            String selected=ui.store().internalNumber(chosen.toString());
             displayNumber=chosen.toString();
             if(!selected.equals(target)){target=selected;operation=null;receipt=null;displayLine=null;}
         }

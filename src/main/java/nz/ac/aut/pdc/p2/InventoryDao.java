@@ -51,6 +51,38 @@ final class InventoryDao {
         return result;
     }
 
+    /** The document date comes only from a registered document. A prepared intent can identify
+     * its own operator’s selected item, but its preparation date cannot stand in for a business date. */
+    static List<DocumentChoice> recentEntries(Connection c,Store.Actor actor,String operation,DocumentKind kind) throws Exception {
+        String sql="SELECT i.target_id,i.canonical_input,i.content_hash,d.created_at AS registered_at "
+                +"FROM op_intent i LEFT JOIN document d ON d.document_id=i.target_id AND d.created_by=i.actor_id AND d.kind=? "
+                +"WHERE i.actor_id=? AND i.kind=? AND i.target_id<>? ORDER BY i.created_at DESC,i.request_key";
+        if(kind==DocumentKind.TRANSFER)sql+=" FETCH FIRST 50 ROWS ONLY";
+        var rows=Sql.rows(c,sql,kind.name(),actor.id(),operation,DemoData.SEED_OPENING);
+        var items=new HashMap<String,Map.Entry<String,Integer>>();
+        for(var row:rows){
+            String target=str(row,"TARGET_ID"),raw=str(row,"CANONICAL_INPUT");
+            if(raw==null||!Store.digest(raw).equals(str(row,"CONTENT_HASH")))continue;
+            var request=Store.JSON.readTree(raw);
+            if(!target.equals(request.path("target").textValue()))continue;
+            var input=request.path("input");
+            var first=input.has("lines")?input.path("lines").path(0):input;
+            String code=first.path("barcode").textValue();
+            if(code!=null && first.path("quantity").isIntegralNumber())items.put(target,Map.entry(code,first.get("quantity").intValue()));
+        }
+        var products=productsByBarcode(c,items.values().stream().map(Map.Entry::getKey).toList());
+        var choices=new ArrayList<DocumentChoice>();
+        for(var row:rows){
+            String target=str(row,"TARGET_ID");
+            var item=items.get(target);
+            var p=item==null?null:products.get(item.getKey());
+            choices.add(new DocumentChoice(target,kind,DocumentChoice.businessDate(row.get("REGISTERED_AT")),"",
+                    p==null?"Item details unavailable":p.displayName(false)+" · "+p.displayQuantity(item.getValue(),false),
+                    p==null?"商品明细待核实":p.displayName(true)+" · "+p.displayQuantity(item.getValue(),true)));
+        }
+        return List.copyOf(choices);
+    }
+
     static void require(boolean allowed, String english, String chinese) {
         if (!allowed) throw new IllegalArgumentException(english + " / " + chinese);
     }

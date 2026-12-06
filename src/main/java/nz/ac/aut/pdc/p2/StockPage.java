@@ -10,7 +10,7 @@ final class StockPage extends DeskForm {
     private final Transfers transfers;
     private final JComboBox<String> mode=named(new JComboBox<>(),"stock.mode"),pos=named(new JComboBox<>(new String[]{"W","S"}),"stock.position");
     private final JTextField barcode=field("stock.barcode",14),qty=field("stock.quantity",6),source=field("stock.source",20);
-    private final JComboBox<String> recent=named(new JComboBox<>(),"stock.recent");
+    private final DocumentPicker recent;
     private final JTextField target;
     private final RegistrationReview registration;
     private boolean transferMode;
@@ -57,12 +57,13 @@ final class StockPage extends DeskForm {
         buttons.add(cancelButton=action("stock.cancel","Cancel / clear","取消或清空",this::clear));
         buttons.add(newOpening=action("stock.new","New opening entry","新办期初登记",this::newRegistration));body.add(buttons);
         result.setEditable(false);result.setLineWrap(true);result.setWrapStyleWord(true);result.setOpaque(false);body.add(result);
-        recent.setEditable(true);target=named((JTextField)recent.getEditor().getEditorComponent(),"stock.target");
+        recent=new DocumentPicker(ui,"stock.recent",255);recent.setEditable(true);target=named((JTextField)recent.getEditor().getEditorComponent(),"stock.target");
         target.setColumns(15);
-        lookupTools=strip();lookupTools.add(entry("My recent entry numbers","本人最近办理单号",recent));
+        lookupTools=strip();lookupTools.add(entry("My recent entries","本人最近办理",recent));
         lookupTools.add(lookupButton=action("stock.lookup","Check original result","查询原办理结果",this::lookup));
         body.add(lookupTools);
         registration=new RegistrationReview(ui,StockRegistrations.Kind.OPENING,recent,this::showRegistration);
+        recent.source(()->isTransfer()?transfers.recent(ui.session()):registration.choices());
         transferMode=isTransfer();
         loadRecent();
         ui.language(()->{mode.repaint();pos.repaint();controls();render();});
@@ -75,10 +76,7 @@ final class StockPage extends DeskForm {
     }
     private void loadRecent(){
         if(!isTransfer()){registration.restoreLatest();return;}
-        recent.removeAllItems();
-        List<String> ids=ui.store().read(ui.session(),(c,a)->Sql.rows(c,"SELECT target_id FROM op_intent WHERE actor_id=? AND kind='TRANSFER' ORDER BY created_at DESC FETCH FIRST 50 ROWS ONLY",a.id())
-                .stream().map(r->(String)r.get("TARGET_ID")).toList());
-        ids.forEach(id->recent.addItem(ui.store().publicNumber(id)));
+        recent.replace(transfers.recent(ui.session()));
     }
     private void newRegistration(){
         registration.newEntry();opening=null;balances=List.of();render();controls();barcode.requestFocusInWindow();

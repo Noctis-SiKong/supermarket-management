@@ -73,6 +73,13 @@ public final class Transfers {
         });
     }
 
+    List<DocumentChoice> recent(Store.Session session){
+        return store.read(session,(c,a)->{
+            role(a,"MANAGER","CLERK");
+            return InventoryDao.recentEntries(c,a,"TRANSFER",DocumentKind.TRANSFER);
+        });
+    }
+
     /** A consistent read under the same target guard as posting. It never starts a retry. */
     Check lookup(Store.Session session,String target,Operation expected){
         var guard=store.reserve(target);

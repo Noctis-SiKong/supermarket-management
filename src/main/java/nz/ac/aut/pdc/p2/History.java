@@ -20,8 +20,9 @@ public final class History {
         java.time.LocalDate date=businessDate(text);
         String term=store.internalNumber(text).toUpperCase(Locale.ROOT);
         return store.read(session,(c,a)->{
-            String q="SELECT "+HEAD+" FROM document d WHERE 1=1 ";
+            String q="SELECT "+HEAD+" FROM document d WHERE (d.kind<>'RECEIPT' OR d.status<>'DRAFT' OR d.created_by=?) ";
             var args=new ArrayList<Object>();
+            args.add(a.id());
             if(kind!=null){
                 q+="AND d.kind=? ";args.add(kind.name());
             } else if(date!=null){
@@ -47,6 +48,12 @@ public final class History {
             var header=Sql.one(c,"SELECT "+HEAD+" FROM document d WHERE d.document_id=?"+(clerk?" AND "+OWN:""),
                     clerk?new Object[]{id,a.id(),a.id(),a.id()}:new Object[]{id});
             if(header.isEmpty()) throw new SecurityException("Document unavailable for this account / 当前账号无法查看该单据");
+            long lastVisible=Long.MAX_VALUE;
+            if("RECEIPT".equals(header.get("KIND"))){
+                var receipt=Receipt.load(c,id);
+                Receipt.readAccess(a,receipt);
+                if(Receipt.awaitingAnotherCorrector(a,receipt))lastVisible=receipt.returnedVersion()+1;
+            }
             var lines=Sql.rows(c,"SELECT l.*,s.product_name_snapshot,s.unit_snapshot,s.unit_price_snapshot,s.gross_amount,s.discount_amount,s.paid_amount,"
                     +"s.product_name_en_snapshot,s.product_name_zh_snapshot,s.unit_en_snapshot,s.unit_zh_snapshot,"
                     +"s.promotion_snapshot FROM doc_line l LEFT JOIN sale_line s ON s.line_id=l.line_id WHERE l.document_id=? ORDER BY l.line_id",id);
@@ -79,7 +86,12 @@ public final class History {
                 var loss=Sql.one(c,"SELECT loss_id,origin,source_position,disposition AS actual_disposition,disposition_state FROM loss_record WHERE source_line_id=?",l.get("LINE_ID"));
                 l.putAll(loss);
             }
-            var events=Sql.rows(c,"SELECT event_id,version,action,actor_id,occurred_at,detail_snapshot FROM doc_event WHERE document_id=? ORDER BY version",id);
+            var events=Sql.rows(c,"SELECT event_id,version,action,actor_id,occurred_at,detail_snapshot FROM doc_event "
+                    +"WHERE document_id=? AND version<=? ORDER BY version",id,lastVisible);
+            if("RECEIPT".equals(header.get("KIND"))){
+                for(var event:events)if(List.of("SAVE_DRAFT","SAVE_CORRECTION").contains(event.get("ACTION"))
+                        && !a.id().equals(event.get("ACTOR_ID")))event.remove("DETAIL_SNAPSHOT");
+            }
             if("AFTERSALE".equals(header.get("KIND")))attachClosingBalances(lines,events);
             if(clerk && "AFTERSALE".equals(header.get("KIND"))) {
                 // A trace is auditable. Looking up the clerk's own document must not redisclose a customer's voucher.

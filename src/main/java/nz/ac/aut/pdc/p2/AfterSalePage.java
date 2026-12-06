@@ -7,7 +7,7 @@ import javax.swing.*;
 
 /** Original-sale fields are attached to the view only after the voucher service authorizes disclosure. */
 final class AfterSalePage extends DeskForm {
-    private final JTextField draft = field("after.id", 32), voucher=field("after.voucher",18);
+    private final JTextField draft, voucher=field("after.voucher",18);
     private final JTextField qty=field("after.qty",3), reason=field("after.reason",17), disposition=field("after.disposition",18);
     private final JTextField replacement=field("after.replacement",9), outQty=field("after.outQty",3);
     private final JCheckBox opened=new JCheckBox(), quality=new JCheckBox();
@@ -29,7 +29,11 @@ final class AfterSalePage extends DeskForm {
     AfterSalePage(Desktop ui) {
         super(ui,"After-sales","售后");
         JPanel top=strip();
-        top.add(entry("Draft number","草稿号",draft));
+        var drafts=new DocumentPicker(ui,"after.drafts",240);
+        drafts.setEditable(true);
+        draft=named((JTextField)drafts.getEditor().getEditorComponent(),"after.id");
+        drafts.source(()->ui.after.drafts(ui.session()));
+        top.add(entry("My drafts / draft number","我的草稿／草稿号",drafts));
         top.add(action("after.open","Open draft","打开草稿",()->resume(draft.getText().trim(),null)));
         top.add(action("after.new","New after-sales","新售后",()-> {
             if(completed || surrenders.isEmpty() || ui.confirm("Leave this form and open a new case?","离开本表单并办理新售后？"))

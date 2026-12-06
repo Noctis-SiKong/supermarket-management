@@ -41,11 +41,13 @@ final class StockRegistrations {
     }
 
     List<String> recent(Store.Session session,Kind kind){
+        return choices(session,kind).stream().map(DocumentChoice::id).toList();
+    }
+
+    List<DocumentChoice> choices(Store.Session session,Kind kind){
         return store.read(session,(c,a)->{
             authorize(a,kind);store.hit("STOCK_REGISTRATION_LIST");
-            return Sql.rows(c,"SELECT target_id FROM op_intent WHERE actor_id=? AND kind=? AND target_id<>? "+
-                    "ORDER BY created_at DESC,request_key",a.id(),kind.name(),DemoData.SEED_OPENING)
-                    .stream().map(r->str(r,"TARGET_ID")).toList();
+            return InventoryDao.recentEntries(c,a,kind.name(),kind==Kind.OPENING?DocumentKind.OPENING:DocumentKind.LOSS);
         });
     }
     Check lookup(Store.Session session,Kind kind,String target,Operation expected){
