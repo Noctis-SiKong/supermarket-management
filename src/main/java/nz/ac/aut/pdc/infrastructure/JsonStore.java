@@ -84,11 +84,15 @@ public final class JsonStore implements SubmissionPort, AutoCloseable {
                 Path recoveryTemp = root.resolve("recovery.next.json");
                 writeForced(recoveryTemp, JsonCodec.write(state).getBytes(StandardCharsets.UTF_8));
                 beforeReplace.run(recoveryTemp);
-                Files.move(recoveryTemp, current, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                SnapshotReplacement.RECOVERY.install(recoveryTemp, current);
             } else if (!Files.exists(current) && !preconfiguredAccounts.isEmpty()) {
                 save(state);
             }
-        } catch (Exception e) { writerLock.release(); lockChannel.close(); throw new IOException("RECOVERY_WRITE_BLOCKED: validate snapshot and attachments before recovery", e); }
+        } catch (Exception e) {
+            // Closing the channel also releases the writer lock, including after an interrupted recovery.
+            try { lockChannel.close(); } catch (IOException closeFailure) { e.addSuppressed(closeFailure); }
+            throw new IOException("RECOVERY_WRITE_BLOCKED: validate snapshot and attachments before recovery", e);
+        }
     }
     private WorkingCopy baseline() { return new WorkingCopy(UUID.randomUUID().toString(), state.lastCommitOrdinal(), state.records()); }
     private Result<ActorContext> actor(OperationContext op) {
@@ -205,10 +209,10 @@ public final class JsonStore implements SubmissionPort, AutoCloseable {
         if (Files.exists(current)) {
             Path backupTemp = root.resolve("previous.next.json");
             writeForced(backupTemp, Files.readAllBytes(current));
-            Files.move(backupTemp, root.resolve("previous.json"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            SnapshotReplacement.PREVIOUS.install(backupTemp, root.resolve("previous.json"));
         }
         beforeReplace.run(temp);
-        Files.move(temp, current, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        SnapshotReplacement.CURRENT.install(temp, current);
     }
     private static void writeForced(Path path, byte[] bytes) throws IOException {
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
