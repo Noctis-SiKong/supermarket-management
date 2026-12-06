@@ -23,27 +23,50 @@ final class CorrectionEditFixture {
     final Path betaPath,gammaPath;
     final Receipt service;
 
-    private CorrectionEditFixture(GuiDriver driver,boolean extraImage)throws Exception {
+    record Checkpoint(String id,String line,String round,String slot,long writerPid,String savedLedger) {}
+
+    private CorrectionEditFixture(GuiDriver driver,boolean extraImage,Checkpoint original)throws Exception {
         g=driver;
         service=new Receipt(g.ui.store());
-        Path alphaPath=ticket("alpha","甲",3,new Color(31,106,151));
-        betaPath=ticket("beta","乙",2,new Color(26,127,80));
-        gammaPath=ticket("gamma","丙",1,new Color(155,77,46));
+        Path alphaPath=g.output.resolve("delivery-alpha.png");
+        betaPath=g.output.resolve("delivery-beta.png");gammaPath=g.output.resolve("delivery-gamma.png");
+        if(original==null){
+            ticket("alpha","甲",3,new Color(31,106,151));
+            ticket("beta","乙",2,new Color(26,127,80));
+            ticket("gamma","丙",1,new Color(155,77,46));
+        }
         alpha=Files.readAllBytes(alphaPath);beta=Files.readAllBytes(betaPath);gamma=Files.readAllBytes(gammaPath);
-        var s=g.ui.store().login("manager.demo","DemoManager26");
-        try {
-            g.ui.inventory.opening(s,Store.key(),g.ui.store().number("OPEN"),new Inventory.StockForm(CODE,"W",3,"交接清单"));
-            id=createReturned(s,"clerk.a",CODE,3,ORIGINAL_NOTE,alphaPath,extraImage);
-            var submitted=service.open(s,id);
-            line=submitted.form().lines().get(0).id();slot=submitted.form().images().get(0).id();round=submitted.round();
-        } finally { g.ui.store().logout(s); }
+        if(original==null){
+            var s=g.ui.store().login("manager.demo","DemoManager26");
+            try {
+                g.ui.inventory.opening(s,Store.key(),g.ui.store().number("OPEN"),new Inventory.StockForm(CODE,"W",3,"交接清单"));
+                id=createReturned(s,"clerk.a",CODE,3,ORIGINAL_NOTE,alphaPath,extraImage);
+                var submitted=service.open(s,id);
+                line=submitted.form().lines().get(0).id();slot=submitted.form().images().get(0).id();round=submitted.round();
+            } finally { g.ui.store().logout(s); }
+        } else {
+            id=original.id();line=original.line();slot=original.slot();round=original.round();
+            g.check(ProcessHandle.current().pid()!=original.writerPid(),"Saved in JVM "+original.writerPid()
+                    +"; reopened the original Derby store in JVM "+ProcessHandle.current().pid());
+            g.check(Store.json(ledger("after process restart")).equals(original.savedLedger()),
+                    "Reopened accounts match the independent ledger recorded immediately after saving");
+        }
         g.click("language.zh");g.login("clerk.a");g.click("nav.inventory");open(id);g.row("receipt.lines",0);
         g.log("Fixture account clerk.a, original "+id+", round "+round+", line "+line+", barcode "+CODE+", slot "+slot
                 +", image A SHA-256 "+ReceiptImage.hash(alpha)+", B "+ReceiptImage.hash(beta)+", C "+ReceiptImage.hash(gamma));
     }
-    static CorrectionEditFixture create(GuiDriver g,boolean extraImage)throws Exception{return new CorrectionEditFixture(g,extraImage);}
+    static CorrectionEditFixture create(GuiDriver g,boolean extraImage)throws Exception{return new CorrectionEditFixture(g,extraImage,null);}
 
-    private Path ticket(String file,String label,int quantity,Color marker)throws Exception {
+    void recordCheckpoint(CorrectionEditLedger saved)throws Exception {
+        var checkpoint=new Checkpoint(id,line,round,slot,ProcessHandle.current().pid(),Store.json(saved));
+        Files.writeString(g.output.resolve("saved-receipt.json"),Store.json(checkpoint));
+    }
+    static CorrectionEditFixture reopen(GuiDriver g)throws Exception {
+        var saved=Store.JSON.readValue(Files.readString(g.output.resolve("saved-receipt.json")),Checkpoint.class);
+        return new CorrectionEditFixture(g,false,saved);
+    }
+
+    Path ticket(String file,String label,int quantity,Color marker)throws Exception {
         var img=new BufferedImage(420,172,BufferedImage.TYPE_INT_RGB);
         Graphics2D p=img.createGraphics();
         try {

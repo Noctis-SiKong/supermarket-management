@@ -7,20 +7,28 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.*;
 
-/** Operates the returned receipt through both queries and compares the form with its actual Derby commit points. */
+/** Operates the returned receipt through the desktop queries and compares the form with its Derby commit points. */
 public final class CorrectionEditProbe {
     private final GuiDriver g;
     private final CorrectionEditFixture f;
-    private CorrectionEditProbe(GuiDriver g)throws Exception{this.g=g;f=CorrectionEditFixture.create(g,false);}
+    private CorrectionEditProbe(GuiDriver g)throws Exception{
+        this.g=g;f=g.stage.endsWith("-reopen")?CorrectionEditFixture.reopen(g):CorrectionEditFixture.create(g,false);
+    }
     public static void main(String[] args){
         GuiDriver.launch(args,(g,stage)->new CorrectionEditProbe(g).run(stage));
     }
     private void run(String stage)throws Exception {
-        if(stage.equals("correction-typed")){typedQuantity();return;}
+        if(stage.endsWith("-reopen")){
+            var saved=f.ledger("reopened saved correction");
+            checkSaved(saved,4,"NEEDS_CORRECTION",2,CorrectionEditFixture.NOTE,f.beta);
+            reviewSavedAndApprove(saved);return;
+        }
+        boolean current=stage.startsWith("correction-current-");
+        if(stage.equals("correction-typed")||stage.equals("correction-current-typed")){typedQuantity(current);return;}
         String other=stage.equals("correction-foreign")?f.foreign():null;
         f.edit();
-        if(stage.equals("correction-cancel-returned")||stage.equals("correction-cancel-saved")){
-            cancel(stage.endsWith("-saved"));return;
+        if(stage.endsWith("-cancel-returned")||stage.endsWith("-cancel-saved")){
+            cancel(stage.endsWith("-saved"),current);return;
         }
         f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);
         shot("before-query-unsaved-B");
@@ -30,6 +38,23 @@ public final class CorrectionEditProbe {
             for(int i=1;i<=2;i++){
                 g.click("receipt.refresh");unchanged(before,"after refresh "+i);logVisible();
                 f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);
+            }
+        }else if(stage.equals("correction-current-direct")||stage.equals("correction-current-after-refresh")){
+            if(stage.equals("correction-current-after-refresh")){
+                g.click("receipt.refresh");
+                unchanged(before,"after refresh before opening current number");
+                f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);
+                logVisible();
+                shot("after-refresh-before-open");
+            }
+            for(int i=1;i<=2;i++){
+                openCurrent();
+                unchanged(before,"after opening current number "+i);
+                logVisible();shot("after-open-current-"+i);
+                f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);
+                g.check(g.edt(()->f.page().view.version()==before.version()&&f.round.equals(f.page().view.round())
+                        &&g.ui.actor().id().equals("clerk.a")),"Current account, original round and version still match");
+                f.verifyOriginal(f.beta);
             }
         }else if(stage.equals("correction-missing")||stage.equals("correction-foreign")){
             var foreignBefore=other==null?null:CorrectionEditLedger.read(g.db,other,"82000001");
@@ -56,7 +81,19 @@ public final class CorrectionEditProbe {
         shot("after-query-unsaved-B");
         reviewerSeesAlpha();
         unchanged(before,"after viewing unsaved B and reviewer checking A");
-        savedAndApproved(before,other);
+        var saved=saveCorrection(before,other);
+        if(current){
+            f.recordCheckpoint(saved);
+            g.log("Saved original "+f.id+"; this process now closes. The reopen stage uses the same store.");
+        }else{
+            f.open(f.id);
+            reviewSavedAndApprove(saved);
+        }
+    }
+    private void openCurrent()throws Exception{
+        g.check(g.read("receipt.id").equals(f.id),"Original number still in the field: "+f.id);
+        g.log("Click Open receipt with this unchanged number");
+        g.click("receipt.open");
     }
     private String failedOpen(String target,boolean zh)throws Exception {
         if(target.equals(CorrectionEditFixture.MISSING)){
@@ -71,15 +108,17 @@ public final class CorrectionEditProbe {
         f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);
         return feedback;
     }
-    private void typedQuantity()throws Exception{
+    private void typedQuantity(boolean current)throws Exception{
         f.edit();g.type("receipt.quantity","0017");
-        var before=f.ledger("before unapplied quantity refresh");
+        var before=f.ledger("before querying with unapplied quantity");
+        checkSaved(before,3,"NEEDS_CORRECTION",3,CorrectionEditFixture.ORIGINAL_NOTE,f.alpha);
         for(int i=1;i<=2;i++){
-            g.click("receipt.refresh");
+            if(current)openCurrent();else g.click("receipt.refresh");
             f.showForm(2,CorrectionEditFixture.NOTE,f.beta,true);
             g.check(g.read("receipt.quantity").equals("0017"),"Unapplied text 0017 unchanged, selected line still 2");
-            unchanged(before,"after unapplied quantity refresh "+i);
+            unchanged(before,"after query "+i+" with unapplied quantity");
         }
+        if(current){logVisible();f.verifyOriginal(f.beta);}
         shot("after-query-unapplied-text");g.click("receipt.edit");
         f.showForm(17,CorrectionEditFixture.NOTE,f.beta,true);
         unchanged(before,"after explicitly applying quantity to the form only");
@@ -94,7 +133,7 @@ public final class CorrectionEditProbe {
                     "Reviewer's independent session has only the submitted 3 / A on original line, form version "+review.formVersion());
         } finally{g.ui.store().logout(manager);}
     }
-    private void savedAndApproved(CorrectionEditLedger before,String other)throws Exception{
+    private CorrectionEditLedger saveCorrection(CorrectionEditLedger before,String other)throws Exception{
         var foreign=other==null?null:CorrectionEditLedger.read(g.db,other,"82000001");
         g.click("receipt.save");
         var saved=f.ledger("after one explicit save");
@@ -108,7 +147,10 @@ public final class CorrectionEditProbe {
                     &&current.events().equals(foreign.events())&&current.blobs().equals(foreign.blobs())&&current.slots().equals(foreign.slots()),
                     "A's explicit save did not change B's document, events, requests or image versions");
         }
-        f.open(f.id);f.showForm(2,CorrectionEditFixture.NOTE,f.beta,false);f.verifyOriginal(f.beta);
+        return saved;
+    }
+    private void reviewSavedAndApprove(CorrectionEditLedger saved)throws Exception{
+        f.showForm(2,CorrectionEditFixture.NOTE,f.beta,false);f.verifyOriginal(f.beta);
         shot("reopened-saved-B");unchanged(saved,"after reopening saved B");
         reviewerSeesAlpha();g.click("receipt.submit");
         var submitted=f.ledger("after same-number resubmission");
@@ -130,6 +172,8 @@ public final class CorrectionEditProbe {
         g.click("receipt.lookup");
         String replay=f.service.approve(g.ui.session(),key,f.id,5,"按送审票据核实");
         g.check(replay.equals(original.get("RECEIPT_SNAPSHOT")),"Original approval replayed with same key "+key+" and receipt "+replay);
+        g.check(Arrays.equals(f.service.readImage(g.ui.session(),f.id,2,1),f.alpha),
+                "Manager can still read A from original submitted version 2, slot 1: "+ReceiptImage.hash(f.alpha));
         unchanged(approved,"after original approval replay");
     }
     private void step(CorrectionEditLedger prior,CorrectionEditLedger next,String action,int newImages,int movements)throws Exception{
@@ -157,15 +201,16 @@ public final class CorrectionEditProbe {
     private void unchanged(CorrectionEditLedger before,String label)throws Exception{
         g.check(before.equals(f.ledger(label)),label+" preserved the entire document, both accounting locations, images, events, receipts and D2");
     }
-    private void cancel(boolean previouslySaved)throws Exception{
+    private void cancel(boolean previouslySaved,boolean current)throws Exception{
         if(previouslySaved){
             g.click("receipt.save");f.edit(1,"再次核对，暂记 1 件",f.gammaPath);
         }
         int units=previouslySaved?1:2;String explanation=previouslySaved?"再次核对，暂记 1 件":CorrectionEditFixture.NOTE;
         byte[] modified=previouslySaved?f.gamma:f.beta;
-        var before=f.ledger("before failed open and cancellation");
-        f.open(CorrectionEditFixture.MISSING);f.showForm(units,explanation,modified,true);
-        unchanged(before,"after failed open before cancel");
+        var before=f.ledger("before opening and cancellation");
+        if(current)openCurrent();else f.open(CorrectionEditFixture.MISSING);
+        f.showForm(units,explanation,modified,true);
+        unchanged(before,"after query before cancel");
         AtomicBoolean declined=new AtomicBoolean();
         g.edt(()->{
             var choose=new Timer(35,null);
@@ -193,7 +238,9 @@ public final class CorrectionEditProbe {
             var page=f.page();int i=page.table.getSelectedRow();
             return "account="+g.ui.actor().id()+" number="+page.target.getText()+" rows="+page.table.getRowCount()
                     +" selected="+i+" delivered="+(i<0?"-":page.table.getValueAt(i,2))+" quantityField="+page.quantity.getText()
-                    +" note=["+page.note.getText()+"] imageStatus=["+page.manifest.getText()+"]";
+                    +" note=["+page.note.getText()+"] imageStatus=["+page.manifest.getText()+"]"
+                    +" slot="+page.slots.get(page.images.getSelectedIndex()).id()
+                    +" displayedOriginalSHA256="+ReceiptImage.hash(page.image(page.images.getSelectedIndex()));
         }));
     }
     private void shot(String name)throws Exception{
