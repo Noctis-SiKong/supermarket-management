@@ -12,6 +12,8 @@ The comparison baseline is the reviewed screenshot at `a33b256fbb7a5e2e37c96e1e4
 
 ## Changes and checks
 
+The local Oil UI skill (`0.1.0-local`, skill file SHA-256 `2F78E886394834DB71BD7925701515504276DF3F6786D22A0801FEBE396EE358`) supplied the comparison and screenshot workflow. The designer also consulted Anthropic's public Frontend Design skill at revision `41bbe19d1a1a7eaab5e7bb9050a417e5c6cffc8f` (file SHA-256 `D91970639E9F5C37682AC7AB60094D35F1C7C1F38D731BD56396563AEE10C1D3`). Its subject-specific design guidance informed the choice of an actual store counter's customer amount display as the layout reference. The candidate gives the amount, payment status and next action the full top row. The lower area keeps scanning and checking basket lines available during the same transaction.
+
 | Item | Actual change or observation |
 | --- | --- |
 | Application source | The [unified patch](checkout.patch) changes only `src/main/java/nz/ac/aut/pdc/p2/CheckoutPage.java` in an isolated copy of the reviewed source. It changes the summary, lookup and basket layout, colour, sizing and product selection renderer. |
