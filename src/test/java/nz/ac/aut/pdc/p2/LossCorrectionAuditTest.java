@@ -17,6 +17,52 @@ public class LossCorrectionAuditTest {
                 Sql.count(c,"SELECT COUNT(*) FROM loss_correction"),Sql.count(c,"SELECT COUNT(*) FROM stock_entry"),
                 Sql.balance(c,ITEM,"W"),Sql.balance(c,ITEM,"S")));
     }
+    @Test public void dispositionAddsNoSecondStockIssueAndVoidingTheOriginalRejectsAPreviewedCorrection() {
+        Path dir = temp.getRoot().toPath().resolve("store");
+        try (Store store = Store.open(dir); Store other = Store.open(dir)) {
+            var manager = store.login("manager.demo", "DemoManager26");
+            var admin = other.login("admin.demo", "DemoAdmin26");
+            var losses = new Loss(store);
+            var edits = new Loss(other);
+            String registrationKey = Store.key();
+            losses.record(manager, registrationKey, LOSS, new Loss.Form(ITEM, "W", 2, "Torn packs", "Hold for disposal", true));
+            var recorded = counts(store, manager);
+            var original = losses.open(manager, LOSS);
+            String dispositionKey = Store.key();
+            losses.dispose(manager, dispositionKey, LOSS, original.version(), "Recycled");
+            var disposed = counts(store, manager);
+            assertEquals(recorded.get(0) + 1, disposed.get(0).longValue());
+            assertEquals(recorded.subList(1, 5), disposed.subList(1, 5));
+            assertEquals(List.of(8L, 5L), disposed.subList(3, 5));
+
+            var effective = edits.open(admin, LOSS);
+            assertEquals("Recycled", effective.disposition());
+            var stale = new Loss.Correction(LOSS, effective.version(), "W", 1, "Second count", "Recycled");
+            assertEquals(1, edits.previewCorrection(admin, stale).warehouseDelta());
+            var reversals = new Reversal(store);
+            var plan = reversals.preview(manager, LOSS);
+            assertTrue(plan.obstacles().isEmpty());
+            String reversalKey = Store.key();
+            reversals.confirm(manager, reversalKey, UNDO, LOSS, plan.version(), "Loss registered in error");
+            var reversed = counts(store, manager);
+            assertEquals(List.of(10L, 5L), reversed.subList(3, 5));
+            assertEquals(disposed.get(2) + 1, reversed.get(2).longValue());
+
+            String refusedKey = Store.key();
+            assertThrows(IllegalArgumentException.class, () -> edits.previewCorrection(admin, stale));
+            assertThrows(IllegalArgumentException.class, () -> edits.correct(admin, refusedKey, ADJUST, stale));
+            assertEquals(reversed, counts(store, manager));
+            store.read(manager, (connection, actor) -> {
+                assertEquals(0, Sql.count(connection, "SELECT COUNT(*) FROM op_result WHERE request_key=?", refusedKey));
+                assertEquals(0, Sql.count(connection, "SELECT COUNT(*) FROM document WHERE document_id=?", ADJUST));
+                assertEquals(1, Sql.count(connection, "SELECT COUNT(*) FROM doc_event WHERE document_id=? AND action='DISPOSE'", LOSS));
+                return null;
+            });
+            System.out.printf("Original loss %s request %s; disposal %s; reversal %s request %s; refused correction %s. " +
+                    "Snapshots [ordinal,corrections,stock rows,W,S]: registered=%s disposed=%s reversed=%s after refusal=%s%n",
+                    LOSS, registrationKey, dispositionKey, UNDO, reversalKey, refusedKey, recorded, disposed, reversed, counts(store, manager));
+        }
+    }
     @Test public void reversingAnEffectiveCorrectionRejectsAnOldDispositionEditAndKeepsItsLineage()throws Exception {
         Path dir=temp.getRoot().toPath().resolve("store");
         String recordKey=Store.key(),correctKey=Store.key(),reverseKey=Store.key(),staleKey=Store.key(),newKey=Store.key();
