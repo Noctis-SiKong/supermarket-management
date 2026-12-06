@@ -19,7 +19,7 @@ param(
     [string]$EvidenceDirectory,
     [string]$Revision = $env:P2_SOURCE_REVISION,
     [scriptblock]$GradingLaunch,
-    [ValidateSet('All','Workday','Sales','Inventory')][string]$Suite = 'All',
+    [ValidateSet('All','Workday','Sales','Inventory','StockRecovery')][string]$Suite = 'All',
     [switch]$SkipBuild,
     [switch]$Offline
 )
@@ -69,6 +69,17 @@ try {
     if (!$commit -and (Test-Path -LiteralPath (Join-Path $project '.git'))) { $commit = git -C $project rev-parse HEAD }
     if (!$commit) { $commit = 'unregistered source copy' }
     "Git $commit | packaged SHA-256 $((Get-FileHash -LiteralPath $jar.FullName).Hash) | $java" | Set-Content -LiteralPath $manifest -Encoding UTF8
+    if ($Suite -in 'All','Inventory','StockRecovery') {
+        foreach ($kind in 'opening','loss') {
+            foreach ($branch in 'send','rollback','next') {
+                Invoke-GuiCase StockRegistrationGuiProbe "stock-recovery/$kind-$branch" @("$kind-$branch")
+            }
+            Invoke-GuiCase StockRegistrationGuiProbe "stock-recovery/$kind-lost" @("$kind-lost","$kind-reopen")
+            Invoke-GuiCase StockRegistrationGuiProbe "stock-recovery/$kind-unknown" @("$kind-unknown","$kind-reopen-unknown")
+        }
+        Invoke-GuiCase StockRegistrationGuiProbe 'stock-recovery/opening-roles' @('opening-roles')
+        Invoke-GuiCase StockRegistrationGuiProbe 'stock-recovery/loss-dispose' @('loss-dispose')
+    }
     if ($Suite -in 'All','Workday') {
         Invoke-GuiCase GuiWorkdayRoutes 'workplace/grading' @('grade-start','grade-reopen')
         foreach ($branch in 'no-intent','rollback','lost','pending','changed') {

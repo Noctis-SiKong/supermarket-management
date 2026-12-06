@@ -178,7 +178,9 @@ public final class InventoryGuiProbe {
         g.check(g.read("history.detail").contains("manager.demo")&&counter()==before,"Manager traces original operator; reads and cancellation add no commit");balances(cloth,2,0);
     }
     void discrepancy()throws Exception{
-        login("manager.demo");addProduct(cloth,"青禾抹布","4");opening(cloth,5);g.combo("stock.position","S");g.type("stock.quantity","5");g.click("stock.preview");g.click("stock.confirm");balances(cloth,5,5);
+        login("manager.demo");addProduct(cloth,"青禾抹布","4");opening(cloth,5);
+        g.click("stock.new");g.type("stock.barcode",cloth);g.type("stock.source","开店交接清单");g.combo("stock.position","S");
+        g.type("stock.quantity","5");g.click("stock.preview");g.click("stock.confirm");balances(cloth,5,5);
         relog("clerk.a");String tr=transfer(cloth,5);g.click("nav.checkout");g.type("sale.search",cloth);g.click("sale.find");g.type("sale.qty","2");g.click("sale.add");g.click("sale.confirm");
         String sale=g.read("sale.document").split(" ")[0];balances(cloth,0,8);relog("manager.demo");long before=counter();g.click("nav.history");
         for(String id:List.of(tr,sale)){g.type("history.query",id);g.click("history.find");g.click("history.open");g.check(g.read("history.detail").contains("clerk.a"),"Source "+id+" points to clerk.a");g.click("history.back");}
