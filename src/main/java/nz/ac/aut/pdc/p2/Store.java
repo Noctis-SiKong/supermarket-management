@@ -62,6 +62,24 @@ public final class Store implements AutoCloseable {
 
     public static String key() { return UUID.randomUUID().toString(); }
     public static String id(String prefix) { return prefix+"-"+key(); }
+    public String number(String prefix) {
+        // Reserving a readable label never implies that a customer has paid or that a document exists.
+        return transaction(Connection.TRANSACTION_READ_COMMITTED,c->BusinessNumbers.available(c,prefix));
+    }
+    public String publicNumber(String internal) {
+        if(!BusinessNumbers.legacy(internal))return internal;
+        return transaction(Connection.TRANSACTION_READ_COMMITTED,c->{
+            var row=Sql.one(c,"SELECT public_id FROM number_alias WHERE internal_id=?",internal);
+            return (String)row.getOrDefault("PUBLIC_ID","—");
+        });
+    }
+    public String internalNumber(String displayed) {
+        if(displayed==null || !displayed.matches("[A-Z]{1,12}-[0-9]{6,}"))return displayed;
+        return transaction(Connection.TRANSACTION_READ_COMMITTED,c->{
+            var row=Sql.one(c,"SELECT internal_id FROM number_alias WHERE public_id=?",displayed);
+            return (String)row.getOrDefault("INTERNAL_ID",displayed);
+        });
+    }
     public static String json(Object input) {
         try {return JSON.writeValueAsString(input);}
         catch(Exception e) {throw new IllegalArgumentException("Invalid operation input / 输入无法编码",e);}
@@ -128,6 +146,7 @@ public final class Store implements AutoCloseable {
                 Sql.update(c,"INSERT INTO op_result(request_key,commit_ordinal,completed_at,receipt_snapshot) VALUES (?,?,?,'')",key,next,time);
                 String snapshot=Objects.requireNonNull(action.apply(new Tx(c,a,key,target,next,time)));
                 String pointer=Sql.one(c,"SELECT document_id FROM document WHERE document_id=?",target).isEmpty()?null:target;
+                if(pointer!=null)BusinessNumbers.registerSourceLines(c,target);
                 Sql.update(c,"UPDATE op_result SET receipt_snapshot=?,document_id=? WHERE request_key=?",snapshot,pointer,key);
                 Sql.update(c,"UPDATE commit_counter SET last_ordinal=? WHERE singleton_id=1",next);
                 hit("BEFORE_BUSINESS_COMMIT");
@@ -181,6 +200,7 @@ public final class Store implements AutoCloseable {
             for(String field:List.of("version","expectedVersion","draftVersion")) if(node.hasNonNull(field)) {version=node.get(field).asLong();break;}
             Sql.update(c,"INSERT INTO op_intent(request_key,kind,actor_id,canonical_input,content_hash,target_id,draft_id,expected_version,created_at) VALUES (?,?,?,?,?,?,?,?,?)",
                     key,kind,a.id(),envelope,digest(envelope),target,h.get("DOCUMENT_ID"),version,Timestamp.from(Instant.now()));
+            BusinessNumbers.register(c,target);
             if(replaces!=null && Sql.update(c,"UPDATE op_intent SET superseded_by=? WHERE request_key=? AND superseded_by IS NULL",key,replaces)!=1)
                 throw new IllegalStateException("Original request changed / 原请求已更新");
             hit("BEFORE_INTENT_COMMIT"); return null;

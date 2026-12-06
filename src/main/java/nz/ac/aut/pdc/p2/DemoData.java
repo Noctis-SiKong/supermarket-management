@@ -19,17 +19,19 @@ final class DemoData {
             try(var rs=c.getMetaData().getTables(null,"APP","%",new String[]{"TABLE"})){
                 if(rs.next()) throw new IllegalStateException("Unexpected tables in bootstrap");
             }
-            Sql.schema(c); InventorySchema.create(c); SalesSchema.create(c);
+            Sql.schema(c); InventorySchema.create(c); SalesSchema.create(c); SchemaV2.create(c);
             Sql.update(c,"INSERT INTO commit_counter VALUES(1,0)");
-            Sql.update(c,"INSERT INTO seed_state VALUES(1,1,1,?,'SCHEMA')",LocalDate.now(Startup.BUSINESS_ZONE));
+            Sql.update(c,"INSERT INTO seed_state VALUES(1,2,1,?,'SCHEMA')",LocalDate.now(Startup.BUSINESS_ZONE));
             c.commit(); Startup.checkpoint.accept("SCHEMA");
         }
         var state=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
         int stage=Arrays.asList(STAGES).indexOf(state.get("STAGE"));
-        if(stage<0 || !Integer.valueOf(1).equals(state.get("SCHEMA_VERSION")) || !Integer.valueOf(1).equals(state.get("DATASET_VERSION")))
+        int schema=((Number)state.get("SCHEMA_VERSION")).intValue();
+        if(stage<0 || (schema!=1 && schema!=2) || !Integer.valueOf(1).equals(state.get("DATASET_VERSION")))
             throw new IllegalStateException("Unsupported bootstrap version");
         LocalDate date=((java.sql.Date)state.get("SEED_DATE")).toLocalDate();
         validateProgress(c,stage);
+        if(schema==1){SchemaV2.upgrade(c);c.commit();}
         for(int i=stage+1;i<STAGES.length;i++) {
             switch(STAGES[i]) {
                 case "CATALOG" -> catalog(c);
@@ -69,6 +71,7 @@ final class DemoData {
                 {"82000003","晴湾水杯","件","8.00"},{"82000004","晴湾随行杯","件","10.00"}};
         for(String[] p:products)
             Sql.update(c,"INSERT INTO product VALUES(?,1,?,?,?,NULL)",p[0],p[1],p[2],new BigDecimal(p[3]));
+        SchemaV2.seedLabels(c);
     }
 
     private static void confirmed(Connection c,String id,String kind,String actor,Timestamp time,String reason) throws Exception {

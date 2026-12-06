@@ -5,6 +5,11 @@ import java.util.List;
 
 final class InventorySchema {
     private InventorySchema() {}
+    static void productText(Connection c) throws java.sql.SQLException {
+        try(var ddl=c.createStatement()){
+            ddl.executeUpdate("CREATE TABLE PRODUCT_TEXT(BARCODE VARCHAR(14) NOT NULL REFERENCES PRODUCT, LOCALE_CODE CHAR(2) NOT NULL CHECK(LOCALE_CODE IN ('EN','ZH')), NAME VARCHAR(256), UNIT VARCHAR(64), PRIMARY KEY(BARCODE,LOCALE_CODE))");
+        }
+    }
     static void create(Connection c) throws Exception {
         for (String ddl: List.of(
             "CREATE TABLE RECEIPT (DOCUMENT_ID VARCHAR(64) PRIMARY KEY REFERENCES DOCUMENT, CURRENT_RETURN_REVIEW_ID VARCHAR(64))",

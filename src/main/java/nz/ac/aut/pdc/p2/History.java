@@ -15,7 +15,7 @@ public final class History {
             +"(SELECT 1 FROM doc_event ev WHERE ev.document_id=d.document_id AND ev.actor_id=?)))";
 
     public List<Map<String,Object>> list(Store.Session session,String filter) {
-        String text=filter==null?"":filter.trim().toUpperCase(Locale.ROOT);
+        String text=filter==null?"":store.internalNumber(filter.trim()).toUpperCase(Locale.ROOT);
         return store.read(session,(c,a)->{
             String q="SELECT "+HEAD+" FROM document d WHERE (LOCATE(?,UPPER(d.document_id))>0 OR LOCATE(?,d.kind)>0 "
                     +"OR LOCATE(?,CHAR(DATE(d.created_at)))>0 OR CAST(? AS VARCHAR(256))='') ";
@@ -24,13 +24,15 @@ public final class History {
             return Sql.rows(c,q+" ORDER BY d.created_at DESC,d.document_id",args.toArray());
         });
     }
-    public Detail detail(Store.Session session,String id) {
+    public Detail detail(Store.Session session,String number) {
+        String id=store.internalNumber(number);
         return store.read(session,(c,a)->{
             boolean clerk=a.role().equals("CLERK");
             var header=Sql.one(c,"SELECT "+HEAD+" FROM document d WHERE d.document_id=?"+(clerk?" AND "+OWN:""),
                     clerk?new Object[]{id,a.id(),a.id(),a.id()}:new Object[]{id});
             if(header.isEmpty()) throw new SecurityException("Document unavailable for this account / 当前账号无法查看该单据");
             var lines=Sql.rows(c,"SELECT l.*,s.product_name_snapshot,s.unit_snapshot,s.unit_price_snapshot,s.gross_amount,s.discount_amount,s.paid_amount,"
+                    +"s.product_name_en_snapshot,s.product_name_zh_snapshot,s.unit_en_snapshot,s.unit_zh_snapshot,"
                     +"s.promotion_snapshot FROM doc_line l LEFT JOIN sale_line s ON s.line_id=l.line_id WHERE l.document_id=? ORDER BY l.line_id",id);
             for(var l:lines) {
                 if(l.get("PAID_AMOUNT")!=null) {
@@ -41,9 +43,22 @@ public final class History {
                     l.put("REMAINING_AMOUNT",((java.math.BigDecimal)l.get("PAID_AMOUNT")).subtract((java.math.BigDecimal)used.get("USED_AMOUNT")));
                 }
                 if("SURRENDER".equals(l.get("LINE_KIND"))) {
-                    l.putAll(Sql.one(c,"SELECT original_sale_line_id,kind AS settlement_kind,amount AS applied_amount FROM redemption WHERE source_line_id=?",l.get("LINE_ID")));
+                    l.putAll(Sql.one(c,"SELECT r.original_sale_line_id,r.kind AS settlement_kind,r.amount AS applied_amount,s.product_name_snapshot,s.unit_snapshot,"
+                            +"s.product_name_en_snapshot,s.product_name_zh_snapshot,s.unit_en_snapshot,s.unit_zh_snapshot "
+                            +"FROM redemption r JOIN sale_line s ON s.line_id=r.original_sale_line_id WHERE r.source_line_id=?",l.get("LINE_ID")));
                 } else if("REPLACEMENT".equals(l.get("LINE_KIND"))) {
-                    l.putAll(Sql.one(c,"SELECT product_name_snapshot,unit_price_snapshot,replacement_amount FROM replacement WHERE line_id=?",l.get("LINE_ID")));
+                    l.putAll(Sql.one(c,"SELECT product_name_snapshot,unit_price_snapshot,replacement_amount,product_name_en_snapshot,product_name_zh_snapshot,"
+                            +"unit_en_snapshot,unit_zh_snapshot FROM replacement WHERE line_id=?",l.get("LINE_ID")));
+                } else if(l.get("PAID_AMOUNT")==null && l.get("BARCODE") instanceof String code) {
+                    // Receiving and other stock records reference a barcode, without a sale-time description.
+                    var names=Sql.one(c,"SELECT p.name,p.unit,en.name AS en_name,en.unit AS en_unit,zh.name AS zh_name,zh.unit AS zh_unit "
+                            +"FROM product p LEFT JOIN product_text en ON en.barcode=p.barcode AND en.locale_code='EN' "
+                            +"LEFT JOIN product_text zh ON zh.barcode=p.barcode AND zh.locale_code='ZH' WHERE p.barcode=?",code);
+                    for(String locale:List.of("EN","ZH")){
+                        boolean chinese=locale.equals("ZH");
+                        l.put("CURRENT_NAME_"+locale,Inventory.displayName(code,(String)names.get("NAME"),(String)names.get(locale+"_NAME"),chinese));
+                        l.put("CURRENT_UNIT_"+locale,Inventory.displayUnit((String)names.get("UNIT"),(String)names.get(locale+"_UNIT"),chinese));
+                    }
                 }
                 var loss=Sql.one(c,"SELECT loss_id,origin,source_position,disposition AS actual_disposition,disposition_state FROM loss_record WHERE source_line_id=?",l.get("LINE_ID"));
                 l.putAll(loss);

@@ -81,7 +81,8 @@ final class Startup {
         c.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE); c.setAutoCommit(false);
         try {
             var stage=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
-            if(!Integer.valueOf(1).equals(stage.get("SCHEMA_VERSION")) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
+            int schema=stage.get("SCHEMA_VERSION") instanceof Number n?n.intValue():0;
+            if((schema!=1 && schema!=2) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
                     || !"READY".equals(stage.get("STAGE"))) throw new IllegalStateException("Incompatible or incomplete database");
             Set<String> tables=new HashSet<>();
             try(var rs=c.getMetaData().getTables(null,"APP","%",new String[]{"TABLE"})) {
@@ -98,6 +99,8 @@ final class Startup {
             long highest=Sql.count(c,"SELECT COALESCE(MAX(commit_ordinal),0) FROM op_result");
             if(count!=highest || highest!=Sql.count(c,"SELECT last_ordinal FROM commit_counter WHERE singleton_id=1"))
                 throw new IllegalStateException("Inconsistent commit ordinals");
+            if(schema==1) SchemaV2.upgrade(c);
+            SchemaV2.validate(c);
             c.commit();
         } catch(Exception e) {c.rollback();throw e;}
     }
