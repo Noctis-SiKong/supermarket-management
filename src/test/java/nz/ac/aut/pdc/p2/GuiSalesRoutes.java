@@ -62,6 +62,16 @@ public final class GuiSalesRoutes {
     private void offers()throws Exception{
         d.login("manager.demo");stockBoxes(d.ui.session());
         d.click("nav.offers");putOffer("REDUCE-10",Promotion.Kind.REDUCTION);putOffer("PAY-90",Promotion.Kind.PERCENT);
+        d.check(size("offer.list")==2 && d.edt(()->GuiDriver.find(d.ui,"offer.threshold")==null),
+                "Two saved promotions; percentage editor shows its own parameters");
+        d.shot("ac03-promotion-editor");
+        var wide=d.edt(()->d.ui.getSize());
+        d.edt(()->{d.ui.setSize(820,700);d.ui.validate();return null;});
+        d.row("offer.list",1);
+        d.check(d.read("offer.id").equals("REDUCE-10") && d.read("offer.threshold").equals("30.00"),
+                "Narrow editor loads the selected spend-and-save promotion");
+        d.shot("ac03-promotion-editor-narrow");
+        d.edt(()->{d.ui.setSize(wide);d.ui.validate();return null;});
         sign("clerk.a");d.click("nav.checkout");
         for(int n=1;n<=3;n++){
             d.type("sale.search","8200030"+n);d.click("sale.find");d.type("sale.qty","1");d.click("sale.add");
@@ -83,6 +93,11 @@ public final class GuiSalesRoutes {
         d.check(snapshots.stream().map(r->r.get("DISCOUNT_AMOUNT")).toList().equals(List.of(money("3.34"),money("3.33"),money("3.33"))),"Stable-line order "+snapshots);
         d.check(count("select count(*) from money_entry where document_id=? and amount_signed=20.00",target)==1,"Derby one +20.00 payment");
         captureRows(target);
+        long beforeCheck=ordinal();d.click("nav.recovery");d.combo("recovery.kind","SALE_CONFIRM");
+        d.type("recovery.target",target);d.click("recovery.check");
+        d.check(d.read("recovery.state").equals("Posted") && d.read("recovery.evidence").contains("20.00")
+                && ordinal()==beforeCheck,"Read-only payment check reports the collected 20.00 against the original receipt");
+        d.shot("ac03-payment-check");
     }
     private void useVoucher(String exact)throws Exception{d.type("after.voucher",exact);d.click("after.read");}
     private void add(boolean exchange,int quantity)throws Exception{

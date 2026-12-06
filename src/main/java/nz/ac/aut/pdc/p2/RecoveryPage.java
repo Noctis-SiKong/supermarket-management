@@ -8,67 +8,106 @@ import javax.swing.*;
 import com.fasterxml.jackson.databind.JsonNode;
 
 final class RecoveryPage extends DeskForm {
-    private final JTextField target=field("recovery.target",18);
+    private final JTextField target=field("recovery.target",12);
     private final JComboBox<String> kind=named(new JComboBox<>(new String[]{"AFTERSALE_CONFIRM","SALE_CONFIRM"}),"recovery.kind");
     private final JTable checks;
     private final JLabel state=named(new JLabel(),"recovery.state");
-    private final JTextArea evidence=named(new JTextArea(7,40),"recovery.evidence");
-    private final JButton retry,resume;
+    private final JLabel amount=named(new JLabel(),"recovery.evidence");
+    private final JLabel receipt=new JLabel();
+    private final JTextArea notes=new JTextArea();
+    private final JButton retry,resume,successor;
     private final JCheckBox verified=named(new JCheckBox(),"recovery.verified");
+    private final JPanel controls;
     private List<Finance.Check> list=List.of();
+    private boolean refreshing,scanUnavailable;
     private Finance.Check current;
 
-    RecoveryPage(Desktop ui){
+    RecoveryPage(Desktop ui) {
         super(ui,"Check a payment","查询收退款");
-        JPanel surface=card(new BorderLayout(6,7));JPanel query=strip();
-        query.add(entry("Operation","业务",kind));query.add(entry("Document or draft","单号或草稿号",target));
-        query.add(action("recovery.check","Check result","查询原结果",this::checkSelected));
-        surface.add(query,BorderLayout.NORTH);
+        var listPane=card(new BorderLayout(0,12));
+        var lookup=stack();
+        var inputs=new JPanel(new GridLayout(1,2,8,0));inputs.setOpaque(false);
+        inputs.add(entry("Operation","业务",kind));inputs.add(entry("Receipt or draft","小票或草稿号",target));
+        lookup.add(inputs);lookup.add(Box.createVerticalStrut(8));
+        var lookups=new JPanel(new FlowLayout(FlowLayout.LEADING,6,0));lookups.setOpaque(false);
+        lookups.add(action("recovery.check","Check receipt","核对单据",this::checkSelected));
+        lookups.add(action("recovery.scan","Refresh my payments","刷新本人收退款",()->scan(false)));
+        lookup.add(lookups);listPane.add(lookup,BorderLayout.NORTH);
         kind.setRenderer(new DefaultListCellRenderer(){
             @Override public Component getListCellRendererComponent(JList<?> l,Object v,int i,boolean selected,boolean focus){
-                JLabel r=(JLabel)super.getListCellRendererComponent(l,v,i,selected,focus);r.setText(kindName(String.valueOf(v)));return r;
+                super.getListCellRendererComponent(l,v,i,selected,focus);setText(kindName(String.valueOf(v)));return this;
             }
         });
-        checks=table("recovery.results",new String[]{"Receipt or draft","Operation","Payment status"},new String[]{"小票或草稿号","业务","收退款情况"});
-        checks.getSelectionModel().addListSelectionListener(e->{int r=checks.getSelectedRow();
-            if(!e.getValueIsAdjusting()&&r>=0&&r<list.size())select(list.get(r));
+        target.addActionListener(e->checkSelected());
+        checks=table("recovery.results",new String[]{"Receipt","Operation","Status"},new String[]{"单号","业务","状态"});
+        checks.getColumnModel().getColumn(0).setPreferredWidth(108);
+        checks.getSelectionModel().addListSelectionListener(e->{int row=checks.getSelectedRow();
+            if(!refreshing && !e.getValueIsAdjusting() && row>=0 && row<list.size())select(list.get(checks.convertRowIndexToModel(row)));
         });
-        surface.add(new JScrollPane(checks),BorderLayout.CENTER);
-        JPanel bottom=stack();
-        state.setFont(state.getFont().deriveFont(Font.BOLD,18f));bottom.add(state);
-        evidence.setEditable(false);evidence.setWrapStyleWord(true);evidence.setLineWrap(true);
-        bottom.add(new JScrollPane(evidence));verified.setOpaque(false);bottom.add(verified);
-        JPanel actions=strip();
-        actions.add(action("recovery.scan","Check my operations","核对本人的操作",()->scan(false)));
-        retry=action("recovery.retry","Post using original details","按原内容补记",this::retry);actions.add(retry);
-        resume=action("recovery.resume","Review and preview again","核对并重新预览",this::resume);actions.add(resume);
-        bottom.add(actions);surface.add(bottom,BorderLayout.SOUTH);add(surface,BorderLayout.CENTER);
+        listPane.add(new JScrollPane(checks),BorderLayout.CENTER);
+
+        var detail=card(new BorderLayout(0,14));
+        var summary=stack();
+        for(var label:List.of(receipt,state,amount))label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        receipt.setForeground(MUTED);
+        state.setFont(state.getFont().deriveFont(Font.BOLD,17f));
+        amount.setFont(amount.getFont().deriveFont(Font.BOLD,30f));
+        amount.setForeground(INK);
+        summary.add(receipt);summary.add(Box.createVerticalStrut(12));summary.add(state);
+        summary.add(Box.createVerticalStrut(7));summary.add(amount);
+        detail.add(summary,BorderLayout.NORTH);
+        notes.setEditable(false);notes.setLineWrap(true);notes.setWrapStyleWord(true);
+        notes.setOpaque(false);notes.setForeground(INK);notes.setBorder(BorderFactory.createEmptyBorder());
+        var noteScroll=new JScrollPane(notes);noteScroll.setBorder(BorderFactory.createEmptyBorder());
+        noteScroll.setOpaque(false);noteScroll.getViewport().setOpaque(false);
+        detail.add(noteScroll,BorderLayout.CENTER);
+
+        controls=stack();verified.setOpaque(false);controls.add(verified);
+        var actions=new JPanel(new FlowLayout(FlowLayout.LEADING,6,4));actions.setOpaque(false);
+        retry=action("recovery.retry","Post original details","按原内容补记",this::retry);
+        primary(retry);actions.add(retry);
+        resume=action("recovery.resume","Review and preview","核对并重新预览",this::resume);actions.add(resume);
+        successor=action("recovery.successor","Check revised payment","核对修订后的收退款",()->{
+            if(current!=null && "SUPERSEDED".equals(current.state()))check(current.kind(),current.target(),current.replacement());
+        });
+        actions.add(successor);controls.add(actions);detail.add(controls,BorderLayout.SOUTH);
+        add(new ListDetailPane(listPane,detail),BorderLayout.CENTER);
         verified.addActionListener(e->buttons());
-        ui.language(()->{kind.repaint();verified.setText(ui.t("I checked what the customer paid or received and the original details.",
-                "我已核对顾客实际交款或收款情况及原始内容。"));renderList();render();});
+        ui.language(()->{
+            kind.repaint();verified.setText(ui.t("I checked the customer's payment or refund.","我已核实顾客实际交款或收款情况。"));
+            renderList();render();
+        });
     }
     private String kindName(String k){return "SALE_CONFIRM".equals(k)?ui.t("Sale","销售"):ui.t("After-sales","售后");}
     private String name(String s){return switch(s){
-        case "POSTED"->ui.t("Posted","已入账");case "UNPOSTED"->ui.t("This transaction has not been posted","本笔尚未入账");
-        case "NO_INTENT"->ui.t("No local posting for this document. Check whether the customer has paid.","该单暂无本地入账记录，请核对顾客是否已交款。");
+        case "POSTED"->ui.t("Posted","已入账");
+        case "UNPOSTED"->ui.t("This transaction has not been posted","本笔尚未入账");
+        case "NO_INTENT"->ui.t("No local posting for this document","该单暂无本地入账记录");
         case "SUPERSEDED"->ui.t("Replaced by revised details","原办理已被修订");
         default->ui.t("Posting result awaiting confirmation","入账结果待确认");};}
+    private String shortStatus(String s){return switch(s){
+        case "POSTED"->ui.t("Posted","已入账");
+        case "UNPOSTED","NO_INTENT"->ui.t("Unposted","未入账");
+        case "SUPERSEDED"->ui.t("Replaced","已修订");
+        default->ui.t("Awaiting check","待核对");};}
     void scan(boolean automatic){
         try{
-            list=ui.finance.scan(ui.session());ui.resolution("SCAN",false);
+            list=ui.finance.scan(ui.session());scanUnavailable=false;ui.resolution("SCAN",false);
             for(var c:list)ui.resolution(c.target(),c.state().equals("PENDING"));
             renderList();
             var focus=list.stream().filter(c->c.state().equals("PENDING")).findFirst()
                     .or(()->list.stream().filter(c->c.state().equals("UNPOSTED")).findFirst())
                     .or(()->list.stream().filter(c->c.state().equals("NO_INTENT")).findFirst())
                     .orElse(list.isEmpty()?null:list.get(list.size()-1));
-            if(focus!=null){
+            if(focus==null){current=null;render();}
+            else{
                 select(focus);
                 if(!automatic||!focus.state().equals("POSTED"))ui.showPage("recovery");
                 else ui.message("Payment checked · "+ui.store().publicNumber(focus.target()),"收退款已核对 · "+ui.store().publicNumber(focus.target()));
             }
         }catch(RuntimeException unavailable){
-            ui.resolution("SCAN",true);current=null;render();ui.showPage("recovery");
+            ui.resolution("SCAN",true);scanUnavailable=true;current=null;list=List.of();
+            renderList();render();ui.showPage("recovery");
             ui.message("Posting result awaiting confirmation. Check my operations again.",
                     "入账结果待确认，请重新核对本人的操作。");
         }
@@ -82,54 +121,97 @@ final class RecoveryPage extends DeskForm {
     void check(String operation,String id,String request){
         current=null;verified.setSelected(false);render();
         var found=ui.finance.reconcile(ui.session(),operation,id,request==null||request.isBlank()?null:request);
-        ui.resolution(found.target(),found.state().equals("PENDING"));select(found);
+        ui.resolution(found.target(),found.state().equals("PENDING"));
+        var updated=new ArrayList<>(list);
+        updated.removeIf(c->c.kind().equals(found.kind()) && c.target().equals(found.target())
+                && java.util.Objects.equals(c.key(),found.key()));
+        updated.add(found);list=List.copyOf(updated);renderList();select(found);
     }
     private void select(Finance.Check c){
         if("POSTED".equals(c.state()))ui.posted(c);
-        current=c;verified.setSelected(false);kind.setSelectedItem(c.kind());target.setText(ui.store().publicNumber(c.target()));render();
+        current=c;verified.setSelected(false);kind.setSelectedItem(c.kind());target.setText(ui.store().publicNumber(c.target()));
+        refreshing=true;
+        try{int index=list.indexOf(c);if(index>=0)checks.setRowSelectionInterval(index,index);}
+        finally{refreshing=false;}
+        render();
     }
-    private void renderList(){
-        var data=new ArrayList<Object[]>();for(var c:list)data.add(new Object[]{ui.store().publicNumber(c.target()),kindName(c.kind()),name(c.state())});
-        rows(checks,data);
-    }
-    private void buttons(){
-        boolean original=current!=null&&current.state().equals("UNPOSTED");
-        boolean editable=original||(current!=null&&current.state().equals("NO_INTENT"));
-        verified.setVisible(editable);retry.setVisible(original);retry.setEnabled(original&&verified.isSelected());
-        resume.setVisible(editable);resume.setEnabled(editable&&verified.isSelected());
-    }
-    private void render(){
-        if(retry==null)return;buttons();
-        if(current==null){state.setText(" ");evidence.setText("");return;}
-        state.setText(name(current.state()));state.setForeground(current.state().equals("PENDING")?ERROR:GREEN);
-        var b=new StringBuilder();
-        b.append(ui.t("Receipt   ","单号   ")).append(ui.store().publicNumber(current.target())).append("    ·    ").append(ui.t("Handled by ","经办人 ")).append(ui.actor().id()).append('\n');
+    private void renderList() {
+        var data=new ArrayList<Object[]>();
+        for(var c:list)data.add(new Object[]{ui.store().publicNumber(c.target()),kindName(c.kind()),shortStatus(c.state())});
+        refreshing=true;
         try{
-            if(current.state().equals("POSTED")){
-                JsonNode data=Store.JSON.readTree(current.summary());BigDecimal amount=data.path("amount").decimalValue();
-                b.append(amount.signum()>0?ui.t("Collected","收款"):amount.signum()<0?ui.t("Refunded","退款"):ui.t("Zero difference","零差额"))
-                        .append("   ¥ ").append(money(amount.abs())).append('\n');
-                for(JsonNode v:data.path("dispositions"))b.append(ui.t("Returned item disposition   ","交回品去向   ")).append(v.asText()).append('\n');
-            }else if(current.state().equals("UNPOSTED")){
-                JsonNode input=Store.JSON.readTree(current.input()).path("input");
-                if(current.kind().equals("SALE_CONFIRM")){
-                    var sale=Store.JSON.treeToValue(input,Sales.ConfirmInput.class);
-                    var quote=ui.sales.quote(ui.session(),sale.items());
-                    if(quote.basis().equals(sale.basis()))b.append(ui.t("Amount to check   ¥ ","待核对收款   ¥ ")).append(money(quote.paid())).append('\n');
-                }else{
-                    var request=Store.JSON.treeToValue(input,AfterSale.ConfirmInput.class);
-                    var quote=ui.after.preview(ui.session(),request.target(),request.version(),request.input());
-                    if(quote.basis().equals(request.basis()))b.append(quote.net().signum()<0?ui.t("Refund to check   ¥ ","待核对退款   ¥ "):
-                            ui.t("Payment to check   ¥ ","待核对收款   ¥ ")).append(money(quote.net().abs())).append('\n');
+            rows(checks,data);
+            int index=current==null?-1:list.indexOf(current);
+            if(index>=0)checks.setRowSelectionInterval(index,index);
+        }finally{refreshing=false;}
+    }
+    private void buttons() {
+        boolean original=current!=null && "UNPOSTED".equals(current.state());
+        boolean editable=original || current!=null && "NO_INTENT".equals(current.state());
+        boolean replaced=current!=null && "SUPERSEDED".equals(current.state()) && current.replacement()!=null && !current.replacement().isBlank();
+        verified.setVisible(editable);
+        retry.setVisible(original);retry.setEnabled(original && verified.isSelected());
+        resume.setVisible(editable);resume.setEnabled(editable && verified.isSelected());
+        successor.setVisible(replaced);controls.setVisible(editable || replaced);
+    }
+    private void render() {
+        if(retry==null)return;
+        buttons();amount.setText("");amount.setVisible(false);notes.setText("");
+        if(current==null){
+            state.setForeground(MUTED);
+            state.setText(scanUnavailable?name("PENDING"):ui.t("Select a payment to check","选择要核对的收退款"));
+            receipt.setText("");return;
+        }
+        receipt.setText(ui.store().publicNumber(current.target())+"    ·    "+ui.actor().id());
+        state.setText(name(current.state()));state.setForeground("POSTED".equals(current.state())?GREEN:INK);
+        List<String> details=new ArrayList<>();
+        try{
+            switch(current.state()){
+                case "POSTED"->{
+                    JsonNode data=Store.JSON.readTree(current.summary());
+                    showAmount(data.required("amount").decimalValue(),true);
+                    for(JsonNode item:data.path("dispositions"))details.add(ui.t("Returned item · ","交回品去向 · ")+item.asText());
                 }
-                for(JsonNode line:input.path("items"))b.append(line.path("barcode").asText()).append(" × ").append(line.path("quantity")).append('\n');
-                for(JsonNode line:input.path("input").path("surrenders"))b.append(ui.t("Original line ","原销售行 ")).append(ui.store().publicNumber(line.path("originalLineId").asText())).append(" × ").append(line.path("quantity"))
-                        .append("   ").append(line.path("reason").asText()).append("   ").append(line.path("disposition").asText()).append('\n');
-                for(JsonNode line:input.path("input").path("outgoing"))b.append(ui.t("Replacement ","替代品 ")).append(line.path("barcode").asText())
-                        .append(" × ").append(line.path("quantity")).append('\n');
-            }else if(current.state().equals("SUPERSEDED"))b.append(ui.t("The details were revised. Select the current payment for this receipt.","这笔业务已按修改后的内容办理，请查看此单最新的收退款结果。"));
-        }catch(Exception problem){b.append(ui.t("Unable to display original details.","无法显示原始详情。"));}
-        evidence.setText(b.toString());evidence.setCaretPosition(0);
+                case "UNPOSTED"->originalDetails(details);
+                case "NO_INTENT"->details.add(ui.t("Check whether the customer has paid, then preview the saved details again.",
+                        "请核对顾客是否已交款，再重新预览已保存的内容。"));
+                case "SUPERSEDED"->details.add(ui.t("The revised payment has its own result.","修订后的收退款可单独核对。"));
+                default->details.add(ui.t("Check the receipt again before taking any further payment.",
+                        "请先再次核对原单收退款情况。"));
+            }
+        }catch(Exception failure){
+            details.add(ui.t("The saved amounts could not be verified. Open a fresh preview to check the details.",
+                    "原金额暂无法核实，请重新预览明细。"));
+        }
+        notes.setText(String.join("\n\n",details));notes.setCaretPosition(0);
+    }
+    private void showAmount(BigDecimal value,boolean posted) {
+        String label=switch(value.signum()){
+            case 1->posted?ui.t("Collected","实收"):ui.t("Collection to check","待核对收款");
+            case -1->posted?ui.t("Refunded","已退款"):ui.t("Refund to check","待核对退款");
+            default->ui.t("Zero difference","零差额");
+        };
+        amount.setText(label+"   ¥ "+money(value.abs()));amount.setVisible(true);
+    }
+    private void originalDetails(List<String> details)throws Exception {
+        var input=Store.JSON.readTree(current.input()).required("input");
+        if("SALE_CONFIRM".equals(current.kind())){
+            var sale=Store.JSON.treeToValue(input,Sales.ConfirmInput.class);
+            var quote=ui.sales.quote(ui.session(),sale.items());
+            if(quote.basis().equals(sale.basis()))showAmount(quote.paid(),false);
+            for(var item:quote.lines())details.add(item.displayName(ui.isChinese())+"   × "+units(item.quantity(),item.displayUnit(ui.isChinese()),ui.isChinese()));
+        }else{
+            var request=Store.JSON.treeToValue(input,AfterSale.ConfirmInput.class);
+            for(var line:request.input().surrenders()){
+                String kind="REFUND".equals(line.kind())?ui.t("Refund","退款"):ui.t("Exchange","换货");
+                details.add(kind+"   ·   "+ui.store().publicNumber(line.originalLineId())+"   × "+line.quantity()
+                        +"\n"+line.reason()+"   ·   "+line.disposition());
+            }
+            for(var item:request.input().outgoing())details.add(ui.t("Replacement · ","替代品 · ")+item.barcode()+"   × "+item.quantity());
+            var quote=ui.after.preview(ui.session(),request.target(),request.version(),request.input());
+            if(quote.basis().equals(request.basis()))showAmount(quote.net(),false);
+        }
+        if(!amount.isVisible())details.add(ui.t("The quote changed. Review it before posting.","报价已更新，请重新预览后再办理。"));
     }
     private void retry(){
         Finance.Check old=current;
