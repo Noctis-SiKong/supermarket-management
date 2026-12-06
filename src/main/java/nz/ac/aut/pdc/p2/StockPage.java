@@ -12,11 +12,13 @@ final class StockPage extends DeskForm {
     private final JTextField barcode=field("stock.barcode",14),qty=field("stock.quantity",6),source=field("stock.source",20);
     private final JComboBox<String> recent=named(new JComboBox<>(),"stock.recent");
     private final JTextField target;
+    private final RegistrationReview registration;
+    private boolean transferMode;
     private final JTextArea result=named(new JTextArea(2,44),"stock.previewText");
     private final ArrayList<Transfers.Line> lines=new ArrayList<>();
     private final JTable table;
     private final JPanel lineTools,lookupTools;
-    private final JButton previewButton,postButton,cancelButton,lookupButton,addButton,changeButton,removeButton;
+    private final JButton newOpening,previewButton,postButton,cancelButton,lookupButton,addButton,changeButton,removeButton;
     private Inventory.StockForm opening;
     private Transfers.Form previewed;
     private Transfers.Operation operation;
@@ -52,36 +54,63 @@ final class StockPage extends DeskForm {
         lineTools.add(new JScrollPane(table));body.add(lineTools);
         JPanel buttons=strip();buttons.add(previewButton=action("stock.preview","Preview balances","预览余额",this::preview));
         buttons.add(postButton=action("stock.confirm","Confirm entry","确认入账",this::post));primary(postButton);
-        buttons.add(cancelButton=action("stock.cancel","Cancel / clear","取消或清空",this::clear));body.add(buttons);
+        buttons.add(cancelButton=action("stock.cancel","Cancel / clear","取消或清空",this::clear));
+        buttons.add(newOpening=action("stock.new","New opening entry","新办期初登记",this::newRegistration));body.add(buttons);
         result.setEditable(false);result.setLineWrap(true);result.setWrapStyleWord(true);result.setOpaque(false);body.add(result);
         recent.setEditable(true);target=named((JTextField)recent.getEditor().getEditorComponent(),"stock.target");
         target.setColumns(15);
-        lookupTools=strip();lookupTools.add(entry("My shelf entry number","本人上架单号",recent));
+        lookupTools=strip();lookupTools.add(entry("My recent entry numbers","本人最近办理单号",recent));
         lookupTools.add(lookupButton=action("stock.lookup","Check original result","查询原办理结果",this::lookup));
         body.add(lookupTools);
-        if(!ui.actor().role().equals("ADMIN")){
-            List<String> ids=ui.store().read(ui.session(),(c,a)->Sql.rows(c,"SELECT target_id FROM op_intent WHERE actor_id=? AND kind='TRANSFER' ORDER BY created_at DESC FETCH FIRST 50 ROWS ONLY",a.id())
-                    .stream().map(r->(String)r.get("TARGET_ID")).toList());
-            ids.forEach(id->recent.addItem(ui.store().publicNumber(id)));
-        }
+        registration=new RegistrationReview(ui,StockRegistrations.Kind.OPENING,recent,this::showRegistration);
+        transferMode=isTransfer();
+        loadRecent();
         ui.language(()->{mode.repaint();pos.repaint();controls();render();});
-        mode.addActionListener(e->clear());
+        mode.addActionListener(e->{
+            if(isTransfer()==transferMode)return;
+            transferMode=isTransfer();
+            clear();loadRecent();controls();
+        });
         scrollContent(this,body);
-        controls();
+    }
+    private void loadRecent(){
+        if(!isTransfer()){registration.restoreLatest();return;}
+        recent.removeAllItems();
+        List<String> ids=ui.store().read(ui.session(),(c,a)->Sql.rows(c,"SELECT target_id FROM op_intent WHERE actor_id=? AND kind='TRANSFER' ORDER BY created_at DESC FETCH FIRST 50 ROWS ONLY",a.id())
+                .stream().map(r->(String)r.get("TARGET_ID")).toList());
+        ids.forEach(id->recent.addItem(ui.store().publicNumber(id)));
+    }
+    private void newRegistration(){
+        registration.newEntry();opening=null;balances=List.of();render();controls();barcode.requestFocusInWindow();
+    }
+    private void showRegistration(){
+        var op=registration.operation();
+        if(op!=null){
+            var f=op.opening();
+            barcode.setText(f.barcode());pos.setSelectedItem(f.position());qty.setText(""+f.quantity());source.setText(f.source());
+        }
+        render();controls();
+        if(registration.sending()&&isShowing())paintImmediately(getVisibleRect());
     }
     private boolean isTransfer(){return "TRANSFER".equals(mode.getSelectedItem());}
     private boolean locked(){return outcome==Transfers.State.UNKNOWN||outcome==Transfers.State.ROLLED_BACK;}
     private void controls(){
-        boolean t=isTransfer(),editable=!locked();
-        mode.setEnabled(editable);pos.setEnabled(editable&&!t);source.setEnabled(editable&&!t);
+        boolean t=isTransfer(),editable=t?!locked():registration.drafting();
+        boolean checking=!t&&(registration.pending()||registration.retryable());
+        result.setRows(t?2:5);
+        mode.setEnabled(t?editable:!checking);
+        pos.setEnabled(editable&&!t);source.setEnabled(editable&&!t);
         barcode.setEnabled(editable);qty.setEnabled(editable);table.setEnabled(editable);
         addButton.setEnabled(editable);changeButton.setEnabled(editable);removeButton.setEnabled(editable);
-        lineTools.setVisible(t);lookupTools.setVisible(t);recent.setEnabled(editable);
-        previewButton.setEnabled(editable);cancelButton.setEnabled(outcome!=Transfers.State.UNKNOWN);
-        postButton.setEnabled(outcome!=null || previewed!=null || opening!=null);
-        if(outcome==Transfers.State.UNKNOWN || outcome==Transfers.State.POSTED)
+        lineTools.setVisible(t);recent.setEnabled(t?editable:!checking);target.setEditable(t&&editable);
+        lookupButton.setEnabled(t||!registration.sending());
+        previewButton.setEnabled(editable);cancelButton.setEnabled(t?outcome!=Transfers.State.UNKNOWN:editable);
+        newOpening.setVisible(!t);newOpening.setEnabled(!t&&registration.posted());
+        postButton.setEnabled(t?outcome!=null||previewed!=null:!registration.sending()&&(!registration.drafting()||opening!=null));
+        if(!t&&!registration.drafting())postButton.setText(registration.actionLabel());
+        else if(t&&(outcome==Transfers.State.UNKNOWN || outcome==Transfers.State.POSTED))
             postButton.setText(ui.t("Check original result","查询原办理结果"));
-        else if(outcome==Transfers.State.ROLLED_BACK)
+        else if(t&&outcome==Transfers.State.ROLLED_BACK)
             postButton.setText(ui.t("Retry checked entry","按原内容重试上架"));
         else postButton.setText(ui.t("Confirm entry","确认入账"));
     }
@@ -127,6 +156,7 @@ final class StockPage extends DeskForm {
         render();controls();
     }
     private void render(){
+        if(!isTransfer()&&!registration.drafting()){result.setText(registration.details());return;}
         List<String> display=new ArrayList<>();
         if(postedNumber!=null)display.add(postedNumber);
         for(var b:balances)display.add(b.label(ui.isChinese())+ui.t("    Warehouse ","    在仓 ")+b.warehouseBefore()+" → "+b.warehouseAfter()
@@ -134,12 +164,14 @@ final class StockPage extends DeskForm {
         result.setText(String.join("\n",display));
     }
     private void post(){
-        if(outcome==Transfers.State.UNKNOWN || outcome==Transfers.State.POSTED){lookup();return;}
         if(!isTransfer()){
+            if(registration.pending()||registration.posted()){registration.lookup();return;}
+            if(registration.retryable()){registration.submit(registration.operation());return;}
             if(!openingForm().equals(opening))throw previewFirst();
-            String id=ui.store().number("OPEN");ui.inventory.opening(ui.session(),Store.key(),id,opening);
-            postedNumber=id;opening=null;qty.setText("");render();controls();ui.message("Posted · "+id,"已入账 · "+id);return;
+            registration.submit(StockRegistrations.opening(ui.store().number("OPEN"),Store.key(),opening));
+            return;
         }
+        if(outcome==Transfers.State.UNKNOWN || outcome==Transfers.State.POSTED){lookup();return;}
         if(outcome!=Transfers.State.ROLLED_BACK){
             if(!form().equals(previewed))throw previewFirst();
             operation=new Transfers.Operation(ui.store().number("TR"),Store.key(),previewed,null);
@@ -160,6 +192,7 @@ final class StockPage extends DeskForm {
         return new IllegalArgumentException("Preview the current quantities / 请先预览当前数量");
     }
     private void lookup(){
+        if(!isTransfer()){registration.lookup();return;}
         String id=locked()&&operation!=null?operation.target():ui.store().internalNumber(target.getText().trim());
         if(id.isBlank())throw new IllegalArgumentException("Enter your shelf entry number / 请输入本人的上架单号");
         var original=operation!=null&&operation.target().equals(id)?operation:null;

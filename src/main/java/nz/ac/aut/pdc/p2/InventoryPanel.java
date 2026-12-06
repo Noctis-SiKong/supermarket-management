@@ -99,26 +99,120 @@ final class InventoryPanel extends JPanel {
             String id=ui.store().number("REV");service.confirm(ui.session(),Store.key(),id,plan.document(),plan.version(),reason.getText());ui.message("Reversed · "+id,"已整单冲销 · "+id);details.append("\n"+id);plan=null;}
     }
     private static final class LossPage extends DeskForm {
-        final JTextField code=field("loss.barcode",15),qty=field("loss.quantity",6),why=field("loss.reason",20),dest=field("loss.disposition",18),id=field("loss.document",26);
-        final JComboBox<String> pos=named(new JComboBox<>(new String[]{"W","S"}),"loss.position");final JCheckBox pending=new JCheckBox();
-        final Loss service;Loss.Facts opened;Object previewed;JLabel info=new JLabel(" ");
-        LossPage(Desktop ui){super(ui,"Stock loss and disposition","报损与处置");service=new Loss(ui.store());pos.setRenderer(renderer(ui));ui.language(pos::repaint);JPanel body=stack(),f=card(new GridLayout(0,2,10,8));
-            JPanel search=strip();search.add(entry("Loss number","报损号",id));search.add(action("loss.open","Open registration","读取登记",()->load(id.getText().trim())));
-            if(ui.actor().role().equals("MANAGER"))search.add(action("loss.new","New loss","新登记",()->{opened=null;previewed=null;id.setText("");info.setText(" ");code.setEditable(true);}));
-            body.add(search);f.add(entry("Product barcode","商品条码",code));f.add(entry("Loss position","报损位置",pos));f.add(entry("Units","数量",qty));f.add(entry("Reason","原因",why));f.add(entry("Disposition","实际去向",dest));f.add(entry("Pending disposal","待处置",pending));body.add(f);
-            JPanel actions=strip();actions.add(action("loss.preview","Preview","预览",this::preview));actions.add(action("loss.confirm","Confirm registration / correction","确认登记或修正",this::post));
-            if(ui.actor().role().equals("MANAGER"))actions.add(action("loss.dispose","Record disposition","记录处置",()->{if(opened==null)throw new IllegalArgumentException("Open the loss first / 请先读取报损单");service.dispose(ui.session(),Store.key(),opened.loss(),opened.version(),dest.getText());load(opened.loss());ui.message("Disposition recorded","已记录处置");}));
-            body.add(actions);body.add(info);scrollContent(this,body);}
-        void load(String key){opened=service.open(ui.session(),ui.store().internalNumber(key));previewed=null;id.setText(ui.store().publicNumber(opened.loss()));code.setText(opened.barcode());code.setEditable(false);pos.setSelectedItem(opened.position());qty.setText(""+opened.quantity());why.setText("");dest.setText(opened.disposition());pending.setSelected(opened.state().equals("PENDING"));info.setText(opened.reason());}
-        Object form(){if(ui.actor().role().equals("ADMIN")){if(opened==null)throw new IllegalArgumentException("Open an original loss first / 请先打开原报损单");
-            return new Loss.Correction(opened.loss(),opened.version(),(String)pos.getSelectedItem(),Integer.parseInt(qty.getText().trim()),why.getText(),dest.getText());}
+        final JTextField code=field("loss.barcode",15),qty=field("loss.quantity",6),why=field("loss.reason",20),
+                dest=field("loss.disposition",18),id=field("loss.document",16);
+        final JComboBox<String> pos=named(new JComboBox<>(new String[]{"W","S"}),"loss.position");
+        final JComboBox<String> recent=named(new JComboBox<>(),"loss.recent");
+        final JCheckBox pending=named(new JCheckBox(),"loss.pending");
+        final JTextArea info=named(new JTextArea(5,42),"loss.result");
+        final JButton open,newLoss,preview,confirm,dispose,lookup;
+        final Loss service;
+        final RegistrationReview registration;
+        final boolean manager;
+        Loss.Facts opened;
+        Object previewed;
+
+        LossPage(Desktop ui){
+            super(ui,"Stock loss and disposition","报损与处置");
+            service=new Loss(ui.store());manager=ui.actor().role().equals("MANAGER");
+            registration=new RegistrationReview(ui,StockRegistrations.Kind.LOSS_RECORD,recent,this::showRegistration);
+            pos.setRenderer(renderer(ui));
+            JPanel body=stack(),fields=card(new GridLayout(0,2,10,8)),search=strip();
+            search.add(entry("Loss number","报损号",id));
+            search.add(open=action("loss.open","Open registration","读取登记",()->load(id.getText().trim())));
+            newLoss=action("loss.new","New loss","新登记",this::newRegistration);
+            if(manager)search.add(newLoss);
+            body.add(search);
+            fields.add(entry("Product barcode","商品条码",code));fields.add(entry("Loss position","报损位置",pos));
+            fields.add(entry("Units","数量",qty));fields.add(entry("Reason","原因",why));
+            fields.add(entry("Disposition","实际去向",dest));fields.add(entry("Pending disposal","待处置",pending));
+            body.add(fields);
+            JPanel actions=strip();
+            actions.add(preview=action("loss.preview","Preview","预览",this::preview));
+            actions.add(confirm=action("loss.confirm","Confirm registration / correction","确认登记或修正",this::post));
+            dispose=action("loss.dispose","Record disposition","记录处置",this::dispose);
+            if(manager)actions.add(dispose);
+            body.add(actions);
+            info.setEditable(false);info.setLineWrap(true);info.setWrapStyleWord(true);info.setOpaque(false);body.add(info);
+            lookup=action("loss.lookup","Check original result","查询原办理结果",registration::lookup);
+            if(manager){
+                JPanel recovery=strip();recent.setPrototypeDisplayValue("LOSS-000000");
+                recovery.add(entry("My recent loss numbers","本人最近报损单号",recent));recovery.add(lookup);body.add(recovery);
+                registration.restoreLatest();
+            }
+            scrollContent(this,body);
+            ui.language(()->{pos.repaint();if(!registration.drafting())info.setText(registration.details());controls();});
+        }
+        void newRegistration(){
+            if(registration.pending()||registration.retryable())return;
+            registration.newEntry();opened=null;previewed=null;id.setText("");info.setText("");controls();code.requestFocusInWindow();
+        }
+        void showRegistration(){
+            var op=registration.operation();
+            if(!registration.drafting())opened=null;
+            id.setText(registration.displayedTarget());
+            if(op!=null){
+                var f=op.loss();
+                code.setText(f.barcode());pos.setSelectedItem(f.position());qty.setText(""+f.quantity());
+                why.setText(f.reason());dest.setText(f.disposition());pending.setSelected(f.pending());
+            }
+            info.setText(registration.details());controls();
+            if(registration.sending()&&isShowing())paintImmediately(getVisibleRect());
+        }
+        void controls(){
+            boolean reviewing=!registration.drafting(),locked=registration.pending()||registration.retryable();
+            boolean input=!reviewing&&(!manager||opened==null);
+            // A confirmed pending loss can go straight to disposition at its displayed version.
+            boolean canDispose=opened!=null?"PENDING".equals(opened.state()):
+                    registration.posted()&&registration.operation().loss().pending();
+            id.setEnabled(!locked);open.setEnabled(!locked);newLoss.setEnabled(!locked);
+            recent.setEnabled(!locked);lookup.setEnabled(!registration.sending());
+            code.setEnabled(input&&manager);pos.setEnabled(input);qty.setEnabled(input);why.setEnabled(input);
+            dest.setEnabled(input||manager&&canDispose);pending.setEnabled(input&&manager);
+            preview.setEnabled(input);dispose.setEnabled(manager&&canDispose);
+            confirm.setEnabled(reviewing?!registration.sending():previewed!=null);
+            confirm.setText(reviewing?registration.actionLabel():manager?ui.t("Confirm loss","确认报损"):ui.t("Confirm correction","确认修正"));
+        }
+        void load(String key){
+            if(registration.pending()||registration.retryable()){
+                ui.message("First check your original registration.","请先核对本人的原登记。");return;
+            }
+            Loss.Facts facts=service.open(ui.session(),ui.store().internalNumber(key));
+            registration.newEntry();opened=facts;previewed=null;id.setText(ui.store().publicNumber(facts.loss()));
+            code.setText(facts.barcode());pos.setSelectedItem(facts.position());qty.setText(""+facts.quantity());
+            why.setText("");dest.setText(facts.disposition());pending.setSelected(facts.state().equals("PENDING"));
+            info.setText(facts.reason());controls();
+        }
+        void dispose(){
+            String loss=opened!=null?opened.loss():registration.operation().target();
+            long version=opened!=null?opened.version():1;
+            service.dispose(ui.session(),Store.key(),loss,version,dest.getText());load(loss);ui.message("Disposition recorded","已记录处置");
+        }
+        Object form(){
+            if(!manager){
+                if(opened==null)throw new IllegalArgumentException("Open an original loss first / 请先打开原报损单");
+                return new Loss.Correction(opened.loss(),opened.version(),(String)pos.getSelectedItem(),
+                        Integer.parseInt(qty.getText().trim()),why.getText(),dest.getText());
+            }
             if(opened!=null)throw new IllegalArgumentException("Choose New loss to start another registration / 请点击新登记办理下一笔");
-            return new Loss.Form(code.getText().trim(),(String)pos.getSelectedItem(),quantity(qty.getText()),why.getText(),dest.getText(),pending.isSelected());}
-        void preview(){Object input=form();var d=input instanceof Loss.Form f?service.preview(ui.session(),f):service.previewCorrection(ui.session(),(Loss.Correction)input);
-            info.setText(d.barcode()+"    W → "+d.warehouseAfter()+"    S → "+d.shelfAfter());previewed=input;}
-        void post(){Object f=form();if(!f.equals(previewed))throw new IllegalArgumentException("Preview the current facts / 请先预览当前资料");String doc=ui.store().number(f instanceof Loss.Form?"LOSS":"CORR");
-            if(f instanceof Loss.Form original){service.record(ui.session(),Store.key(),doc,original);load(doc);}else{service.correct(ui.session(),Store.key(),doc,(Loss.Correction)f);load(opened.loss());}
-            ui.message("Posted · "+doc,"已入账 · "+doc);previewed=null;}
+            return new Loss.Form(code.getText().trim(),(String)pos.getSelectedItem(),quantity(qty.getText()),why.getText(),dest.getText(),pending.isSelected());
+        }
+        void preview(){
+            previewed=null;controls();
+            Object input=form();var d=input instanceof Loss.Form f?service.preview(ui.session(),f):service.previewCorrection(ui.session(),(Loss.Correction)input);
+            info.setText(d.barcode()+"    W → "+d.warehouseAfter()+"    S → "+d.shelfAfter());previewed=input;controls();
+        }
+        void post(){
+            if(registration.pending()||registration.posted()){registration.lookup();return;}
+            if(registration.retryable()){registration.submit(registration.operation());return;}
+            Object f=form();
+            if(!f.equals(previewed))throw new IllegalArgumentException("Preview the current facts / 请先预览当前资料");
+            if(f instanceof Loss.Form original){
+                registration.submit(StockRegistrations.loss(ui.store().number("LOSS"),Store.key(),original));
+            }else{
+                String doc=ui.store().number("CORR");
+                service.correct(ui.session(),Store.key(),doc,(Loss.Correction)f);load(opened.loss());ui.message("Posted · "+doc,"已入账 · "+doc);
+            }
+        }
     }
 }
-
