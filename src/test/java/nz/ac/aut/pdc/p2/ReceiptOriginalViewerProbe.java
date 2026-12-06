@@ -14,13 +14,13 @@ final class ReceiptOriginalViewerProbe {
         JFrame dialog=g.openReceiptOriginal();
         var actual=new ReceiptPicturesWindow(g,dialog,window+"-en");
         try{
-            g.check(g.edt(()->actual.button("previous").getText().equals("Previous")
-                    &&actual.button("next").getText().equals("Next")&&actual.button("fit").getText().equals("Fit to window")
-                    &&actual.button("larger").getText().equals("Zoom in")&&actual.button("smaller").getText().equals("Zoom out")),
-                    "English image navigation and zoom actions");
+            g.check(g.edt(()->actual.named("previous","Previous image") && actual.named("next","Next image")
+                    && actual.named("larger","Zoom in") && actual.named("smaller","Zoom out")
+                    && actual.named("actual","Original size (100%)")),"English tooltips and keyboard-accessible image actions");
             actual.state(1,selected);
             actual.capture("fit");
             actual.click("actual");
+            g.check(g.edt(()->actual.named("fit","Fit to window")),"Manual zoom offers the labeled restore action");
             actual.capture("100");
             actual.key(KeyEvent.VK_ESCAPE);
             g.check(!g.edt(dialog::isShowing),"Escape closed the original viewer");
@@ -33,6 +33,14 @@ final class ReceiptOriginalViewerProbe {
             g.check(dialog.isResizable(),"Original window can be resized");
             ReceiptPicturesWindow test=new ReceiptPicturesWindow(g,dialog,window);
             test.state(1,samples.get(1));
+            g.check(g.edt(()->test.named("previous","上一张") && test.named("next","下一张")
+                    && test.named("larger","放大") && test.named("smaller","缩小")
+                    && test.named("actual","原始大小（100%）")),"Chinese tooltips and keyboard-accessible image actions");
+            Rectangle original=g.edt(dialog::getBounds);
+            test.windowState(Frame.MAXIMIZED_BOTH,original);
+            test.fit(samples.get(1));
+            test.windowState(Frame.NORMAL,original);
+            test.fit(samples.get(1));
             test.capture("page-2");
             test.zoomAndRead(samples.get(1),1);
 
@@ -56,9 +64,14 @@ final class ReceiptOriginalViewerProbe {
         }
         private JScrollPane scroll(){return (JScrollPane)GuiDriver.find(dialog,"receipt.originalScroll");}
         private JButton button(String name){return (JButton)GuiDriver.find(dialog,"receipt.original."+name);}
+        private boolean named(String name,String label){
+            JButton control=button(name);
+            return control!=null && control.isFocusable() && label.equals(control.getToolTipText())
+                    && label.equals(control.getAccessibleContext().getAccessibleName());
+        }
         private String scale(){return ((JLabel)GuiDriver.find(dialog,"receipt.originalScale")).getText();}
         private void key(int key)throws Exception{
-            g.edt(()->{dialog.toFront();button("fit").requestFocusInWindow();return null;});
+            g.edt(()->{dialog.toFront();if(dialog.getFocusOwner()==null)button("actual").requestFocusInWindow();return null;});
             Robot keys=new Robot(dialog.getGraphicsConfiguration().getDevice());
             keys.waitForIdle();keys.keyPress(key);keys.keyRelease(key);keys.waitForIdle();
             g.edt(()->null);
@@ -67,6 +80,7 @@ final class ReceiptOriginalViewerProbe {
             g.edt(()->{
                 JButton b=button(name);
                 if(b==null||!b.isEnabled())throw new AssertionError("Viewer action unavailable: "+name);
+                b.requestFocusInWindow();
                 b.doClick(0);dialog.validate();return null;
             });
             g.edt(()->null);
@@ -76,18 +90,31 @@ final class ReceiptOriginalViewerProbe {
             boolean matches=g.edt(()->{
                 var label=(JLabel)GuiDriver.find(dialog,"receipt.originalPage");
                 return dialog.isShowing() && label.getText().equals((index+1)+" / 3")
-                        && button("previous").isEnabled()==(index>0) && button("next").isEnabled()==(index<2);
+                        && (button("previous")!=null)==(index>0) && (button("next")!=null)==(index<2)
+                        && (index==0 || button("previous").isEnabled()) && (index==2 || button("next").isEnabled());
             });
-            g.check(matches,"Current image "+(index+1)+" / 3 and correct enabled directions");
+            g.check(matches,"Current image "+(index+1)+" / 3 with only the available edge arrows");
             fit(sample);
         }
 
+        private boolean fitsCurrentViewport(ReceiptEvidenceSample sample){
+            Dimension port=scroll().getViewport().getExtentSize();
+            double ratio=Math.min((double)port.width/sample.width(),(double)port.height/sample.height());
+            Rectangle image=canvas().imageBounds();
+            return port.width>0 && port.height>0 && scale().endsWith(Math.round(100*ratio)+"%")
+                    && Math.abs(image.width-ratio*sample.width())<=1 && Math.abs(image.height-ratio*sample.height())<=1;
+        }
+
         private void fit(ReceiptEvidenceSample sample)throws Exception {
+            // Win32 posts maximize/restore notifications separately from Swing's viewport layout.
+            long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
+            while(!g.edt(()->fitsCurrentViewport(sample)) && System.nanoTime()<deadline)Thread.sleep(25);
             g.edt(()->{
                 var image=canvas();
                 Rectangle box=image.imageBounds(),visible=image.getVisibleRect();
-                g.check((scale().contains("适应")||scale().contains("Fit"))&&visible.contains(box),
+                g.check(button("fit")==null && (scale().contains("适应")||scale().contains("Fit"))&&visible.contains(box),
                         sample.title()+" fits completely at "+scale()+" in "+visible+" fitted="+box);
+                g.check(fitsCurrentViewport(sample),"Fit readout and image dimensions follow the current viewport");
                 sample.checkCorners(paint(image),box);
                 return null;
             });
@@ -97,6 +124,7 @@ final class ReceiptOriginalViewerProbe {
             Rectangle restored=g.edt(dialog::getBounds);
             Dimension fitSize=g.edt(()->canvas().getPreferredSize());
             click("larger");
+            g.check(g.edt(()->named("fit","恢复整张")),"Manual zoom shows the restore-whole-image control");
             Dimension enlarged=g.edt(()->canvas().getPreferredSize());
             g.check(enlarged.width>fitSize.width && enlarged.height>fitSize.height && restored.equals(g.edt(dialog::getBounds)),
                     "Zoom in changes image scale inside the same window: "+fitSize+" > "+enlarged);
