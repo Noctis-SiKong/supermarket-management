@@ -10,21 +10,22 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 
 /** Draft editing, current-round recounts and review all reopen the same receipt number. */
 final class ReceiptPage extends DeskForm {
-    private static final int PREVIEW_WIDTH=290,PREVIEW_HEIGHT=168,PREVIEW_MARGIN=9;
     final Receipt service;final ReceiptRecovery recovery;
     ReceiptRecovery.Check pending; boolean lookupOnly;
-    final JComboBox<String> queue=named(new JComboBox<>(),"receipt.queue"),docs=named(new JComboBox<>(),"receipt.documents"),
+    final JComboBox<String> queue=named(new JComboBox<>(),"receipt.queue"),
             assignee=named(new JComboBox<>(new String[]{"REGISTRAR","clerk.a","clerk.b"}),"receipt.assignee");
+    final DocumentPicker docs;
     final JTextField target,barcode=field("receipt.barcode",12),quantity=field("receipt.quantity",5),
             note=field("receipt.note",20),opinion=field("receipt.reviewOpinion",21);
     final StateLabel state=named(new StateLabel(),"receipt.state"),imageState=named(new StateLabel(),"receipt.imageState");
-    final JLabel picture=named(new JLabel(" ",SwingConstants.CENTER),"receipt.image");
+    final ReceiptPictures.Preview picture=named(new ReceiptPictures.Preview(),"receipt.image");
     final JLabel manifest=named(new JLabel(" "),"receipt.manifest");
     final JTextArea returnReason=named(new JTextArea(),"receipt.returnReason");
     final JTable table;
-    final JLabel warehouse=named(new JLabel(),"receipt.warehouse"),shelf=named(new JLabel(),"receipt.shelf"),staff=new JLabel();
+    final JLabel staff=new JLabel();
     final List<Inventory.Product> products=new ArrayList<>();
-    final JPanel balances=new JPanel(new GridLayout(1,2,16,0)),receiptMeta=stack(),lineFooter=stack();
+    final ReceiptStockSummary balances;
+    final JPanel receiptMeta=stack(),lineFooter=stack();
     JPanel imagePicker,noteField;
     final ReceiptLineNavigator lineNavigator;
     final JComboBox<String> images=named(new JComboBox<>(),"receipt.images");
@@ -38,15 +39,28 @@ final class ReceiptPage extends DeskForm {
     final Set<JButton> editControls=new HashSet<>(),reviewControls=new HashSet<>();
     final JButton discard;
     Receipt.View view;
-    String number,saveKey,submitKey,approvalKey,saveInput; boolean small,loading;
+    String number,saveKey,submitKey,approvalKey,saveInput; boolean small,loading,choosing;
     ReceiptPage(Desktop ui){
         super(ui,"Goods receipts","到货与收货审核");service=new Receipt(ui.store());recovery=new ReceiptRecovery(ui.store());
+        setBorder(BorderFactory.createEmptyBorder(6,16,6,16));
+        ((BorderLayout)getLayout()).setVgap(4);
+        pageTitle.setFont(pageTitle.getFont().deriveFont(19f));
+        JPanel headingRow=new JPanel(new BorderLayout(14,0));
+        headingRow.setOpaque(false);
+        // The notice shares a constant-height title row, including when the receipt is scrolled.
+        int headingHeight=Math.max(pageTitle.getPreferredSize().height+4,32);
+        headingRow.setPreferredSize(new Dimension(0,headingHeight));
+        headingRow.add(pageTitle,BorderLayout.WEST);
+        headingRow.add(ui.receiptNoticeSlot(),BorderLayout.CENTER);
+        add(headingRow,BorderLayout.NORTH);
         boolean clerk=ui.actor().role().equals("CLERK"),manager=ui.actor().role().equals("MANAGER");
         if(!clerk)queue.addItem("PENDING_REVIEW");if(clerk||manager)queue.addItem("NEEDS_CORRECTION");if(manager)queue.addItem("DRAFT");if(!clerk)queue.addItem("APPROVED");
         queue.setRenderer(InventoryPanel.renderer(ui));assignee.setRenderer(InventoryPanel.renderer(ui));ui.language(()->{queue.repaint();assignee.repaint();});
         JPanel body=new ReceiptBody();
+        docs=new DocumentPicker(ui,"receipt.documents",270);
+        docs.source(()->service.choices(ui.session(),(String)queue.getSelectedItem()));
         docs.setEditable(true);target=named((JTextField)docs.getEditor().getEditorComponent(),"receipt.id");target.setColumns(13);
-        tools=flow();tools.add(queue);tools.add(docs);tools.add(action("receipt.open","Open receipt","打开收货单",this::open));
+        tools=flow();tools.add(queue);tools.add(ui.label("Receipt number","收货单号"));tools.add(docs);tools.add(action("receipt.open","Open receipt","打开收货单",this::open));
         tools.add(action("receipt.refresh","Refresh list","刷新列表",this::refresh));if(manager)tools.add(action("receipt.new","Register delivery","登记到货",this::blank));
         ui.language(()->{queue.getAccessibleContext().setAccessibleName(ui.t("Receipt queue","收货队列"));target.getAccessibleContext().setAccessibleName(ui.t("Receipt number","收货单号"));});
         body.add(tools);body.add(Box.createVerticalStrut(10));
@@ -55,20 +69,18 @@ final class ReceiptPage extends DeskForm {
         meta.setAlignmentX(Component.LEFT_ALIGNMENT);receiptMeta.add(meta);linePanel.add(receiptMeta,BorderLayout.NORTH);
         table=table("receipt.lines",new String[]{"Product","Barcode","Delivered quantity"},new String[]{"商品","条码","本次到货数量"});
         table.putClientProperty("FlatLaf.style","selectionBackground: #c9e8da; selectionForeground: #113f32; selectionInactiveBackground: #c9e8da; selectionInactiveForeground: #113f32");
-        int[] widths={210,110,125};for(int i=0;i<widths.length;i++)table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        right(table,2);table.getSelectionModel().addListSelectionListener(e->{int row=table.getSelectedRow();if(!e.getValueIsAdjusting()&&row>=0&&row<lines.size()){
+        table.getSelectionModel().addListSelectionListener(e->{int row=table.getSelectedRow();if(!e.getValueIsAdjusting()&&row>=0&&row<lines.size()){
             barcode.setText(lines.get(row).barcode());quantity.setText(""+lines.get(row).quantity());refreshBalances(row);}});
         lineNavigator=new ReceiptLineNavigator(ui,table,lines,products);
         JPanel summary=new JPanel(new BorderLayout(8,0));summary.setOpaque(false);
-        staff.setForeground(MUTED);summary.add(staff,BorderLayout.CENTER);summary.add(lineNavigator.rangeLabel(),BorderLayout.EAST);
-        summary.setBorder(BorderFactory.createEmptyBorder(5,0,8,0));summary.setAlignmentX(Component.LEFT_ALIGNMENT);
+        staff.setForeground(MUTED);summary.add(staff,BorderLayout.CENTER);
+        summary.setBorder(BorderFactory.createEmptyBorder(2,0,4,0));summary.setAlignmentX(Component.LEFT_ALIGNMENT);
         receiptMeta.add(summary);linePanel.add(lineNavigator,BorderLayout.CENTER);
-        balances.setOpaque(false);balances.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1,0,0,0,RULE),BorderFactory.createEmptyBorder(5,0,3,0)));
-        balances.add(balance("Warehouse stock · W","在仓余额 · W",warehouse));balances.add(balance("Available on shelf · S","在架可售 · S",shelf));
+        balances=new ReceiptStockSummary(ui);balances.setAlignmentX(Component.LEFT_ALIGNMENT);receiptMeta.add(balances);
         editor=flow();editor.add(entry("Barcode","条码",barcode));editor.add(entry("Delivered units","实到数量",quantity));
         editor.add(edit("receipt.add","Add line","添加行",()->lineEdit(false)));editor.add(edit("receipt.edit","Update selected","修改所选行",()->lineEdit(true)));
         editor.add(edit("receipt.remove","Remove line","移除行",this::removeSelectedLine));
-        lineFooter.add(balances);lineFooter.add(editor);linePanel.add(lineFooter,BorderLayout.SOUTH);
+        lineFooter.add(editor);linePanel.add(lineFooter,BorderLayout.SOUTH);
         JPanel imageTools=new JPanel(new BorderLayout(6,0));imageTools.setOpaque(false);
         JLabel imageTitle=heading("Delivery images","收货票据");imageTools.add(imageTitle,BorderLayout.WEST);
         JPanel imageStatus=new JPanel(new FlowLayout(FlowLayout.TRAILING,5,0));imageStatus.setOpaque(false);
@@ -77,10 +89,11 @@ final class ReceiptPage extends DeskForm {
         imageTools.add(imageStatus,BorderLayout.EAST);
         int imageHeaderHeight=Math.max(images.getPreferredSize().height,imageTitle.getPreferredSize().height);
         imageTools.setPreferredSize(new Dimension(0,imageHeaderHeight));imagePanel.add(imageTools,BorderLayout.NORTH);
-        images.addActionListener(e->{if(!loading)thumbnail();});
-        picture.setPreferredSize(new Dimension(PREVIEW_WIDTH,PREVIEW_HEIGHT));picture.setOpaque(true);
-        picture.setBackground(CANVAS);picture.setForeground(MUTED);picture.setBorder(BorderFactory.createLineBorder(RULE));
-        JPanel previewStage=new JPanel(new GridBagLayout());previewStage.setOpaque(false);previewStage.add(picture);imagePanel.add(previewStage);
+        images.addActionListener(e->{
+            if(loading)return;
+            try{thumbnail();}catch(RuntimeException failure){ui.error(failure);}
+        });
+        imagePanel.add(picture,BorderLayout.CENTER);
         JPanel attachmentActions=stack(),viewActions=new JPanel(new BorderLayout(8,0));viewActions.setOpaque(false);
         manifest.setForeground(MUTED);viewActions.add(manifest,BorderLayout.CENTER);
         viewActions.add(viewImage=action("receipt.viewImage","View original","查看原图",this::viewOriginal),BorderLayout.EAST);
@@ -94,34 +107,43 @@ final class ReceiptPage extends DeskForm {
             if(small&&narrow.isShowing())SwingUtilities.invokeLater(this::revealNarrowCard);
         });layoutComparison(false);ui.language(()->{
             if(small&&narrow.getTabCount()==2){narrow.setTitleAt(0,ui.t("Delivery lines","到货明细"));narrow.setTitleAt(1,ui.t("Original images","票据原图"));}
-            int selected=table.getSelectedRow();Point position=lineNavigator.position();
+            int selected=table.getSelectedRow();Point position=lineNavigator.position();boolean visible=lineNavigator.selectionInView();
             String code=barcode.getText(),units=quantity.getText();
             refreshState();refreshLines();refreshImages();
             if(selected>=0&&selected<lines.size())table.setRowSelectionInterval(selected,selected);
-            lineNavigator.restorePosition(position);barcode.setText(code);quantity.setText(units);
+            lineNavigator.restorePosition(position,visible);barcode.setText(code);quantity.setText(units);
             review.fitToImageCard();
         });
         imagePanel.addComponentListener(new ComponentAdapter(){public void componentResized(ComponentEvent e){review.fitToImageCard();}});
         addComponentListener(new ComponentAdapter(){public void componentResized(ComponentEvent e){
             layoutComparison(getWidth()<880);lineNavigator.resizeForReceipt(small,getHeight());
+            picture.sizeFor(lines.size(),small,getHeight());
         }});
         JPanel correction=flow();correctionActions=correction;noteField=entry("Correction explanation","补正说明",note);correction.add(noteField);correction.add(correctionSave=edit("receipt.save","Save draft / correction","暂存草稿或补正",()->save(false)));
         correction.add(correctionSubmit=edit("receipt.submit","Submit for review","提交审核",this::submit));correction.add(correctionCancel=action("receipt.cancelEdit","Cancel edit","取消编辑",()->{
-            if(ui.confirm("Discard unsaved changes?","放弃未保存的修改？")){if(view!=null)load(view.id());else blank();}}));
-        discard=action("receipt.discard","Abandon initial draft","放弃初始草稿",()->{if(view!=null&&ui.confirm("Permanently abandon this initial draft?","确认放弃这份未送审草稿？")){service.discardDraft(ui.session(),Store.key(),view.id(),view.version());blank();refresh();}});correction.add(discard);body.add(Box.createVerticalStrut(8));body.add(correction);
+            if(ui.confirm("Discard unsaved changes?","放弃未保存的修改？")){if(view!=null)load(view.id());else clearForm(null,true);}}));
+        discard=action("receipt.discard","Abandon initial draft","放弃初始草稿",()->{if(view!=null&&ui.confirm("Permanently abandon this initial draft?","确认放弃这份未送审草稿？")){service.discardDraft(ui.session(),Store.key(),view.id(),view.version());clearForm(null,true);refresh();}});correction.add(discard);body.add(Box.createVerticalStrut(8));body.add(correction);
         body.add(review);
         JPanel history=flow();history.add(action("receipt.history","Submitted versions & images","历史版本与原图",this::history));history.add(action("receipt.lookup","Check previous result","查询办理结果",this::lookup));history.add(recover=action("receipt.resume","Resume previous draft","继续上次草稿",this::resume));body.add(history);
         JScrollPane pageScroll=new JScrollPane(body,JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         pageScroll.setBorder(BorderFactory.createEmptyBorder());pageScroll.getVerticalScrollBar().setUnitIncrement(20);
-        add(pageScroll,BorderLayout.CENTER);blank();refresh();queue.addActionListener(e->refresh());watch(target,this::actions);actions();
+        add(pageScroll,BorderLayout.CENTER);clearForm(null,true);refresh();queue.addActionListener(e->refresh());watch(target,this::actions);actions();
     }
     private static final class StateLabel extends JLabel {
         Color fill=Color.WHITE;
         StateLabel(){setBorder(BorderFactory.createEmptyBorder(4,10,4,10));setFont(getFont().deriveFont(Font.BOLD,13f));}
         void showState(String text,String status){
-            setText(text);boolean posted=status.equals("APPROVED"),pending=status.equals("PENDING_REVIEW")||status.equals("NEEDS_CORRECTION");
-            fill=posted?new Color(0xDDF2E7):pending?new Color(0xFFF0C9):new Color(0xECF1EF);
-            setForeground(posted?GREEN:pending?new Color(0x755014):MUTED);
+            setText(text);
+            fill=switch(status){
+                case "APPROVED" -> new Color(0xDDF2E7);
+                case "NEEDS_CORRECTION" -> new Color(0xFFF0C9);
+                default -> new Color(0xE6EFED);
+            };
+            setForeground(switch(status){
+                case "APPROVED" -> GREEN;
+                case "NEEDS_CORRECTION" -> new Color(0x755014);
+                default -> MUTED;
+            });
         }
         @Override protected void paintComponent(Graphics g){
             Graphics2D canvas=(Graphics2D)g.create();try{
@@ -132,12 +154,6 @@ final class ReceiptPage extends DeskForm {
     }
     private JLabel heading(String english,String chinese){
         JLabel caption=ui.label(english,chinese);caption.setFont(caption.getFont().deriveFont(Font.BOLD,19f));caption.setForeground(INK);return caption;
-    }
-    private JPanel balance(String english,String chinese,JLabel value){
-        JPanel group=new JPanel(new FlowLayout(FlowLayout.LEADING,0,0));group.setOpaque(false);
-        var caption=ui.label(english,chinese);caption.setForeground(MUTED);caption.setLabelFor(value);
-        value.setFont(value.getFont().deriveFont(Font.BOLD,17f));value.setForeground(INK);
-        group.add(caption);group.add(Box.createHorizontalStrut(8));group.add(value);return group;
     }
     private static JPanel flow(){
         JPanel panel=new JPanel(new FlowLayout(FlowLayout.LEADING,8,4)){
@@ -258,25 +274,49 @@ final class ReceiptPage extends DeskForm {
         };
         column.setOpaque(false);column.add(card,BorderLayout.NORTH);return column;
     }
-    void refresh(){var selected=target.getText();var items=service.list(ui.session(),(String)queue.getSelectedItem()).stream().map(ui.store()::publicNumber).toList();docs.removeAllItems();items.forEach(docs::addItem);
-        if(selected!=null && items.contains(selected))docs.setSelectedItem(selected);if(docs.getSelectedItem()!=null){String id=ui.store().internalNumber(docs.getSelectedItem().toString());load(id);checkPending(id,false);}else if(view!=null)blank();}
+    void refresh(){
+        List<DocumentChoice> candidates;
+        try{candidates=service.choices(ui.session(),(String)queue.getSelectedItem());}
+        catch(RuntimeException unavailable){docs.replace(List.of());clearForm(null,true);throw unavailable;}
+        boolean same=view!=null && candidates.stream().anyMatch(c->c.id().equals(view.id()));
+        if(view!=null&&!same)clearForm(null,true);
+        docs.replace(candidates);
+        if(same){load(number);checkPending(number,false);}
+        else {
+            choosing=true;
+            if(candidates.isEmpty())target.setText("");
+            refreshState();actions();
+        }
+    }
     void open(){String id=ui.store().internalNumber(target.getText().trim());load(id);ui.message(" "," ");checkPending(id,false);}
-    void load(String id){var next=service.open(ui.session(),id);if(!id.equals(number)){pending=null;lookupOnly=false;lineNavigator.reset();}view=next;number=id;target.setText(ui.store().publicNumber(id));target.setCaretPosition(0);lines.clear();lines.addAll(view.form().lines());slots.clear();slots.addAll(view.form().images());newBytes.clear();note.setText(view.form().note());opinion.setText("");clearKeys();redraw();}
-    void blank(){pending=null;lookupOnly=false;view=null;number=ui.store().number("RCV");target.setText(number);lines.clear();slots.clear();newBytes.clear();lineNavigator.reset();for(var x:List.of(barcode,quantity,note,opinion))x.setText("");clearKeys();redraw();}
+    void load(String id){load(id,false);}
+    private void load(String id,boolean keepSameVersion){
+        Receipt.View next;
+        try{next=service.open(ui.session(),id);}
+        catch(RuntimeException unavailable){String typed=target.getText();clearForm(null,true);target.setText(typed);throw unavailable;}
+        // A readback of the displayed version leaves the in-progress comparison and scroll position intact.
+        if(keepSameVersion && next.equals(view))return;
+        choosing=false;if(!id.equals(number)){pending=null;lookupOnly=false;lineNavigator.reset();}view=next;number=id;target.setText(ui.store().publicNumber(id));target.setCaretPosition(0);lines.clear();lines.addAll(view.form().lines());slots.clear();slots.addAll(view.form().images());newBytes.clear();note.setText(view.form().note());opinion.setText("");clearKeys();redraw();}
+    void blank(){clearForm(ui.store().number("RCV"),false);}
+    private void clearForm(String targetId,boolean browsing){choosing=browsing;pending=null;lookupOnly=false;view=null;number=targetId;target.setText(number);lines.clear();slots.clear();newBytes.clear();lineNavigator.reset();for(var x:List.of(barcode,quantity,note,opinion))x.setText("");clearKeys();redraw();}
     void clearKeys(){saveKey=null;saveInput=null;submitKey=Store.key();approvalKey=Store.key();}
     void redraw(){refreshLines();refreshImages();refreshState();actions();}
-    void actions(){boolean active=number!=null && target.getText().trim().equals(ui.store().publicNumber(number));boolean canEdit=active && (view==null?ui.actor().role().equals("MANAGER"):view.status().equals("DRAFT")&&view.registrar().equals(ui.actor().id())||Receipt.corrector(ui.actor(),view));
+    void actions(){boolean active=number!=null && target.getText().trim().equals(ui.store().publicNumber(number));boolean canEdit=active && !choosing && (view==null?ui.actor().role().equals("MANAGER"):view.status().equals("DRAFT")&&view.registrar().equals(ui.actor().id())||Receipt.corrector(ui.actor(),view));
         editControls.forEach(b->b.setEnabled(canEdit&&!lookupOnly));barcode.setEnabled(canEdit);quantity.setEnabled(canEdit);note.setEnabled(canEdit);
         boolean canReview=active&&view!=null&&view.status().equals("PENDING_REVIEW")&&!ui.actor().role().equals("CLERK");reviewControls.forEach(b->b.setEnabled(canReview&&!lookupOnly));
         editor.setVisible(canEdit);imageEdits.setVisible(canEdit);correctionSave.setVisible(canEdit);correctionSubmit.setVisible(canEdit);correctionCancel.setVisible(canEdit);note.setEnabled(true);note.setEditable(canEdit);noteField.setVisible(canEdit||!note.getText().isBlank());correctionActions.setVisible(canEdit||!note.getText().isBlank());review.setVisible(canReview);if(recover!=null)recover.setVisible(pending!=null&&pending.form()!=null&&!lookupOnly);
         if(discard!=null)discard.setEnabled(active&&!lookupOnly);if(discard!=null)discard.setVisible(active&&view!=null&&view.status().equals("DRAFT")&&view.registrar().equals(ui.actor().id()));}
     void refreshState(){
-        String status=view==null?"":view.status();String label=view==null?(ui.actor().role().equals("MANAGER")?ui.t("New delivery","新到货"):ui.t("No receipt selected","尚未选择收货单")):InventoryPanel.status(ui,status);
+        String status=view==null?"":view.status();String label=view==null?(!choosing&&ui.actor().role().equals("MANAGER")?ui.t("New delivery","新到货"):ui.t("No receipt selected","尚未选择收货单")):InventoryPanel.status(ui,status);
         state.showState(label,status);imageState.showState(label,status);
         returnReason.setVisible(view!=null && view.opinion()!=null);
         if(view==null){staff.setText("");return;}
-        staff.setText(ui.store().publicNumber(view.id())+"   ·   "+ui.t("Registered by ","登记人 ")+InventoryPanel.status(ui,view.registrar()));
-        if(view.opinion()!=null)returnReason.setText(ui.t("Returned to ","退回给 ")+InventoryPanel.status(ui,Objects.toString(view.assigned(),view.registrar()))+"   ·   "+view.opinion());
+        staff.setText(ui.t("Receipt number ","收货单号 ")+ui.store().publicNumber(view.id())+"  ·  "+view.registrationDay()
+                +"  ·  "+ui.t("Registered by ","登记人 ")+InventoryPanel.status(ui,view.registrar()));
+        if(view.opinion()!=null){
+            String submitted=view.formVersion()!=view.version()?ui.t("Last submitted lines and images · ","上次送审明细与票据 · "):"";
+            returnReason.setText(submitted+ui.t("Returned to ","退回给 ")+InventoryPanel.status(ui,Objects.toString(view.assigned(),view.registrar()))+"   ·   "+view.opinion());
+        }
     }
     void lineEdit(boolean replace){String code=barcode.getText().trim();int q=quantity(quantity.getText());var p=ui.inventory.products(ui.session(),code);
         if(p.stream().noneMatch(i->i.barcode().equals(code)))throw new IllegalArgumentException("Unknown barcode / 条码不存在");
@@ -291,6 +331,7 @@ final class ReceiptPage extends DeskForm {
         else lineNavigator.select(Math.min(row,lines.size()-1));
     }
     void refreshLines(){
+        picture.sizeFor(lines.size(),small,getHeight());
         products.clear();List<Object[]> items=new ArrayList<>();
         var byBarcode=ui.inventory.productsByBarcode(ui.session(),lines.stream().map(Receipt.Line::barcode).toList());
         for(var l:lines){
@@ -298,18 +339,11 @@ final class ReceiptPage extends DeskForm {
             products.add(product);
             items.add(new Object[]{product==null?"":product.displayName(ui.isChinese()),l.barcode(),product==null?String.valueOf(l.quantity()):product.displayQuantity(l.quantity(),ui.isChinese())});
         }
-        // Keep stock for the selected line in sight even when the status message occupies the page footer.
-        JPanel balanceParent=lines.size()>=ReceiptLineNavigator.SEARCH_THRESHOLD?receiptMeta:lineFooter;
-        if(balances.getParent()!=balanceParent){
-            balances.setAlignmentX(balanceParent==receiptMeta?Component.LEFT_ALIGNMENT:Component.CENTER_ALIGNMENT);
-            if(balanceParent==lineFooter)lineFooter.add(balances,0);else receiptMeta.add(balances);
-        }
-        rows(table,items);refreshBalances(0);lineNavigator.resizeForReceipt(small,getHeight());
-        if(!items.isEmpty()&&view!=null&&(view.status().equals("PENDING_REVIEW")||view.status().equals("APPROVED")))lineNavigator.select(0);
+        rows(table,items);refreshBalances(table.getSelectedRow());lineNavigator.resizeForReceipt(small,getHeight());
+        if(!items.isEmpty()&&view!=null)lineNavigator.select(0);
     }
     private void refreshBalances(int row){
-        var p=row<0||row>=products.size()?null:products.get(row);balances.setVisible(p!=null);
-        if(p!=null){warehouse.setText(""+p.warehouse());shelf.setText(""+p.shelf());}
+        balances.display(row<0||row>=products.size()?null:products.get(row));
     }
     void selectImage(boolean replace){int i=images.getSelectedIndex();if(replace&&i<0)throw new IllegalArgumentException("Select an image / 请先选择票据");
         if(!replace&&slots.size()>=3)throw new IllegalArgumentException("At most three images / 最多三张票据");
@@ -320,18 +354,36 @@ final class ReceiptPage extends DeskForm {
             var ref=Receipt.Slot.selected(id,version,image);if(replace)slots.set(i,ref);else slots.add(ref);newBytes.put(id,image);refreshImages();images.setSelectedIndex(replace?i:slots.size()-1);
         }catch(IOException e){throw new IllegalArgumentException("Cannot read image / 无法读取图片 "+choose.getSelectedFile().getName(),e);}}
     void refreshImages(){int selected=images.getSelectedIndex();loading=true;images.removeAllItems();int i=0;for(var s:slots)images.addItem(ui.t("Image ","票据 ")+(++i));if(!slots.isEmpty())images.setSelectedIndex(Math.max(0,Math.min(selected,slots.size()-1)));loading=false;thumbnail();}
-    byte[] image(int i){var slot=slots.get(i);var selected=newBytes.get(slot.id());if(selected!=null)return selected.bytes();
+    byte[] image(int i){var slot=slots.get(i);var selected=newBytes.get(slot.id());
+        if(selected!=null){
+            if(view!=null){
+                var current=service.open(ui.session(),view.id());
+                if(current.version()!=view.version())throw new IllegalStateException("Receipt changed. Reopen it to continue. / 收货单已更新，请重新打开。");
+                Receipt.editAccess(ui.store().resolve(ui.session()),current,view.round());
+            }else if(!ui.store().resolve(ui.session()).role().equals("MANAGER")){
+                throw new SecurityException("This account cannot view this receipt / 当前账号无权查看该收货单");
+            }
+            return selected.bytes();
+        }
         if(view==null)throw new IllegalArgumentException("Image unavailable / 图片不可用");int index=view.form().images().indexOf(slot);if(index<0)throw new IllegalArgumentException("Select the matching original / 请重新选择对应的原图");
-        return service.readImage(ui.session(),view.id(),view.version(),index+1);}
+        return service.readImage(ui.session(),view.id(),view.formVersion(),index+1);}
     void thumbnail(){
         int i=images.getSelectedIndex();boolean available=i>=0&&(newBytes.containsKey(slots.get(i).id())||view!=null&&view.form().images().contains(slots.get(i)));
         imagePicker.setVisible(slots.size()>1);viewImage.setEnabled(available);
-        picture.setIcon(available?ReceiptPictures.preview(image(i),PREVIEW_WIDTH-2*PREVIEW_MARGIN,PREVIEW_HEIGHT-2*PREVIEW_MARGIN):null);
+        try {picture.display(available?image(i):null);}
+        catch(RuntimeException ex){picture.display(null);viewImage.setEnabled(false);throw ex;}
         picture.setText(i<0?ui.t("No supporting images","未附票据"):"");
         manifest.setText(i<0?"":(newBytes.containsKey(slots.get(i).id())?ui.t("Selected · awaiting save","已选择，待暂存"):available?ui.t("Saved original","已保存原图"):ui.t("Reselect the original image","请重新选择原图")));
     }
-    void viewOriginal(){int i=images.getSelectedIndex();if(i>=0)showImage(image(i));}
-    void showImage(byte[] bytes){ReceiptPictures.showOriginal(this,bytes,ui.t("Original evidence image","原始票据"));}
+    void viewOriginal(){
+        int first=images.getSelectedIndex();
+        if(first<0)return;
+        try{
+            int last=ReceiptImageViewer.showOriginal(this,slots.size(),first,this::image);
+            if(last!=first)images.setSelectedIndex(last);
+            if(small && table.getSelectedRow()>=0)narrow.setSelectedComponent(linePanel);
+        }catch(RuntimeException ex){picture.display(null);throw ex;}
+    }
     Receipt.Form form(){return new Receipt.Form(lines,note.getText(),slots);}
     void save(boolean beforeSubmit){Receipt.Form input=form();String previousSubmit=submitKey;
         if(beforeSubmit&&view!=null&&view.form().equals(input))return;
@@ -348,11 +400,11 @@ final class ReceiptPage extends DeskForm {
         try{service.save(ui.session(),saveKey,number,view==null?0:view.version(),view==null?null:view.round(),input,Map.copyOf(newBytes),replaces);}
         catch(RuntimeException failure){checkPending(number,true);throw failure;}pending=null;lookupOnly=false;
         load(number);if(beforeSubmit)submitKey=previousSubmit;
-        ui.message(imagesChanged?"Image saved with draft. Receipt awaiting submission.":"Draft saved.",imagesChanged?"票据已暂存、收货单待提交":"草稿已保存");}
+        ui.success(imagesChanged?"Image saved with draft. Receipt awaiting submission.":"Draft saved.",imagesChanged?"票据已暂存、收货单待提交":"草稿已保存");}
     void submit(){save(true);if(pending!=null&&!pending.kind().matches("RECEIPT_(RE)?SUBMIT"))return;String id=number;try{service.submit(ui.session(),submitKey,id,view.version(),view.round());}catch(RuntimeException failure){checkPending(id,true);throw failure;}pending=null;
-        if(ui.actor().role().equals("CLERK")){blank();refresh();}else load(id);String display=ui.store().publicNumber(id);ui.message("Pending review · "+display,"已提交待审 · "+display);}
-    void sendBack(){String who=(String)assignee.getSelectedItem();service.returnForCorrection(ui.session(),Store.key(),number,view.version(),opinion.getText(),"REGISTRAR".equals(who)?null:who);load(number);String display=ui.store().publicNumber(number);ui.message("Returned for correction · "+display,"已退回补正 · "+display);}
-    void approve(){String id=number;try{service.approve(ui.session(),approvalKey,id,view.version(),opinion.getText());}catch(RuntimeException failure){checkPending(id,true);throw failure;}pending=null;load(id);String display=ui.store().publicNumber(id);ui.message("Received into warehouse · "+display,"已审核入仓 · "+display);}
+        if(ui.actor().role().equals("CLERK")){clearForm(null,true);refresh();}else load(id);String display=ui.store().publicNumber(id);ui.success("Pending review · "+display,"已提交待审 · "+display);}
+    void sendBack(){String who=(String)assignee.getSelectedItem();service.returnForCorrection(ui.session(),Store.key(),number,view.version(),opinion.getText(),"REGISTRAR".equals(who)?null:who);load(number);String display=ui.store().publicNumber(number);ui.success("Returned for correction · "+display,"已退回补正 · "+display);}
+    void approve(){String id=number;try{service.approve(ui.session(),approvalKey,id,view.version(),opinion.getText());}catch(RuntimeException failure){checkPending(id,true);throw failure;}pending=null;load(id);String display=ui.store().publicNumber(id);ui.success("Received into warehouse · "+display,"已审核入仓 · "+display);}
     String actionLabel(String action){return switch(action){
         case "DRAFT","SAVE_DRAFT"->ui.t("Draft saved","草稿已保存");case "SUBMIT"->ui.t("Sent for review","首次提交");case "RETURN"->ui.t("Returned for correction","退回补正");
         case "SAVE_CORRECTION"->ui.t("Recount saved","补正已暂存");case "RESUBMIT"->ui.t("Resubmitted","同号重提");case "APPROVE"->ui.t("Approved","审核入仓");
@@ -366,22 +418,28 @@ final class ReceiptPage extends DeskForm {
             for(var l:saved.lines())detail.append(l.barcode()).append("    × ").append(l.quantity()).append('\n');detail.append(saved.note()).append("\n").append(Objects.toString(entry.get("OPINION"),""));
             var opts=new ArrayList<>(List.of(ui.t("Back","返回")));for(int i=1;i<=saved.images().size();i++)opts.add(ui.t("Image ","票据 ")+i);
             int pick=JOptionPane.showOptionDialog(this,detail.toString(),ui.t("Saved delivery","历史到货"),JOptionPane.DEFAULT_OPTION,JOptionPane.PLAIN_MESSAGE,null,opts.toArray(),opts.get(0));
-            if(pick>0)showImage(service.readImage(ui.session(),id,((Number)entry.get("VERSION")).longValue(),pick));
+            if(pick>0){
+                long version=((Number)entry.get("VERSION")).longValue();
+                ReceiptImageViewer.showOriginal(this,saved.images().size(),pick-1,index->service.readImage(ui.session(),id,version,index+1));
+            }
         }catch(IOException e){throw new IllegalArgumentException("Cannot read receipt history / 无法读取收货历史",e);}}
     void checkPending(String id,boolean notify){
-        var check=recovery.lookup(ui.session(),id,null);pending=null;lookupOnly=false;
+        ReceiptRecovery.Check check;
+        try{check=recovery.lookup(ui.session(),id,null);}
+        catch(SecurityException denied){clearForm(null,true);throw denied;}
+        pending=null;lookupOnly=false;
         switch(check.status()){
             case "UNKNOWN"->{lookupOnly=true;ui.message("Outcome pending. Query the original result again.","结果待核对，请再次查询原操作。");}
             case "UNPOSTED"->{pending=check;if(check.kind().equals("RECEIPT_APPROVE"))approvalKey=check.key();
                 if(check.kind().matches("RECEIPT_(RE)?SUBMIT"))submitKey=check.key();
                 ui.message("The previous step did not take effect · "+ui.store().publicNumber(id),"上次操作尚未生效 · "+ui.store().publicNumber(id));}
-            case "POSTED"->{if(notify)ui.message("Previous result retrieved · "+ui.store().publicNumber(id),"已查回办理结果 · "+ui.store().publicNumber(id));}
+            case "POSTED"->{if(notify)ui.success("Previous result retrieved · "+ui.store().publicNumber(id),"已查回办理结果 · "+ui.store().publicNumber(id));}
             default->{if(notify)ui.message("No previous action to recover for this receipt.","此收货单没有需要恢复的办理记录。");}
         }
-        redraw();
+        actions();
     }
     void lookup(){String id=ui.store().internalNumber(target.getText().trim());checkPending(id,true);
-        if(!lookupOnly && (pending==null||pending.version()>0)){load(id);checkPending(id,true);}
+        if(!lookupOnly && (pending==null||pending.version()>0)){load(id,true);checkPending(id,true);}
         if(lookupOnly&&discard!=null)discard.setEnabled(false);
         else if(pending!=null&&pending.version()==0){view=null;number=id;redraw();}
     }

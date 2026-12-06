@@ -12,7 +12,7 @@ final class InventoryPanel extends JPanel {
     private final LossPage loss;
     private final ReversePage reverse;
     InventoryPanel(Desktop ui) {
-        super(new BorderLayout());this.ui=ui;add(tabs);
+        super(new BorderLayout());this.ui=ui;tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);add(tabs);
         addPage("Goods receipts","收货",new ReceiptPage(ui));
         addPage("Shelf & opening stock","上架与期初",new StockPage(ui));
         if(!ui.actor().role().equals("CLERK")){
@@ -37,17 +37,21 @@ final class InventoryPanel extends JPanel {
         ProductPage(Desktop ui){
             super(ui,"Product catalog","商品目录");
             JPanel body=stack(); JPanel tools=strip();
-            tools.add(entry("Barcode or name","条码或名称",search));
+            tools.add(entry("Brand, product or barcode","品牌、品名或条码",search));
             tools.add(action("product.find","Find products","查找商品",this::find));tools.add(action("product.load","View current values","查看当前值",this::load));
             tools.add(action("product.new","Add product","新增商品",this::clear));tools.add(action("product.movements","Product movements","商品流水",this::trace));body.add(tools);
             products=table("product.results",new String[]{"Barcode","Product","Unit","Price","Warehouse W","Shelf S"},new String[]{"条码","商品","单位","售价","在仓 W","在架 S"});
+            new ProductNameCells(products,1);
+            int[] widths={145,310,70,80,110,90};
+            for(int i=0;i<widths.length;i++)products.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+            products.getColumnModel().getColumn(0).setMinWidth(products.getFontMetrics(products.getFont()).stringWidth("00000000000000")+14);
             var sp=new JScrollPane(products);sp.setPreferredSize(new Dimension(450,150));body.add(sp);
             JPanel fields=card(new GridLayout(0,2,12,8));
-            fields.add(entry("Barcode","条码",barcode));fields.add(entry("Original product name","商品原名",name));
+            fields.add(entry("Barcode","条码",barcode));fields.add(entry("Brand and product name","品牌及品名",name));
             fields.add(entry("Original package unit","包装单位原文",unit));fields.add(entry("Selling price (CNY)","售价（元）",price));fields.add(entry("Zero-price explanation","零价说明",zero));
             body.add(fields);JPanel languages=card(new GridLayout(0,2,12,8));
-            languages.add(entry("English product name","英文商品名",enName));languages.add(entry("English unit","英文包装单位",enUnit));
-            languages.add(entry("Chinese product name","中文商品名",zhName));languages.add(entry("Chinese unit","中文包装单位",zhUnit));
+            languages.add(entry("English brand and product name","英文品牌及品名",enName));languages.add(entry("English unit","英文包装单位",enUnit));
+            languages.add(entry("Chinese brand and product name","中文品牌及品名",zhName));languages.add(entry("Chinese unit","中文包装单位",zhUnit));
             languages.setVisible(false);JPanel options=strip();options.add(action("product.translations","Name and unit translations","商品名与单位译名",()->{languages.setVisible(!languages.isVisible());revalidate();}));body.add(options);body.add(languages);JPanel actions=strip();
             actions.add(action("product.save","Save product","保存商品",this::save));
             actions.add(action("product.cancel","Cancel edit","取消编辑",()->{if(ui.confirm("Discard unsaved changes?","放弃未保存的修改？"))clear();}));body.add(actions);
@@ -102,7 +106,7 @@ final class InventoryPanel extends JPanel {
         final JTextField code=field("loss.barcode",15),qty=field("loss.quantity",6),why=field("loss.reason",20),
                 dest=field("loss.disposition",18),id=field("loss.document",16);
         final JComboBox<String> pos=named(new JComboBox<>(new String[]{"W","S"}),"loss.position");
-        final JComboBox<String> recent=named(new JComboBox<>(),"loss.recent");
+        final DocumentPicker recent;
         final JCheckBox pending=named(new JCheckBox(),"loss.pending");
         final JTextArea info=named(new JTextArea(5,42),"loss.result");
         final JButton open,newLoss,preview,confirm,dispose,lookup;
@@ -115,7 +119,9 @@ final class InventoryPanel extends JPanel {
         LossPage(Desktop ui){
             super(ui,"Stock loss and disposition","报损与处置");
             service=new Loss(ui.store());manager=ui.actor().role().equals("MANAGER");
+            recent=new DocumentPicker(ui,"loss.recent",255);
             registration=new RegistrationReview(ui,StockRegistrations.Kind.LOSS_RECORD,recent,this::showRegistration);
+            recent.source(registration::choices);
             pos.setRenderer(renderer(ui));
             JPanel body=stack(),fields=card(new GridLayout(0,2,10,8)),search=strip();
             search.add(entry("Loss number","报损号",id));
@@ -136,8 +142,8 @@ final class InventoryPanel extends JPanel {
             info.setEditable(false);info.setLineWrap(true);info.setWrapStyleWord(true);info.setOpaque(false);body.add(info);
             lookup=action("loss.lookup","Check original result","查询原办理结果",registration::lookup);
             if(manager){
-                JPanel recovery=strip();recent.setPrototypeDisplayValue("LOSS-000000");
-                recovery.add(entry("My recent loss numbers","本人最近报损单号",recent));recovery.add(lookup);body.add(recovery);
+                JPanel recovery=strip();
+                recovery.add(entry("My recent losses","本人最近报损",recent));recovery.add(lookup);body.add(recovery);
                 registration.restoreLatest();
             }
             scrollContent(this,body);
