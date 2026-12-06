@@ -84,11 +84,13 @@ final class RecoveryPage extends DeskForm {
         case "UNPOSTED"->ui.t("This transaction has not been posted","本笔尚未入账");
         case "NO_INTENT"->ui.t("No local posting for this document","该单暂无本地入账记录");
         case "SUPERSEDED"->ui.t("Replaced by revised details","原办理已被修订");
+        case "CANCELLED"->ui.t("After-sales draft cancelled","售后草稿已取消");
         default->ui.t("Posting result awaiting confirmation","入账结果待确认");};}
     private String shortStatus(String s){return switch(s){
         case "POSTED"->ui.t("Posted","已入账");
         case "UNPOSTED","NO_INTENT"->ui.t("Unposted","未入账");
         case "SUPERSEDED"->ui.t("Replaced","已修订");
+        case "CANCELLED"->ui.t("Cancelled","已取消");
         default->ui.t("Awaiting check","待核对");};}
     void scan(boolean automatic){
         try{
@@ -102,8 +104,8 @@ final class RecoveryPage extends DeskForm {
             if(focus==null){current=null;render();}
             else{
                 select(focus);
-                if(!automatic||!focus.state().equals("POSTED"))ui.showPage("recovery");
-                else ui.message("Payment checked · "+ui.store().publicNumber(focus.target()),"收退款已核对 · "+ui.store().publicNumber(focus.target()));
+                if(!automatic || !List.of("POSTED","CANCELLED","SUPERSEDED").contains(focus.state()))ui.showPage("recovery");
+                else if(focus.state().equals("POSTED"))ui.message("Payment checked · "+ui.store().publicNumber(focus.target()),"收退款已核对 · "+ui.store().publicNumber(focus.target()));
             }
         }catch(RuntimeException unavailable){
             ui.resolution("SCAN",true);scanUnavailable=true;current=null;list=List.of();
@@ -176,6 +178,8 @@ final class RecoveryPage extends DeskForm {
                 case "NO_INTENT"->details.add(ui.t("Check whether the customer has paid, then preview the saved details again.",
                         "请核对顾客是否已交款，再重新预览已保存的内容。"));
                 case "SUPERSEDED"->details.add(ui.t("The revised payment has its own result.","修订后的收退款可单独核对。"));
+                case "CANCELLED"->details.add(ui.t("No payment was posted. Check any cash exchanged with the customer.",
+                        "本地未入账。请与顾客核对实际交收款。"));
                 default->details.add(ui.t("Check the receipt again before taking any further payment.",
                         "请先再次核对原单收退款情况。"));
             }

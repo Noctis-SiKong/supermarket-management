@@ -74,6 +74,7 @@ public class FinancialRecoveryTest {
         try {
             var result=pool.submit(()->post(form("Counter"),key,null));await(started);
             assertEquals("PENDING",finance.reconcile(otherA,kind,target,key).state());
+            assertThrows(IllegalStateException.class,()->new AfterSale(second).cancelDraft(otherA,target,1,Store.key()));
             proceed.countDown();result.get(15,TimeUnit.SECONDS);
             assertEquals("POSTED",finance.reconcile(otherA,kind,target,key).state());
         } finally {proceed.countDown();pool.shutdownNow();}
@@ -104,5 +105,38 @@ public class FinancialRecoveryTest {
         first.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,"UPDATE money_entry SET amount_signed=2.01 WHERE request_key=?",key));
         assertEquals("PENDING",finance.reconcile(otherA,kind,target,key).state());
         assertEquals(1L,(long)first.read(a,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM money_entry WHERE request_key=?",key)));
+    }
+
+    @Test public void cancellationRequiresReliableNegativeEvidenceAndSealsTheRolledBackRequest() {
+        String payment=Store.key();
+        var input=form("Return desk");at("PARTIAL");
+        assertThrows(IllegalStateException.class,()->post(input,payment,null));
+        first.faults(null);
+        var finance=new Finance(first);
+        var before=finance.reconcile(a,kind,target,payment);
+        assertEquals("UNPOSTED",before.state());
+        at("RECONCILE_READ");
+        assertEquals("PENDING",finance.reconcile(a,kind,target,payment).state());
+        assertThrows(IllegalStateException.class,()->after.cancelDraft(a,target,1,Store.key()));
+        first.faults(null);
+        assertEquals(1,after.draft(a,target).version());
+        String canonicalHash=Store.digest(before.input());
+        first.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,
+                "UPDATE op_intent SET content_hash=? WHERE request_key=?","0".repeat(64),payment));
+        assertEquals("PENDING",finance.reconcile(a,kind,target,payment).state());
+        assertThrows(IllegalArgumentException.class,()->after.cancelDraft(a,target,1,Store.key()));
+        first.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,
+                "UPDATE op_intent SET content_hash=? WHERE request_key=?",canonicalHash,payment));
+        String cancel=Store.key();String original=after.cancelDraft(a,target,1,cancel);
+        assertEquals(original,after.cancelDraft(a,target,1,cancel));
+        assertEquals("CANCELLED",finance.reconcile(a,kind,target,null).state());
+        assertEquals("CANCELLED",finance.reconcile(a,kind,target,payment).state());
+        assertThrows(SecurityException.class,()->finance.reconcile(b,kind,target,payment));
+        assertThrows(IllegalStateException.class,()->after.retry(a,before.input(),payment));
+        assertEquals(0L,(long)first.read(a,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM op_result WHERE request_key=?",payment)));
+        // Contradictory cancellation evidence also takes precedence over the terminal header.
+        first.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,
+                "UPDATE op_result SET receipt_snapshot=? WHERE request_key=?","{}",cancel));
+        assertEquals("PENDING",finance.reconcile(a,kind,target,payment).state());
     }
 }

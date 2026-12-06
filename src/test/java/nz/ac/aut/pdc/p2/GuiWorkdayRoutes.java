@@ -21,6 +21,8 @@ public final class GuiWorkdayRoutes {
             case "language-reopen" -> languageReopen();
             case "offer-conflict" -> offerConflict();
             case "sale-recovery" -> saleRecovery();
+            case "audit-cancel-before" -> cancelRolledBack();
+            case "audit-cancel-reopen" -> sellAfterCancellation();
             default -> {
                 if(stage.startsWith("fault-"))fault(stage.substring(6));
                 else if(stage.startsWith("recover-"))recover(stage.substring(8));
@@ -122,6 +124,53 @@ public final class GuiWorkdayRoutes {
     }
     private String originalKey(String target){
         return read(c->(String)one(c,"select request_key from op_intent where target_id=? and kind in ('AFTERSALE_CONFIRM','SALE_CONFIRM') and superseded_by is null",target).get("REQUEST_KEY"));
+    }
+    private void cancelRolledBack()throws Exception{
+        fault("rollback");
+        String id=remembered("draft"),payment=originalKey(id);remember("payment",payment);
+        d.ui.store().faults(null);
+        d.click("recovery.verified");d.click("recovery.resume");
+        long before=ordinal();
+        d.confirm("after.cancel");
+        d.check(d.read("status").contains("Draft cancelled") && ordinal()==before+1,
+                "Original clerk cancelled after checking actual payment; single cancellation at D2 "+ordinal());
+        checkCancellation(id,payment);
+        remember("cancelOrdinal",""+ordinal());
+    }
+    private void checkCancellation(String id,String payment)throws Exception {
+        var check=d.ui.finance.reconcile(d.ui.session(),"AFTERSALE_CONFIRM",id,payment);
+        d.check(check.state().equals("CANCELLED") && payment.equals(check.key()),"Terminal "+check.state()+" for "+id+" / "+payment);
+        exchangeFacts(id,false);
+        var scope=read(c->one(c,"SELECT e.actor_id,e.detail_snapshot FROM read_trace t JOIN doc_event e ON e.event_id=t.event_id WHERE t.draft_id=?",id));
+        var fields=Store.JSON.readTree((String)scope.get("DETAIL_SNAPSHOT"));
+        d.check("clerk.a".equals(scope.get("ACTOR_ID")) && fields.path("returned_sale_line_ids").size()==1
+                && "SL-DEMO-01".equals(fields.path("returned_sale_line_ids").get(0).asText()),
+                "Retained original voucher event by clerk.a, authorized set "+fields.path("returned_sale_line_ids"));
+        d.check(read(c->count(c,"SELECT COUNT(*) FROM doc_line WHERE document_id=?",id))==0
+                && read(c->count(c,"SELECT COUNT(*) FROM op_result WHERE request_key=?",payment))==0,
+                "No posting result, stock, surrender or replacement line for the cancelled financial request");
+    }
+    private void sellAfterCancellation()throws Exception{
+        String id=remembered("draft"),payment=remembered("payment");
+        long before=Long.parseLong(remembered("cancelOrdinal"));
+        d.login("clerk.a");d.click("nav.recovery");
+        d.check(d.read("recovery.state").equals("After-sales draft cancelled"),"Login reconciliation recognized original cancellation");
+        d.click("recovery.check");d.click("recovery.check");
+        d.check(d.read("recovery.target").equals(id) && d.read("recovery.state").equals("After-sales draft cancelled")
+                && d.edt(()->GuiDriver.find(d.ui,"recovery.retry")==null) && ordinal()==before,
+                "Repeat queries show final cancellation with no posting control or additional successful ordinal");
+        d.shot("cancelled-payment-reopened");
+        checkCancellation(id,payment);
+        d.click("nav.checkout");d.type("sale.search","82000001");d.click("sale.find");d.type("sale.qty","2");d.click("sale.confirm");
+        String sale=d.read("sale.document").split("   ·")[0];
+        var settlement=money(sale);
+        d.check(!sale.equals(id) && ws("82000001").equals("10/3") && ordinal()==before+1 && settlement.size()==1
+                && "8.00".equals(settlement.get(0).get("AMOUNT_SIGNED").toString()),
+                "Unrelated checkout completed "+sale+" by clerk.a; tissue W/S 10/3, SQL "+settlement+" at D2 "+ordinal());
+        d.click("nav.history");d.type("history.query",sale);d.click("history.find");d.row("history.list",0);d.click("history.open");
+        d.check(d.read("history.detail").contains(sale) && d.read("history.detail").contains("8.00")
+                && d.read("history.detail").contains("clerk.a"),"Read back unrelated completed sale from own history");
+        d.shot("checkout-after-cancellation");
     }
     private void recover(String branch)throws Exception{
         String id=remembered("draft");long before=ordinal();

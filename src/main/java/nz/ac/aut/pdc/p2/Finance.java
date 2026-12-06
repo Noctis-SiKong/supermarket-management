@@ -78,8 +78,6 @@ public final class Finance {
                 return new Check("POSTED",target,key,kind,display.toString(),"","");
             }
         }
-        if(!h.isEmpty() && (!"DRAFT".equals(h.get("STATUS")) || !"AFTERSALE".equals(h.get("KIND"))))
-            return state("PENDING",kind,target,key);
         if(Sql.count(c,"SELECT COUNT(*) FROM money_entry WHERE document_id=?",target)!=0
                 || Sql.count(c,"SELECT COUNT(*) FROM stock_entry s JOIN doc_line l ON l.line_id=s.source_line_id WHERE l.document_id=?",target)!=0
                 || Sql.count(c,"SELECT COUNT(*) FROM redemption WHERE aftersale_id=?",target)!=0
@@ -87,12 +85,48 @@ public final class Finance {
                 || Sql.count(c,"SELECT COUNT(*) FROM replacement WHERE aftersale_id=?",target)!=0
                 || Sql.count(c,"SELECT COUNT(*) FROM loss_record r JOIN doc_line l ON l.line_id=r.source_line_id WHERE l.document_id=?",target)!=0)
             return state("PENDING",kind,target,key);
+        if(kind.equals("AFTERSALE_CONFIRM") && (h.isEmpty() || "CANCELLED".equals(h.get("STATUS")))) {
+            if((key==null || !intent.isEmpty()) && cancellationRecorded(c,a,target,key,h))
+                return state("CANCELLED",kind,target,key);
+            return state("PENDING",kind,target,key);
+        }
+        if(!h.isEmpty() && (!"DRAFT".equals(h.get("STATUS")) || !"AFTERSALE".equals(h.get("KIND"))))
+            return state("PENDING",kind,target,key);
         if(intent.isEmpty()) {
             if(h.isEmpty() || !kind.equals("AFTERSALE_CONFIRM") || Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE target_id=? AND kind=?",target,kind)!=0)
                 return state("PENDING",kind,target,key);
             return state("NO_INTENT",kind,target,key);
         }
-        if(kind.equals("AFTERSALE_CONFIRM") && h.isEmpty()) return state("PENDING",kind,target,key);
         return new Check("UNPOSTED",target,key,kind,"",(String)intent.get("CANONICAL_INPUT"),"");
+    }
+
+    private static boolean cancellationRecorded(Connection c,Store.Actor actor,String target,String key,
+                                                Map<String,Object> header) throws Exception {
+        var cancellations=Sql.rows(c,"SELECT i.actor_id,i.canonical_input,i.content_hash,i.expected_version,"+
+                "r.document_id,r.receipt_snapshot FROM op_intent i JOIN op_result r ON r.request_key=i.request_key "+
+                "WHERE i.kind='AFTERSALE_CANCEL' AND i.target_id=?",target);
+        if(cancellations.size()!=1)return false;
+        var cancellation=cancellations.get(0);
+        String canonical=(String)cancellation.get("CANONICAL_INPUT");
+        if(!actor.id().equals(cancellation.get("ACTOR_ID")) || !Store.digest(canonical).equals(cancellation.get("CONTENT_HASH")))
+            return false;
+        var request=Store.JSON.readTree(canonical);
+        var receipt=Store.JSON.readTree((String)cancellation.get("RECEIPT_SNAPSHOT"));
+        long version=((Number)cancellation.get("EXPECTED_VERSION")).longValue();
+        if(!target.equals(request.path("target").asText()) || version!=request.path("input").path("version").asLong(-1)
+                || !target.equals(receipt.path("target").asText())
+                || receipt.has("financialRequest") && !Objects.equals(key,receipt.path("financialRequest").asText()))
+            return false;
+        if(Sql.count(c,"SELECT COUNT(*) FROM doc_line WHERE document_id=?",target)!=0 ||
+                Sql.count(c,"SELECT COUNT(*) FROM op_result r JOIN op_intent i ON i.request_key=r.request_key "+
+                        "WHERE i.kind='AFTERSALE_CONFIRM' AND i.target_id=?",target)!=0)return false;
+        long traces=Sql.count(c,"SELECT COUNT(*) FROM read_trace WHERE draft_id=?",target);
+        if(header.isEmpty())
+            return "DELETED".equals(receipt.path("status").asText()) && cancellation.get("DOCUMENT_ID")==null && traces==0;
+        return "CANCELLED".equals(receipt.path("status").asText()) && "AFTERSALE".equals(header.get("KIND"))
+                && "CANCELLED".equals(header.get("STATUS")) && header.get("CONFIRMED_BY")==null
+                && target.equals(cancellation.get("DOCUMENT_ID")) && ((Number)header.get("VERSION")).longValue()==version+1
+                && traces>0 && Sql.count(c,"SELECT COUNT(*) FROM doc_event WHERE document_id=? AND action='CANCELLED' AND actor_id=?",
+                        target,actor.id())==1;
     }
 }

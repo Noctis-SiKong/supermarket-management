@@ -65,6 +65,10 @@ public final class AfterSale {
     public String cancelDraft(Store.Session s,String id,long expected,String key) {
         return store.write(s,key,"AFTERSALE_CANCEL",id,Map.of("version",expected),tx->{
             var c=tx.c(); var row=SalesDao.draft(c,tx.actor(),id); match(version(row),expected);
+            store.hit("RECONCILE_READ");
+            var payment=Finance.inspect(c,tx.actor(),"AFTERSALE_CONFIRM",id,null);
+            require(List.of("NO_INTENT","UNPOSTED").contains(payment.state()),
+                    "Check the original payment before cancelling / 请先核实原收退款结果再取消");
             boolean traced=!Sql.one(c,"select event_id from read_trace where draft_id=? fetch first row only",id).isEmpty();
             if(traced) {
                 Sql.update(c,"update document set status='CANCELLED',version=version+1 where document_id=? and version=?",id,expected);
@@ -78,7 +82,10 @@ public final class AfterSale {
                 Sql.update(c,"delete from aftersale where document_id=?",id);
                 Sql.update(c,"delete from document where document_id=?",id);
             }
-            return detail(Map.of("target",id,"status",traced?"CANCELLED":"DELETED"));
+            var result=new LinkedHashMap<String,Object>();
+            result.put("target",id);result.put("status",traced?"CANCELLED":"DELETED");
+            if(payment.key()!=null)result.put("financialRequest",payment.key());
+            return detail(result);
         });
     }
     private List<String> scope(Connection c,String voucher,List<String> selected) throws Exception {

@@ -129,7 +129,12 @@ public final class Store implements AutoCloseable {
             throw new IllegalArgumentException("Invalid request or target / 请求键或目标无效");
         String envelope=json(Map.of("version",1,"target",target,"input",input));
         Guard guard=reserve(target);
-        guard.lock.lock();
+        if("AFTERSALE_CANCEL".equals(kind)) {
+            if(!exclusive(guard) || !guard.lock.tryLock()) {
+                release(target,guard);
+                throw new IllegalStateException("Operation in progress. Check the original payment / 原操作办理中，请核对原收退款");
+            }
+        } else guard.lock.lock();
         try {
             prepare(s,key,kind,target,envelope,replaces);
             hit("AFTER_PREPARE");
