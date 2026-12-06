@@ -147,6 +147,13 @@ public final class ReceiptManyLinesProbe {
     private void checkColumns()throws Exception{
         g.edt(()->{
             JTable t=g.table("receipt.lines");
+            int width=((JViewport)t.getParent()).getExtentSize().width;
+            int name=t.getColumnModel().getColumn(0).getWidth();
+            int barcode=t.getColumnModel().getColumn(1).getWidth();
+            int quantity=t.getColumnModel().getColumn(2).getWidth();
+            g.check(name+barcode+quantity==width && name>=width*45/100
+                    && barcode>=width/4 && quantity>=width/5,
+                    "Product, barcode and quantity widths in "+width+" px viewport: "+name+", "+barcode+", "+quantity);
             for(int col=0;col<3;col++){
                 var column=t.getColumnModel().getColumn(col);
                 var heading=(JLabel)t.getTableHeader().getDefaultRenderer().getTableCellRendererComponent(t,column.getHeaderValue(),false,false,-1,col);

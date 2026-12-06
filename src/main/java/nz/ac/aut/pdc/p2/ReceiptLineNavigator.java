@@ -32,7 +32,6 @@ final class ReceiptLineNavigator extends JPanel {
         table.getTableHeader().setDefaultRenderer(new ReceiptCell(true));
         table.getColumnModel().getColumn(1).setCellRenderer(new ReceiptCell(false));
         table.getColumnModel().getColumn(2).setCellRenderer(new ReceiptCell(false));
-        table.getColumnModel().getColumn(0).setPreferredWidth(260);
         setOpaque(false);
         search.setOpaque(false);
         search.setBorder(BorderFactory.createEmptyBorder(0,0,7,0));
@@ -50,7 +49,10 @@ final class ReceiptLineNavigator extends JPanel {
         add(range,BorderLayout.SOUTH);
         scroll.getViewport().addChangeListener(event->updateRange());
         scroll.getViewport().addComponentListener(new ComponentAdapter(){
-            @Override public void componentResized(ComponentEvent event){revealSelection();}
+            @Override public void componentResized(ComponentEvent event){
+                fitValueColumns();
+                revealSelection();
+            }
         });
         query.addActionListener(event->findNext());
         DeskForm.watch(query,()->previousQuery="");
@@ -80,15 +82,23 @@ final class ReceiptLineNavigator extends JPanel {
     }
 
     private void fitValueColumns(){
+        int available=scroll.getViewport().getExtentSize().width;
+        if(available<=0)return;
+        int nameWidth=available;
         for(int col=1;col<=2;col++){
             var column=table.getColumnModel().getColumn(col);
             FontMetrics text=table.getFontMetrics(col==2?table.getFont().deriveFont(Font.BOLD):table.getFont());
             FontMetrics heading=table.getFontMetrics(table.getFont().deriveFont(Font.PLAIN,12f));
             int width=heading.stringWidth(String.valueOf(column.getHeaderValue()));
             for(int i=0;i<table.getRowCount();i++)width=Math.max(width,text.stringWidth(String.valueOf(table.getValueAt(i,col))));
-            int padded=width+2*ProductNameCells.PAD+2;
-            column.setMinWidth(padded);column.setMaxWidth(padded);column.setPreferredWidth(padded);
+            int minimum=width+2*ProductNameCells.PAD+2;
+            int percent=col==1?28:22;
+            int preferred=Math.max(minimum,available*percent/100);
+            column.setMinWidth(minimum);
+            column.setPreferredWidth(preferred);
+            nameWidth-=preferred;
         }
+        table.getColumnModel().getColumn(0).setPreferredWidth(nameWidth);
     }
 
     void resizeForReceipt(boolean narrow,int pageHeight) {
