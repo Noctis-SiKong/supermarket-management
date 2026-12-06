@@ -107,6 +107,11 @@ public final class DeskWalkthroughProbe {
         g.click("nav.after");
         g.tab("after.tabs",0);
         align("after.voucher","after.read");
+        boolean readSample=!baseline&&clerk&&width==740&&!g.ui.isChinese();
+        if(readSample){
+            g.type("after.voucher","SL-DEMO-01");g.click("after.read");
+            g.check(g.table("after.scope").getRowCount()==1,"Exact voucher authorized one displayed sale line");
+        }
         capture("voucher","Exact original voucher field and read action");
         g.tab("after.tabs",1);
         if(!baseline)g.edt(()->{
@@ -122,6 +127,14 @@ public final class DeskWalkthroughProbe {
                     label.getPreferredSize().width+" of "+available+" px");
             return null;
         });
+        if(readSample){
+            g.combo("after.kind","REFUND");g.type("after.reason","Unopened item");
+            g.type("after.disposition","Inspection counter");g.click("after.add");
+            g.shot("aftersale-return-entry-en-740");g.click("after.preview");
+            JTable items=g.table("after.items");
+            g.check(items.getRowCount()==1 && "1 / ¥ 8.00".equals(items.getValueAt(0,6)),
+                    "One reviewed return. Units / value left: "+items.getValueAt(0,6));
+        }
         capture("aftersale-lines","Returned line, reason, disposition, replacement, preview and settlement");
         if(!clerk) {
             g.click("nav.offers");
@@ -138,6 +151,12 @@ public final class DeskWalkthroughProbe {
             g.edt(()->{tabs.setSelectedIndex(1);return null;});
             g.type("history.barcode","82000001");g.click("history.trace");align("history.barcode","history.trace");
             capture("history-movements","Product barcode / Trace; source and quantity columns");
+            if(!baseline&&width==740&&!g.ui.isChinese()&&operator.equals("manager.demo")){
+                var movements=g.table("history.movements");String number=movements.getValueAt(0,0).toString();
+                g.row("history.movements",0);g.click("history.source");
+                g.check(g.read("history.detail").contains(number),"Authorized movement opened the full detail for "+number);
+                g.shot("history-movement-source-en-740");g.click("history.back");
+            }
             g.edt(()->{tabs.setSelectedIndex(0);return null;});
         }
         g.click("nav.recovery");
@@ -206,6 +225,8 @@ public final class DeskWalkthroughProbe {
         String lang=g.ui.isChinese()?"zh":"en";
         String name=state+"-"+lang+"-"+g.ui.getWidth();
         g.shot(name);
+        if(!baseline)DocumentTableChecks.onPage(g,state,name,
+                operator.equals("clerk.a")&&!g.ui.isChinese()&&g.ui.getWidth()==740);
         double scale=g.edt(()->g.ui.getGraphicsConfiguration().getDefaultTransform().getScaleX());
         g.check(scale==1.25,"Windows scale "+scale);
         Files.writeString(g.output.resolve("pages.tsv"),String.join("\t",operator,state,lang,

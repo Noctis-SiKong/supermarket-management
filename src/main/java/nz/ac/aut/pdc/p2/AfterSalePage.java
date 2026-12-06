@@ -49,7 +49,7 @@ final class AfterSalePage extends DeskForm {
         access.add(action("after.read","Read original sale","读取原单",()->read(false)));
         access.add(action("after.replay","Check original read","复查原读取",()->read(true)));
         reader.add(access,BorderLayout.NORTH);
-        originals=table("after.scope",new String[]{"Sale line","Original sale","Product","Sale date","Sold","Unit price","Discount","Paid","Units left","Value left"},
+        originals=documentTable("after.scope",new String[]{"Sale line","Original sale","Product","Sale date","Sold","Unit price","Discount","Paid","Units left","Value left"},
                 new String[]{"原销售行","原单","商品","销售日期","售出","单价","优惠","实付","剩余件数","剩余金额"});
         originals.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         int[] widths={104,110,172,98,62,68,62,66,72,79};
@@ -73,7 +73,7 @@ final class AfterSalePage extends DeskForm {
         third.add(action("after.more","Add another replacement","追加替代品",this::addReplacement));
         third.add(action("after.remove","Remove selected","移除选中行",this::removeLine));
         fields.add(first); fields.add(second); fields.add(third); form.add(fields,BorderLayout.NORTH);
-        entered=table("after.items",new String[]{"Action","Item / line number","Units","Reason","Item goes to","Value","Units / value left"},
+        entered=documentTable("after.items",new String[]{"Action","Item / line number","Units","Reason","Item goes to","Value","Units / value left"},
                 new String[]{"业务","商品／行号","数量","原因","交回品去向","金额","剩余件数／金额"});
         int[] itemWidths={97,240,50,154,164,80,128};
         for(int i=0;i<itemWidths.length;i++) entered.getColumnModel().getColumn(i).setPreferredWidth(itemWidths[i]);

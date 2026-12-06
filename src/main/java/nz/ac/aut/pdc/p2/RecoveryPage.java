@@ -39,7 +39,7 @@ final class RecoveryPage extends DeskForm {
             }
         });
         target.addActionListener(e->checkSelected());
-        checks=table("recovery.results",new String[]{"Receipt","Operation","Status","Amount (CNY)"},new String[]{"单号","业务","状态","金额（元）"});
+        checks=documentTable("recovery.results",new String[]{"Receipt","Operation","Status","Amount (CNY)"},new String[]{"单号","业务","状态","金额（元）"});
         checks.getColumnModel().getColumn(0).setPreferredWidth(108);
         checks.getSelectionModel().addListSelectionListener(e->{int row=checks.getSelectedRow();
             if(!refreshing && !e.getValueIsAdjusting() && row>=0 && row<list.size()){

@@ -19,7 +19,7 @@ final class HistoryPage extends DeskForm {
 
     HistoryPage(Desktop ui){
         super(ui,"History","历史");
-        documents=table("history.list",new String[]{"Document number","Type","Status","Operator","Date"},
+        documents=documentTable("history.list",new String[]{"Document number","Type","Status","Operator","Date"},
                 new String[]{"单号","业务类型","状态","经办人","业务日期"});
         documents.getColumnModel().getColumn(0).setPreferredWidth(260);
         JPanel queryBar=strip();
@@ -30,7 +30,7 @@ final class HistoryPage extends DeskForm {
         }));
         JPanel records=card(new BorderLayout(6,6));records.add(queryBar,BorderLayout.NORTH);records.add(new JScrollPane(documents),BorderLayout.CENTER);
         tabs.addTab("",records);
-        moves=List.of();movements=table("history.movements",new String[]{"Document number","Handled by","Location","Change","Time"},
+        moves=List.of();movements=documentTable("history.movements",new String[]{"Document number","Handled by","Location","Change","Time"},
                 new String[]{"来源单号","经办人","库存位置","变动","时间"});
         if(!ui.actor().role().equals("CLERK")){
             JPanel movementList=card(new BorderLayout());JPanel search=strip();

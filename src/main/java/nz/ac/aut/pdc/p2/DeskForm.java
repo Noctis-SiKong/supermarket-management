@@ -110,10 +110,16 @@ class DeskForm extends JPanel {
 
     /** Language changes update headers without replacing rows or the selected model row. */
     JTable table(String id, String[] english, String[] chinese) {
+        return table(id,english,chinese,false);
+    }
+    JTable documentTable(String id, String[] english, String[] chinese) {
+        return table(id,english,chinese,true);
+    }
+    private JTable table(String id,String[] english,String[] chinese,boolean fullHeadings) {
         DefaultTableModel model = new DefaultTableModel(english, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
-        JTable table = named(new JTable(model), id);
+        JTable table = named(fullHeadings?new DocumentTable(model):new JTable(model),id);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(33);
         table.setShowGrid(false);
@@ -122,6 +128,7 @@ class DeskForm extends JPanel {
         ui.language(() -> {
             for (int i = 0; i < english.length; i++)
                 table.getColumnModel().getColumn(i).setHeaderValue(ui.t(english[i], chinese[i]));
+            if(table instanceof DocumentTable documents)documents.fitHeadings();
             table.getTableHeader().repaint();
         });
         return table;
