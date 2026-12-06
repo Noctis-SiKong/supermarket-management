@@ -39,6 +39,7 @@ final class ReceiptReviewAlignment {
         JButton approve=(JButton)g.component("receipt.approve");
         JViewport port=(JViewport)SwingUtilities.getAncestorOfClass(JViewport.class,opinion);
         JComponent page=(JComponent)port.getView();
+        ReceiptPage receipt=(ReceiptPage)SwingUtilities.getAncestorOfClass(ReceiptPage.class,opinion);
         JLabel opinionLabel=labelFor(page,opinion), assigneeLabel=labelFor(page,assignee);
         if (opinionLabel==null || assigneeLabel==null) throw new AssertionError("Missing review field caption");
         List<JComponent> group=List.of(opinionLabel,assigneeLabel,opinion,assignee,sendBack,approve);
@@ -46,17 +47,16 @@ final class ReceiptReviewAlignment {
         // A single normal vertical scroll must reveal both field captions, inputs and decisions.
         Rectangle region=bounds(opinion,page);
         for (JComponent control : group) region.add(bounds(control,page));
+        if (!narrow) region.add(bounds(receipt.imagePanel,page));
         int maxY=Math.max(0,page.getHeight()-port.getExtentSize().height);
         int centerY=(int)Math.round(region.getCenterY()-port.getExtentSize().height/2.0);
         port.setViewPosition(new Point(port.getViewPosition().x,Math.min(maxY,Math.max(0,centerY))));
         Rectangle field=bounds(opinion,g.ui), combo=bounds(assignee,g.ui);
         Rectangle back=bounds(sendBack,g.ui), post=bounds(approve,g.ui);
         Rectangle view=SwingUtilities.convertRectangle(port,new Rectangle(port.getExtentSize()),g.ui);
-        int receiptRight=view.x+view.width;
-        int reviewInset=page.getInsets().right+approve.getParent().getInsets().right;
-        int actionRight=post.x+post.width;
+        Rectangle decisions=back.union(post);
         g.log("  "+name+" opinion="+field+" assignee="+combo+" return="+back+" approve="+post+" viewport="+view
-                +" receipt right="+receiptRight+" review inset="+reviewInset+" action right="+actionRight);
+                +" decisions="+decisions);
 
         List<String> errors=new ArrayList<>();
         for (JComponent control : group) {
@@ -68,14 +68,20 @@ final class ReceiptReviewAlignment {
         if (!sameEdges(back,post)) errors.add("decision top or bottom edges differ");
         int gap=post.x-back.x-back.width;
         if (gap<0 || gap>24) errors.add("decisions separated or overlapping");
-        if (Math.abs(receiptRight-reviewInset-actionRight)>1)
-            errors.add("decisions end at "+actionRight+" instead of the receipt's right edge "+(receiptRight-reviewInset));
         if (narrow) {
+            g.log("  Narrow decisions left="+decisions.x+", opinion left="+field.x);
+            if (Math.abs(decisions.x-field.x)>1) errors.add("decision row must start at the opinion field's left edge");
             int rowGap=back.y-field.y-field.height;
             if (rowGap<0 || rowGap>24 || Math.abs(field.height-back.height)>1)
                 errors.add("actions do not form a full, equal-height row below the fields");
-        } else if (!sameEdges(field,back) || !sameEdges(field,post) || combo.x+combo.width>back.x) {
-            errors.add("actions float above, below or over the input row");
+        } else {
+            Rectangle card=bounds(receipt.imagePanel,g.ui);
+            g.log("  Delivery image card="+card+", center="+card.getCenterX()+", decision center="+decisions.getCenterX());
+            if (!receipt.imagePanel.isShowing() || card.isEmpty() || !view.contains(card)
+                    || Math.abs(card.getCenterX()-decisions.getCenterX())>2 || decisions.y<card.y+card.height)
+                errors.add("decisions must be centered beneath the visible delivery image card");
+            if (!sameEdges(field,back) || !sameEdges(field,post) || combo.x+combo.width>back.x)
+                errors.add("actions float above, below or over the input row");
         }
         boolean zh="zh".equals(locale);
         if (!opinionLabel.getText().equals(zh?"审核意见":"Review opinion") ||
