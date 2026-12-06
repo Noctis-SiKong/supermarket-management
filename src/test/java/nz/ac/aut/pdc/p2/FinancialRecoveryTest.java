@@ -1,0 +1,97 @@
+package nz.ac.aut.pdc.p2;
+
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.*;
+import org.junit.*;
+import org.junit.rules.TemporaryFolder;
+import static org.junit.Assert.*;
+
+/** Exercises coordination across handles and the evidence used to authorize an explicit retry. */
+public class FinancialRecoveryTest {
+    @Rule public TemporaryFolder temp=new TemporaryFolder();
+    private Store first,second;
+    private Store.Session a,b,otherA;
+    private AfterSale after;
+    private final String target="AS-TARGET";
+    private final String kind="AFTERSALE_CONFIRM";
+    @Before public void open() {
+        Path path=temp.getRoot().toPath().resolve("db");
+        first=Store.open(path);second=Store.open(path);
+        a=first.login("clerk.a","DemoClerkA26");otherA=second.login("clerk.a","DemoClerkA26");
+        b=second.login("clerk.b","DemoClerkB26");after=new AfterSale(first);
+        after.readOriginal(a,target,"SL-DEMO-01",List.of(),Store.key());
+    }
+    @After public void close(){if(second!=null)second.close();if(first!=null)first.close();}
+
+    private AfterSale.Input form(String disposition) {
+        return new AfterSale.Input(List.of(new AfterSale.Surrender("LINE-IN","SL-DEMO-01","EXCHANGE",1,false,false,"Customer choice",disposition)),
+                List.of(new AfterSale.Outgoing("LINE-OUT","82000004",1,null)));
+    }
+    private String post(AfterSale.Input input,String key,String replaces) {
+        return after.confirm(a,target,1,input,after.preview(a,target,1,input),true,key,replaces);
+    }
+    private void at(String fault) {
+        first.faults(point->{if(point.equals(fault))throw new IllegalStateException("injected "+fault);});
+    }
+    private static void await(CountDownLatch gate) {
+        try {assertTrue("Timed out",gate.await(12,TimeUnit.SECONDS));}
+        catch(InterruptedException e){Thread.currentThread().interrupt();throw new AssertionError(e);}
+    }
+    @Test public void supersededIntentRemainsLinkedAndCannotCollectTwice() {
+        var finance=new Finance(second);
+        String k1=Store.key(), k2=Store.key();
+        var original=form("交值班店长暂存");at("PARTIAL");assertThrows(IllegalStateException.class,()->post(original,k1,null));
+        first.faults(null);
+        var pending=finance.reconcile(otherA,kind,target,k1);assertEquals("UNPOSTED",pending.state());
+        assertThrows(SecurityException.class,()->finance.reconcile(b,kind,target,k1));
+        var changed=form("交回收处登记处理");post(changed,k2,k1);
+        var old=finance.reconcile(otherA,kind,target,k1);
+        assertEquals("SUPERSEDED",old.state());assertEquals(k2,old.replacement());
+        assertThrows(IllegalStateException.class,()->after.retry(a,pending.input(),k1));
+        var posted=finance.reconcile(otherA,kind,target,k2);
+        assertEquals("POSTED",posted.state());assertTrue(posted.summary().contains("交回收处登记处理"));
+        assertEquals(2L,(long)second.read(otherA,(c,actor)->Sql.balance(c,"82000004","S")));
+        System.out.printf("Supersession %s -> %s paid %s%n",k1,k2,posted.summary());
+    }
+
+    @Test public void dispatchedButUnpreparedConfirmationBlocksNegativeReconciliation() throws Exception {
+        var started=new CountDownLatch(1);var proceed=new CountDownLatch(1);
+        String key=Store.key();var finance=new Finance(second);
+        first.faults(p->{if(p.equals("BEFORE_INTENT_COMMIT")){started.countDown();await(proceed);}});
+        var pool=Executors.newSingleThreadExecutor();
+        try {
+            var result=pool.submit(()->post(form("Counter"),key,null));await(started);
+            assertEquals("PENDING",finance.reconcile(otherA,kind,target,key).state());
+            proceed.countDown();result.get(15,TimeUnit.SECONDS);
+            assertEquals("POSTED",finance.reconcile(otherA,kind,target,key).state());
+        } finally {proceed.countDown();pool.shutdownNow();}
+    }
+
+    @Test public void reconciliationHoldingTargetReadsCompletePreConfirmationState() throws Exception {
+        var inside=new CountDownLatch(1);var proceed=new CountDownLatch(1);
+        var pool=Executors.newFixedThreadPool(2);
+        second.faults(point->{if(point.equals("RECONCILE_READ")){inside.countDown();await(proceed);}});
+        String key=Store.key();var input=form("Counter");var quote=after.preview(a,target,1,input);
+        try {
+            var read=pool.submit(()->new Finance(second).reconcile(otherA,kind,target,null));await(inside);
+            var dispatch=new CountDownLatch(1);
+            var write=pool.submit(()->{dispatch.countDown();return after.confirm(a,target,1,input,quote,true,key);});
+            await(dispatch);
+            assertThrows(TimeoutException.class,()->write.get(150,TimeUnit.MILLISECONDS));
+            proceed.countDown();assertEquals("NO_INTENT",read.get(10,TimeUnit.SECONDS).state());write.get(12,TimeUnit.SECONDS);
+            assertEquals("POSTED",new Finance(second).reconcile(otherA,kind,target,key).state());
+        } finally {proceed.countDown();pool.shutdownNow();}
+    }
+
+    @Test public void failedLookupOrInconsistentOriginalEffectsOnlyPermitLookup() {
+        String key=Store.key();post(form("Counter"),key,null);
+        var finance=new Finance(second);assertEquals("POSTED",finance.reconcile(otherA,kind,target,key).state());
+        second.faults(point->{if(point.equals("RECONCILE_READ"))throw new IllegalStateException("injected read failure");});
+        assertEquals("PENDING",finance.reconcile(otherA,kind,target,key).state());second.faults(null);
+        // Independent, disposable fault fixture. A conflicting money row is deliberately introduced by the test.
+        first.transaction(java.sql.Connection.TRANSACTION_SERIALIZABLE,c->Sql.update(c,"UPDATE money_entry SET amount_signed=2.01 WHERE request_key=?",key));
+        assertEquals("PENDING",finance.reconcile(otherA,kind,target,key).state());
+        assertEquals(1L,(long)first.read(a,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM money_entry WHERE request_key=?",key)));
+    }
+}
