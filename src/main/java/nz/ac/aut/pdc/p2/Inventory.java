@@ -3,6 +3,7 @@ package nz.ac.aut.pdc.p2;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import static nz.ac.aut.pdc.p2.InventoryDao.*;
@@ -58,6 +59,10 @@ public final class Inventory {
     public record StockPreview(Product product,long warehouseAfter,long shelfAfter) {}
     private final Store store;
     public Inventory(Store store) { this.store=store; }
+
+    Map<String,Product> productsByBarcode(Store.Session session,Collection<String> barcodes) {
+        return store.read(session,(connection,actor)->InventoryDao.productsByBarcode(connection,barcodes));
+    }
 
     public List<Product> products(Store.Session session,String query) {
         String search=query==null?"":query.trim();

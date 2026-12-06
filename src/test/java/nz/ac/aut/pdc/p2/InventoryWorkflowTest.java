@@ -28,6 +28,19 @@ public class InventoryWorkflowTest {
         if(w>0)inv.opening(mgr,Store.key(),Store.id("OPEN"),new Inventory.StockForm(code,"W",w,"开店交接清单"));return code;
     }
     void stock(String b,long w,long s){var p=inv.products(mgr,b).get(0);assertEquals(w,p.warehouse());assertEquals(s,p.shelf());}
+    @Test public void receiptCatalogLooksUpExactProductsAcrossBatchesWithBothBalancesAndLanguages(){
+        String custom=product("82000902",5);
+        inv.confirmTransfer(mgr,Store.key(),Store.id("TR"),new Inventory.StockForm(custom,"W",2));
+        var requested=new ArrayList<>(List.of("82000001","82000001"));
+        for(int i=0;i<130;i++)requested.add("97100"+String.format(Locale.ROOT,"%03d",i));
+        requested.add(custom);
+        requested.add("82000002");
+        var expected=List.of("82000001",custom,"82000002");
+        var found=inv.productsByBarcode(mgr,requested);
+        assertEquals(Set.copyOf(expected),found.keySet());
+        for(String code:expected)assertEquals(inv.products(mgr,code).get(0),found.get(code));
+        assertTrue(inv.productsByBarcode(mgr,List.of()).isEmpty());
+    }
     static byte[] png(int color) throws Exception {
         var im=new BufferedImage(10,10,BufferedImage.TYPE_INT_RGB);im.setRGB(0,0,color);
         var buf=new ByteArrayOutputStream();assertTrue(ImageIO.write(im,"png",buf));return buf.toByteArray();

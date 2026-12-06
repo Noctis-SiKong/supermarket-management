@@ -2,12 +2,54 @@ package nz.ac.aut.pdc.p2;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
 /** Targeted header, event, line and ledger operations on the caller's transaction. */
 final class InventoryDao {
     private InventoryDao() {}
+
+    /** Fetch only the receipt's distinct products and their two balances on the same read connection. */
+    static Map<String,Inventory.Product> productsByBarcode(Connection connection,Collection<String> barcodes) throws SQLException {
+        var codes=new ArrayList<>(new LinkedHashSet<>(barcodes));
+        var result=new HashMap<String,Inventory.Product>();
+        // Bound each IN list while allowing receipts of any length.
+        for(int start=0;start<codes.size();start+=128){
+            var batch=codes.subList(start,Math.min(start+128,codes.size()));
+            String parameters=String.join(",",Collections.nCopies(batch.size(),"?"));
+            String sql="""
+                    SELECT p.*, en.name AS en_name, en.unit AS en_unit, zh.name AS zh_name, zh.unit AS zh_unit,
+                           COALESCE(stock.warehouse,0) AS warehouse, COALESCE(stock.shelf,0) AS shelf
+                    FROM product p
+                    LEFT JOIN product_text en ON en.barcode=p.barcode AND en.locale_code='EN'
+                    LEFT JOIN product_text zh ON zh.barcode=p.barcode AND zh.locale_code='ZH'
+                    LEFT JOIN (
+                        SELECT l.barcode,
+                               SUM(CASE WHEN s.position='W' THEN CAST(s.quantity_delta AS BIGINT) ELSE 0 END) AS warehouse,
+                               SUM(CASE WHEN s.position='S' THEN CAST(s.quantity_delta AS BIGINT) ELSE 0 END) AS shelf
+                        FROM doc_line l JOIN stock_entry s ON s.source_line_id=l.line_id
+                        WHERE l.barcode IN (%s) GROUP BY l.barcode
+                    ) stock ON stock.barcode=p.barcode
+                    WHERE p.barcode IN (%s)
+                    """.formatted(parameters,parameters);
+            var args=new ArrayList<>(batch);
+            args.addAll(batch);
+            for(var row:Sql.rows(connection,sql,args.toArray())){
+                var code=str(row,"BARCODE");
+                result.put(code,new Inventory.Product(code,str(row,"NAME"),str(row,"UNIT"),
+                        (BigDecimal)row.get("SELLING_PRICE"),str(row,"ZERO_PRICE_NOTE"),number(row,"CONFIG_VERSION"),
+                        number(row,"WAREHOUSE"),number(row,"SHELF"),str(row,"EN_NAME"),str(row,"EN_UNIT"),
+                        str(row,"ZH_NAME"),str(row,"ZH_UNIT")));
+            }
+        }
+        return result;
+    }
 
     static void require(boolean allowed, String english, String chinese) {
         if (!allowed) throw new IllegalArgumentException(english + " / " + chinese);
