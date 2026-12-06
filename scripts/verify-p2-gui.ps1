@@ -9,6 +9,8 @@ Directory for screenshots, observed values, process IDs and the packaged executa
 Run all checks or just the specified group.
 .PARAMETER SkipBuild
 Use the package and test classes already built by the Maven Wrapper.
+.PARAMETER GradingLaunch
+Optional Windows launcher check called before each grading JVM on its new, shared fixture.
 #>
 [CmdletBinding()]
 param(
@@ -16,6 +18,7 @@ param(
     [string]$DatabaseRoot,
     [string]$EvidenceDirectory,
     [string]$Revision = $env:P2_SOURCE_REVISION,
+    [scriptblock]$GradingLaunch,
     [ValidateSet('All','Workday','Sales','Inventory')][string]$Suite = 'All',
     [switch]$SkipBuild,
     [switch]$Offline
@@ -34,7 +37,9 @@ function Invoke-GuiCase([string]$runner, [string]$fixture, [string[]]$stages) {
         throw "Choose a new fixture directory. This case already exists at $db"
     }
     $evidence = Join-Path $EvidenceDirectory $fixture
+    $attempt = 0
     foreach ($stage in $stages) {
+        if ($GradingLaunch -and $fixture -eq 'workplace/grading') { & $GradingLaunch $db (++$attempt) }
         $arguments = @('-Dfile.encoding=UTF-8','-cp',$classpath,"nz.ac.aut.pdc.p2.$runner",$stage,$db,$evidence)
         & $java @arguments
         $observed = $LASTEXITCODE
@@ -72,16 +77,27 @@ try {
         Invoke-GuiCase GuiWorkdayRoutes 'workplace/language' @('language','language-reopen')
         Invoke-GuiCase GuiWorkdayRoutes 'workplace/sale-recovery' @('sale-recovery')
         Invoke-GuiCase GuiWorkdayRoutes 'workplace/offer-conflict' @('offer-conflict')
+        Invoke-GuiCase GuiWorkdayRoutes 'workplace/audit-cancellation' @('audit-cancel-before','audit-cancel-reopen')
     }
     if ($Suite -in 'All','Sales') {
         foreach ($stage in 'ac03-offers','ac03-exchange-first','ac03-refund-first') {
             Invoke-GuiCase GuiSalesRoutes "sales/$stage" @($stage)
         }
         Invoke-GuiCase GuiSalesRoutes 'sales/ac05' @('ac05','ac05-reopen')
+        foreach ($stage in 'quality-direct','quality-split','quality-mixed') { Invoke-GuiCase AfterSaleAuditProbe "sales/$stage" @($stage) }
+        Invoke-GuiCase AfterSaleAuditProbe 'sales/quality-draft' @('quality-draft-save','quality-draft-reopen','quality-history-reopen')
     }
     if ($Suite -in 'All','Inventory') {
         foreach ($stage in 'shortage','discrepancy','receipt-faults','catalog-labels') { Invoke-GuiCase InventoryGuiProbe "inventory/$stage" @($stage) }
         Invoke-GuiCase InventoryGuiProbe 'inventory/cloth' @('cloth-save','cloth-review')
+        Invoke-GuiCase InventoryGuiProbe 'inventory/cloth-zh' @('cloth-zh-save','cloth-zh-review')
+        Invoke-GuiCase CatalogHistoryAuditProbe 'inventory/catalog-original' @('catalog-original','catalog-original-reopen')
+        Invoke-GuiCase CatalogHistoryAuditProbe 'inventory/history-localized' @('history-localized')
+        foreach ($stage in 'transfer-old-response','transfer-rollback','transfer-unknown','transfer-balances') {
+            Invoke-GuiCase TransferAuditProbe "inventory/$stage" @($stage)
+        }
+        Invoke-GuiCase TransferAuditProbe 'inventory/transfer-lost' @('transfer-lost','transfer-reopen')
+        Invoke-GuiCase TransferAuditProbe 'inventory/transfer-multi' @('transfer-multi','multi-reopen')
         Invoke-GuiCase ReceiptManyLinesProbe 'inventory/many-lines' @('receipt-many-lines')
         Invoke-GuiCase ReceiptImageLayoutProbe 'inventory/image-layout' @('receipt-image-layout')
         Invoke-GuiCase InventoryGuiProbe 'inventory/no-image' @('cloth-no-image')

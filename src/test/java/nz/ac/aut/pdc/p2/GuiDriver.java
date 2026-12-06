@@ -18,6 +18,7 @@ public final class GuiDriver {
     public Desktop ui;
     public final Path db,output;
     public final String stage;
+    private int passedChecks;
     private GuiDriver(String[] args) {
         stage=args[0];db=Path.of(args[1]).toAbsolutePath().normalize();output=Path.of(args[2]).toAbsolutePath().normalize();
     }
@@ -38,6 +39,7 @@ public final class GuiDriver {
             }
             if(driver.ui==null)throw new IllegalStateException("Desktop did not open");
             route.run(driver,driver.stage);
+            driver.log("GUI assertions passed: "+driver.passedChecks);
             driver.log("PASS "+driver.stage);
         }catch(Throwable failure){
             failure.printStackTrace();
@@ -170,5 +172,5 @@ public final class GuiDriver {
         System.out.println(s);
         Files.writeString(output.resolve(stage+".log"),s+System.lineSeparator(),StandardCharsets.UTF_8,StandardOpenOption.CREATE,StandardOpenOption.APPEND);
     }
-    public void check(boolean condition,String message)throws IOException{if(!condition)throw new AssertionError(message);log("  "+message);}
+    public void check(boolean condition,String message)throws IOException{if(!condition)throw new AssertionError(message);passedChecks++;log("  "+message);}
 }

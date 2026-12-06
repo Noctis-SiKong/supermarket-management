@@ -54,8 +54,20 @@ try {
     $relativeDir="target/launcher-$([Guid]::NewGuid().ToString('N'))"
     $logDir=(New-Item -ItemType Directory -Path (Join-Path $project $relativeDir)).FullName
     "Executable SHA-256 $((Get-FileHash -LiteralPath $jar.FullName).Hash)" | Tee-Object -FilePath (Join-Path $logDir 'launches.log')
-    Invoke-DesktopLaunch "$relativeDir/store" $logDir 1
-    Invoke-DesktopLaunch "$relativeDir/store" $logDir 2
-    if ($Gui) { & (Join-Path $PSScriptRoot 'verify-p2-gui.ps1') -SkipBuild -Offline:$Offline }
+    if ($Gui) {
+        $gradeLaunch = {
+            param($database,$attempt)
+            $relativeDb = "$relativeDir/databases/workplace/grading/store"
+            if ([IO.Path]::GetFullPath((Join-Path $project $relativeDb)) -ne [IO.Path]::GetFullPath($database)) {
+                throw 'The launcher and grading route must use the same new store.'
+            }
+            Invoke-DesktopLaunch $relativeDb $logDir $attempt
+        }
+        & (Join-Path $PSScriptRoot 'verify-p2-gui.ps1') -SkipBuild -Offline:$Offline -GradingLaunch $gradeLaunch `
+            -DatabaseRoot (Join-Path $logDir 'databases') -EvidenceDirectory (Join-Path $logDir 'gui')
+    } else {
+        Invoke-DesktopLaunch "$relativeDir/store" $logDir 1
+        Invoke-DesktopLaunch "$relativeDir/store" $logDir 2
+    }
     "Launcher evidence: $logDir"
 } finally { Pop-Location }

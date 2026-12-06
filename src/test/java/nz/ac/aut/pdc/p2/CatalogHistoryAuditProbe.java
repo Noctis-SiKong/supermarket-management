@@ -85,12 +85,17 @@ public final class CatalogHistoryAuditProbe {
         g.log("  "+g.read("identity")+" | query "+query+" -> "+ids);return ids;
     }
     private void history()throws Exception{
-        g.login("clerk.a");String own=sell("82000001");g.click("logout");g.login("manager.demo");g.click("nav.history");long before=ordinal();
+        g.login("clerk.a");String own=sell("82000001");g.click("logout");g.login("manager.demo");
+        String aftersale=g.ui.store().number("AS");
+        g.ui.after.saveDraft(g.ui.session(),aftersale,0,AfterSale.Input.empty(),Store.key());
+        g.click("nav.history");long before=ordinal();
         for(boolean zh:new boolean[]{false,true}){
             g.click(zh?"language.zh":"language.en");
             String saleType=zh?"销售":"Sale",receiptType=zh?"收货":"Goods received";
             g.check(search(saleType,saleType).equals(Set.of(own,"SALE-DEMO-01")),"Manager sees both operators' sales");
             g.check(search(receiptType,receiptType).equals(Set.of("RCV-DEMO-01")),"Manager sees the seed receipt");
+            String afterType=zh?"退换货":"Return or exchange";
+            g.check(search(afterType,afterType).equals(Set.of(aftersale)),"After-sales and sales are distinct type filters");
         }
         g.check(search("SALE-DEMO-01",null).equals(Set.of("SALE-DEMO-01")),"Exact document number");
         String date=g.table("history.list").getValueAt(0,4).toString().substring(0,10);
