@@ -28,6 +28,18 @@ public class InventoryWorkflowTest {
         if(w>0)inv.opening(mgr,Store.key(),Store.id("OPEN"),new Inventory.StockForm(code,"W",w,"开店交接清单"));return code;
     }
     void stock(String b,long w,long s){var p=inv.products(mgr,b).get(0);assertEquals(w,p.warehouse());assertEquals(s,p.shelf());}
+    @Test public void twoBrandsShareAProductNameButACompleteLeadingZeroBarcodeIsExact() {
+        var first=new Inventory.ProductEdit("01234567","澄屿芒果汁","瓶",new BigDecimal("4.00"),"",0,
+                "Clear Isle Mango juice","bottle","澄屿芒果汁","瓶");
+        var other=new Inventory.ProductEdit("00012345678900","雾岭芒果汁","瓶",new BigDecimal("4.00"),"",0,
+                "Mistwood Mango juice","bottle","雾岭芒果汁","瓶");
+        inv.saveProduct(mgr,Store.key(),first);inv.saveProduct(mgr,Store.key(),other);
+        for(String genericName:List.of("芒果汁","MANGO JUICE"))
+            assertEquals(Set.of(first.barcode(),other.barcode()),
+                    new HashSet<>(inv.products(a,genericName).stream().map(Inventory.Product::barcode).toList()));
+        assertEquals(List.of(first.barcode()),inv.products(a,first.barcode()).stream().map(Inventory.Product::barcode).toList());
+        assertEquals(List.of(other.barcode()),inv.products(a,"雾岭").stream().map(Inventory.Product::barcode).toList());
+    }
     @Test public void receiptCatalogLooksUpExactProductsAcrossBatchesWithBothBalancesAndLanguages(){
         String custom=product("82000902",5);
         inv.confirmTransfer(mgr,Store.key(),Store.id("TR"),new Inventory.StockForm(custom,"W",2));

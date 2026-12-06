@@ -10,10 +10,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
+import java.time.LocalDate;
 import javax.imageio.ImageIO;
 
 /** Known original delivery notes with four small registration marks for checking the rendered edges. */
-record ReceiptEvidenceSample(String title, int width, int height, ReceiptImage original) {
+record ReceiptEvidenceSample(String title, int width, int height, ReceiptImage original,LocalDate printedDate) {
     private static final Color INK = new Color(0x20433D);
     private static final Color RULE = new Color(0xACC3BB);
     private static final Color[] CORNERS = {
@@ -21,11 +22,24 @@ record ReceiptEvidenceSample(String title, int width, int height, ReceiptImage o
     };
 
     static List<ReceiptEvidenceSample> create() {
-        return List.of(make("横式送货单", 1000, 600), make("小幅横式送货单", 200, 120), make("竖式送货单", 600, 1000));
+        return create(false);
     }
 
-    private static ReceiptEvidenceSample make(String title, int width, int height) {
+    static List<ReceiptEvidenceSample> create(boolean oneLine) {
+        var items=ReceiptDrinks.GOODS;
+        var first=new java.util.ArrayList<>(items.subList(0,ReceiptDrinks.MANGO_B));
+        first.remove(ReceiptDrinks.MANGO_A);
+        var mangos=List.of(items.get(ReceiptDrinks.MANGO_A),items.get(ReceiptDrinks.MANGO_B));
+        var last=items.subList(ReceiptDrinks.MANGO_B+1,items.size());
+        var shortDelivery=List.of(items.get(0));
+        return List.of(make("横式送货单",1000,600,oneLine?shortDelivery:first),
+                make("小幅横式送货单",200,120,oneLine?shortDelivery:mangos),
+                make("竖式送货单",600,1000,oneLine?shortDelivery:last));
+    }
+
+    static ReceiptEvidenceSample make(String title, int width, int height,List<ReceiptDrinks.Good> goods) {
         boolean landscape = width > height;
+        LocalDate printedDate=LocalDate.now(Startup.BUSINESS_ZONE);
         int pageWidth = landscape ? 1000 : 600;
         int pageHeight = landscape ? 600 : 1000;
         var page = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
@@ -35,27 +49,33 @@ record ReceiptEvidenceSample(String title, int width, int height, ReceiptImage o
             g.setColor(Color.WHITE);
             g.fillRect(0, 0, pageWidth, pageHeight);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            int left = 52;
+            int left = 42;
             int right = pageWidth - left;
-            int quantityColumn = right - 110;
-            int rowHeight = landscape ? 73 : 104;
-            int tableTop = landscape ? 188 : 238;
-            label(g, "饮品送货单", left, landscape ? 83 : 109, 58, Font.BOLD);
-            label(g, "青禾配送  ·  门店收货联", left, landscape ? 145 : 172, 32, Font.PLAIN);
+            int tableTop=landscape?135:175;
+            int quantityColumn=right-(width==200?158:100);
+            int headingHeight=width==200?68:45;
+            int rowHeight=Math.min(150,(pageHeight-tableTop-headingHeight-70)/goods.size());
+            label(g,"饮品送货单",left,landscape?60:78,landscape?44:51,Font.BOLD);
+            label(g,"澄州配送  ·  门店收货联",left,landscape?108:138,landscape?32:24,Font.PLAIN);
+            label(g,printedDate.toString(),landscape?right-255:right-150,landscape?108:138,landscape?36:24,Font.PLAIN);
             g.setColor(new Color(0xE6F0EB));
-            g.fillRect(left, tableTop, right - left, rowHeight);
-            label(g, "商品", left + 18, tableTop + rowHeight * 2 / 3, 34, Font.BOLD);
-            label(g, "送货量", quantityColumn, tableTop + rowHeight * 2 / 3, 32, Font.BOLD);
-            String[] names = {"苹果汁", "橙汁", "茉莉花茶"};
-            String[] counts = {"1 瓶", "2 瓶", "12 瓶"};
-            for (int i = 0; i < names.length; i++) {
-                int rowTop = tableTop + (i + 1) * rowHeight;
-                label(g, names[i], left + 18, rowTop + rowHeight * 2 / 3, 36, Font.PLAIN);
-                label(g, counts[i], quantityColumn, rowTop + rowHeight * 2 / 3, 33, Font.PLAIN);
+            g.fillRect(left,tableTop,right-left,headingHeight);
+            label(g,"品牌及品名",left+8,tableTop+headingHeight*3/4,width==200?43:26,Font.BOLD);
+            label(g,"到货量",quantityColumn,tableTop+headingHeight*3/4,width==200?43:26,Font.BOLD);
+            for(int i=0;i<goods.size();i++){
+                var item=goods.get(i);
+                int rowTop=tableTop+headingHeight+i*rowHeight;
+                boolean twoLines=rowHeight>=52;
+                int baseline=rowTop+(twoLines?rowHeight*2/5:rowHeight*3/4);
+                int font=width==200?48:rowHeight<50?22:27;
+                label(g,item.zh(),left+8,baseline,font,Font.BOLD);
+                label(g,item.quantity()+" 瓶",quantityColumn,baseline,font,Font.PLAIN);
+                if(twoLines)label(g,item.code(),left+8,rowTop+rowHeight*4/5,width==200?38:19,Font.PLAIN);
+                else label(g,item.code(),pageWidth/2,baseline,19,Font.PLAIN);
                 g.setColor(RULE);
                 g.fillRect(left, rowTop + rowHeight - 2, right - left, 2);
             }
-            label(g, "送货员签名   林青", left, pageHeight - 60, 32, Font.PLAIN);
+            label(g,"送货员签名   林青",left,pageHeight-28,width==200?34:24,Font.PLAIN);
             for (int i = 0; i < CORNERS.length; i++) {
                 int mark = Math.min(pageWidth, pageHeight) / 20;
                 g.setColor(CORNERS[i]);
@@ -70,7 +90,7 @@ record ReceiptEvidenceSample(String title, int width, int height, ReceiptImage o
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }
-        return new ReceiptEvidenceSample(title, width, height, new ReceiptImage(title + ".png", png.toByteArray()));
+        return new ReceiptEvidenceSample(title,width,height,new ReceiptImage(title+".png",png.toByteArray()),printedDate);
     }
 
     private static void label(Graphics2D g, String text, int x, int y, int size, int style) {
