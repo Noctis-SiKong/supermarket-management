@@ -1,0 +1,67 @@
+package nz.ac.aut.pdc.p2;
+
+import java.util.*;
+
+/** Management traceability and operator-scoped queries. A document number conveys no authority. */
+public final class History {
+    public record Detail(Map<String,Object> header,List<Map<String,Object>> lines,List<Map<String,Object>> events,
+                         List<Map<String,Object>> stock,List<Map<String,Object>> money) {}
+    private final Store store;
+    public History(Store store){this.store=store;}
+
+    private static final String HEAD="d.document_id,d.kind,d.status,d.created_by,d.created_at,d.confirmed_by,d.confirmed_at,d.version,d.reason";
+    // A correction grant closes on resubmission. Historical receipt detail and originals then require management.
+    private static final String OWN="(d.created_by=? OR d.confirmed_by=? OR (d.kind<>'RECEIPT' AND EXISTS "
+            +"(SELECT 1 FROM doc_event ev WHERE ev.document_id=d.document_id AND ev.actor_id=?)))";
+
+    public List<Map<String,Object>> list(Store.Session session,String filter) {
+        String text=filter==null?"":filter.trim().toUpperCase(Locale.ROOT);
+        return store.read(session,(c,a)->{
+            String q="SELECT "+HEAD+" FROM document d WHERE (LOCATE(?,UPPER(d.document_id))>0 OR LOCATE(?,d.kind)>0 "
+                    +"OR LOCATE(?,CHAR(DATE(d.created_at)))>0 OR CAST(? AS VARCHAR(256))='') ";
+            var args=new ArrayList<Object>(List.of(text,text,text,text));
+            if(a.role().equals("CLERK")) {q+="AND "+OWN;args.addAll(List.of(a.id(),a.id(),a.id()));}
+            return Sql.rows(c,q+" ORDER BY d.created_at DESC,d.document_id",args.toArray());
+        });
+    }
+    public Detail detail(Store.Session session,String id) {
+        return store.read(session,(c,a)->{
+            boolean clerk=a.role().equals("CLERK");
+            var header=Sql.one(c,"SELECT "+HEAD+" FROM document d WHERE d.document_id=?"+(clerk?" AND "+OWN:""),
+                    clerk?new Object[]{id,a.id(),a.id(),a.id()}:new Object[]{id});
+            if(header.isEmpty()) throw new SecurityException("Document unavailable for this account / 当前账号无法查看该单据");
+            var lines=Sql.rows(c,"SELECT l.*,s.product_name_snapshot,s.unit_snapshot,s.unit_price_snapshot,s.gross_amount,s.discount_amount,s.paid_amount,"
+                    +"s.promotion_snapshot FROM doc_line l LEFT JOIN sale_line s ON s.line_id=l.line_id WHERE l.document_id=? ORDER BY l.line_id",id);
+            for(var l:lines) {
+                if(l.get("PAID_AMOUNT")!=null) l.putAll(Sql.one(c,"SELECT COALESCE(SUM(CASE WHEN r.effect='CONSUME' THEN x.quantity ELSE -x.quantity END),0) AS USED_UNITS,"
+                        +" COALESCE(SUM(CASE WHEN r.effect='CONSUME' THEN r.amount ELSE -r.amount END),0) AS USED_AMOUNT FROM redemption r "
+                        +"JOIN doc_line x ON x.line_id=r.source_line_id WHERE r.original_sale_line_id=?",l.get("LINE_ID")));
+                var loss=Sql.one(c,"SELECT loss_id,origin,source_position,disposition AS actual_disposition,disposition_state FROM loss_record WHERE source_line_id=?",l.get("LINE_ID"));
+                l.putAll(loss);
+            }
+            var events=Sql.rows(c,"SELECT event_id,version,action,actor_id,occurred_at,detail_snapshot FROM doc_event WHERE document_id=? ORDER BY version",id);
+            if(clerk && "AFTERSALE".equals(header.get("KIND"))) {
+                // A trace is auditable. Looking up the clerk's own document must not redisclose a customer's voucher.
+                for(var event:events) event.remove("DETAIL_SNAPSHOT");
+            }
+            var stock=Sql.rows(c,"SELECT l.barcode,s.* FROM doc_line l JOIN stock_entry s ON s.source_line_id=l.line_id WHERE l.document_id=? ORDER BY s.commit_ordinal,s.event_key",id);
+            var money=Sql.rows(c,"SELECT * FROM money_entry WHERE document_id=? ORDER BY money_entry_id",id);
+            var reverse=Sql.one(c,"SELECT document_id AS reversed_by FROM reversal WHERE target_document_id=?",id);
+            header.putAll(reverse);
+            header.putAll(Sql.one(c,"SELECT target_document_id,authorized_by FROM reversal WHERE document_id=?",id));
+            return new Detail(header,lines,events,stock,money);
+        });
+    }
+
+    public List<Map<String,Object>> movements(Store.Session session,String barcode) {return movements(session,barcode,null);}
+    public List<Map<String,Object>> movements(Store.Session session,String barcode,String position) {
+        return store.read(session,(c,a)->{
+            if(a.role().equals("CLERK")) throw new SecurityException("Management access required / 需要管理权限");
+            String q="SELECT l.document_id,l.line_id,l.barcode,s.stock_entry_id,s.position,s.quantity_delta,s.commit_ordinal,"
+                    +"i.actor_id,r.completed_at,s.reverse_of_id FROM stock_entry s JOIN doc_line l ON l.line_id=s.source_line_id "
+                    +"JOIN op_result r ON r.commit_ordinal=s.commit_ordinal JOIN op_intent i ON i.request_key=r.request_key WHERE l.barcode=?";
+            return Sql.rows(c,q+(position==null?"":" AND s.position=?")+" ORDER BY s.commit_ordinal,s.event_key",
+                    position==null?new Object[]{barcode}:new Object[]{barcode,position});
+        });
+    }
+}

@@ -1,0 +1,94 @@
+package nz.ac.aut.pdc.p2;
+
+import java.nio.channels.FileChannel;
+import java.nio.file.*;
+import java.sql.*;
+import java.time.*;
+import java.util.*;
+import java.util.function.Consumer;
+import static java.nio.file.StandardOpenOption.*;
+
+/** Resumes only a recognized, versioned bootstrap. Publishes a closed, verified database. */
+final class Startup {
+    static final ZoneId BUSINESS_ZONE=ZoneId.of("Asia/Shanghai");
+    static volatile Consumer<String> checkpoint=stage->{};
+    private Startup() {}
+
+    static Path open(Path location) throws Exception {
+        Path absolute=location.toAbsolutePath().normalize();
+        if(absolute.getParent()==null || absolute.toString().contains(";")) throw new IllegalArgumentException("Invalid database path");
+        Files.createDirectories(absolute.getParent());
+        Path path=absolute.getParent().toRealPath().resolve(absolute.getFileName());
+        Path bootstrap=path.resolveSibling(path.getFileName()+".bootstrap");
+        Path owner=path.resolveSibling(path.getFileName()+".bootstrap-owner");
+        Path lockPath=path.resolveSibling(path.getFileName()+".startup-lock");
+        if(System.getProperty("derby.stream.error.file")==null)
+            System.setProperty("derby.stream.error.file",path.getParent().resolve("derby.log").toString());
+        Class.forName("org.apache.derby.iapi.jdbc.AutoloadedDriver");
+        try(var channel=FileChannel.open(lockPath,CREATE,WRITE); var ignored=channel.lock()) {
+            if(Files.exists(path,LinkOption.NOFOLLOW_LINKS)) {
+                try(var c=connect(path,false)) {validatePublished(c);}
+                return path.toRealPath();
+            }
+            String signature="PDC-P2/bootstrap/1\n"+path;
+            if(Files.exists(owner)) {
+                if(!Files.readString(owner).equals(signature)) throw new IllegalStateException("Unknown bootstrap marker "+owner);
+            } else {
+                if(Files.exists(bootstrap)) throw new IllegalStateException("Unrecognized bootstrap "+bootstrap);
+                Files.writeString(owner,signature,CREATE_NEW);
+            }
+            try(Connection c=connect(bootstrap,!Files.exists(bootstrap))) {
+                c.setAutoCommit(false);
+                try {DemoData.resume(c); c.commit();}
+                catch(Exception | Error e) {c.rollback();throw e;}
+            } catch(Exception e) {throw new IllegalStateException("Bootstrap preserved at "+bootstrap+" ("+e.getMessage()+")",e);}
+            shutdown(bootstrap);
+            checkpoint.accept("BEFORE_PUBLISH");
+            publish(bootstrap,path);
+            Files.delete(owner);
+            try(var c=connect(path,false)) {validatePublished(c);}
+            return path.toRealPath();
+        }
+    }
+
+    private static void publish(Path bootstrap,Path target) throws Exception {
+        // Windows may retain a Derby file handle briefly after the engine reports normal shutdown.
+        // The startup lock still protects the vacant destination throughout these bounded attempts.
+        for(int attempt=0;;attempt++) {
+            try {
+                Files.move(bootstrap,target,StandardCopyOption.ATOMIC_MOVE);
+                return;
+            } catch(AccessDeniedException busy) {
+                if(attempt==12 || Files.exists(target) || !Files.isDirectory(bootstrap)) throw busy;
+                Thread.sleep(Math.min(500L,50L*(attempt+1)));
+            }
+        }
+    }
+
+    static Connection connect(Path p,boolean create) throws SQLException {
+        return DriverManager.getConnection("jdbc:derby:"+p+(create?";create=true":""));
+    }
+
+    static void shutdown(Path p) {
+        try(Connection c=DriverManager.getConnection("jdbc:derby:"+p+";shutdown=true")) {
+            throw new IllegalStateException("Database shutdown was not confirmed: "+p);
+        } catch(SQLException e) {
+            if(!"08006".equals(e.getSQLState())) throw new IllegalStateException("Shutdown failed: "+p,e);
+        }
+    }
+
+    static void validatePublished(Connection c) throws Exception {
+        c.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE); c.setAutoCommit(false);
+        try {
+            var stage=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
+            if(!Integer.valueOf(1).equals(stage.get("SCHEMA_VERSION")) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
+                    || !"READY".equals(stage.get("STAGE"))) throw new IllegalStateException("Incompatible or incomplete database");
+            DemoData.validateSources(c,false);
+            long count=Sql.count(c,"SELECT COUNT(*) FROM op_result");
+            long highest=Sql.count(c,"SELECT COALESCE(MAX(commit_ordinal),0) FROM op_result");
+            if(count!=highest || highest!=Sql.count(c,"SELECT last_ordinal FROM commit_counter WHERE singleton_id=1"))
+                throw new IllegalStateException("Inconsistent commit ordinals");
+            c.commit();
+        } catch(Exception e) {c.rollback();throw e;}
+    }
+}
