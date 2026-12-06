@@ -36,7 +36,7 @@ final class ReceiptPage extends DeskForm {
     ReceiptPage(Desktop ui){
         super(ui,"Goods receipts","到货与收货审核");service=new Receipt(ui.store());recovery=new ReceiptRecovery(ui.store());
         boolean clerk=ui.actor().role().equals("CLERK"),manager=ui.actor().role().equals("MANAGER");
-        if(!clerk)queue.addItem("PENDING_REVIEW");queue.addItem("NEEDS_CORRECTION");if(!clerk){queue.addItem("DRAFT");queue.addItem("APPROVED");}
+        if(!clerk)queue.addItem("PENDING_REVIEW");if(clerk||manager)queue.addItem("NEEDS_CORRECTION");if(manager)queue.addItem("DRAFT");if(!clerk)queue.addItem("APPROVED");
         queue.setRenderer(InventoryPanel.renderer(ui));assignee.setRenderer(InventoryPanel.renderer(ui));ui.language(()->{queue.repaint();assignee.repaint();});
         JPanel body=new ReceiptBody();tools=flow();tools.add(queue);tools.add(action("receipt.refresh","Refresh list","刷新列表",this::refresh));tools.add(docs);
         docs.setPreferredSize(new Dimension(174,28));docs.addActionListener(e->{if(docs.getSelectedItem()!=null)target.setText((String)docs.getSelectedItem());});

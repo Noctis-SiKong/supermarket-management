@@ -63,8 +63,12 @@ public class InventoryWorkflowTest {
     @Test public void newCorrectionRoundRestoresReturnedVersionAndRejectsExpiredGrant() throws Exception {
         String code=product("82000902",5),id="RCV-ROUND";var img=new ReceiptImage("first.png",png(55));
         var slot=Receipt.Slot.selected("IMG",1,img);var original=form(code,3,"",List.of(slot));
-        receipts.save(mgr,Store.key(),id,0,null,original,Map.of(slot.id(),img));receipts.submit(mgr,Store.key(),id,1,null);
+        receipts.save(mgr,Store.key(),id,0,null,original,Map.of(slot.id(),img));
+        assertEquals(List.of(id),receipts.list(mgr,"DRAFT"));assertTrue(receipts.list(admin,"DRAFT").isEmpty());
+        assertThrows(SecurityException.class,()->receipts.readImage(admin,id,1,1));
+        receipts.submit(mgr,Store.key(),id,1,null);
         receipts.returnForCorrection(mgr,Store.key(),id,2,"Recount","clerk.a");String firstRound=receipts.open(a,id).round();
+        assertEquals(List.of(id),receipts.list(a,"NEEDS_CORRECTION"));assertTrue(receipts.list(mgr,"NEEDS_CORRECTION").isEmpty());
         assertEquals(original,receipts.open(a,id).form());assertArrayEquals(img.bytes(),receipts.readImage(a,id,2,1));
         assertThrows(SecurityException.class,()->receipts.save(b,Store.key(),id,3,firstRound,original,Map.of()));
         receipts.save(a,Store.key(),id,3,firstRound,form(code,3,"Recounted",List.of(slot)),Map.of());

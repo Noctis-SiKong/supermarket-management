@@ -34,7 +34,8 @@ public final class Receipt {
         return v.assigned()==null ? a.role().equals("MANAGER") && a.id().equals(v.registrar()) : a.role().equals("CLERK") && a.id().equals(v.assigned());
     }
     static void readAccess(Store.Actor a,View v) {
-        if (a.role().equals("CLERK") && !corrector(a,v))
+        boolean initialDraft=v.status().equals("DRAFT");
+        if ((initialDraft && !(a.role().equals("MANAGER") && a.id().equals(v.registrar()))) || (a.role().equals("CLERK") && !corrector(a,v)))
             throw new SecurityException("This account cannot view this receipt / 当前账号无权查看该收货单");
     }
     static void editAccess(Store.Actor a,View v,String round) {
@@ -46,8 +47,18 @@ public final class Receipt {
     public List<String> list(Store.Session s,String status) {
         return store.read(s,(c,a)->{
             String sql="SELECT D.DOCUMENT_ID FROM DOCUMENT D JOIN RECEIPT R ON R.DOCUMENT_ID=D.DOCUMENT_ID LEFT JOIN RECEIPT_REVIEW V ON V.REVIEW_ID=R.CURRENT_RETURN_REVIEW_ID WHERE D.STATUS=?";
-            var rows=a.role().equals("CLERK")?Sql.rows(c,sql+" AND D.STATUS='NEEDS_CORRECTION' AND V.CORRECTION_ACTOR_ID=? ORDER BY D.CREATED_AT DESC",status,a.id()):
-                    Sql.rows(c,sql+" ORDER BY D.CREATED_AT DESC",status);
+            List<Map<String,Object>> rows;
+            if(status.equals("DRAFT")) {
+                if(!a.role().equals("MANAGER"))return List.of();
+                rows=Sql.rows(c,sql+" AND D.CREATED_BY=? ORDER BY D.CREATED_AT DESC",status,a.id());
+            } else if(status.equals("NEEDS_CORRECTION")){
+                if(a.role().equals("ADMIN"))return List.of();
+                String owner=a.role().equals("CLERK")?" AND V.CORRECTION_ACTOR_ID=?":" AND V.CORRECTION_ACTOR_ID IS NULL AND D.CREATED_BY=?";
+                rows=Sql.rows(c,sql+owner+" ORDER BY D.CREATED_AT DESC",status,a.id());
+            } else {
+                if(a.role().equals("CLERK"))return List.of();
+                rows=Sql.rows(c,sql+" ORDER BY D.CREATED_AT DESC",status);
+            }
             return rows.stream().map(r->str(r,"DOCUMENT_ID")).toList();
         });
     }
