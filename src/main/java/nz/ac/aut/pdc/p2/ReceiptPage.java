@@ -321,8 +321,16 @@ final class ReceiptPage extends DeskForm {
 
     void open(){
         if(suspended!=null){retryCorrection();return;}
+        String entered=target.getText().trim();
+        if(editingCorrection() && (entered.equals(activeLabel)||entered.equals(view.id()))){
+            requireCurrentCorrection(view);
+            target.setText(activeLabel);
+            ui.message("Correction checked. Still editing receipt "+activeLabel,"已核对，仍在办理收货单 "+activeLabel);
+            checkPending(number,false);
+            return;
+        }
         Receipt.View requested;
-        try{requested=service.open(ui.session(),ui.store().internalNumber(target.getText().trim()));}
+        try{requested=service.open(ui.session(),ui.store().internalNumber(entered));}
         catch(RuntimeException unavailable){
             if(editingCorrection()){
                 requireCurrentCorrection(view);
