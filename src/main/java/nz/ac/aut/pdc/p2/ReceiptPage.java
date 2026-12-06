@@ -62,7 +62,8 @@ final class ReceiptPage extends DeskForm {
         add(headingRow,BorderLayout.NORTH);
         boolean clerk=ui.actor().role().equals("CLERK"),manager=ui.actor().role().equals("MANAGER");
         if(!clerk)queue.addItem("PENDING_REVIEW");if(clerk||manager)queue.addItem("NEEDS_CORRECTION");if(manager)queue.addItem("DRAFT");if(!clerk)queue.addItem("APPROVED");
-        queue.setRenderer(InventoryPanel.renderer(ui));assignee.setRenderer(InventoryPanel.renderer(ui));ui.language(()->{queue.repaint();assignee.repaint();});
+        // Swing caches the preferred display width of each renderer. Replace it when its labels change.
+        ui.language(()->{queue.setRenderer(InventoryPanel.renderer(ui));assignee.setRenderer(InventoryPanel.renderer(ui));});
         JPanel body=new ReceiptBody();
         docs=new DocumentPicker(ui,"receipt.documents",270);
         docs.source(()->service.choices(ui.session(),(String)queue.getSelectedItem()));

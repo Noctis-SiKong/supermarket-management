@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 import javax.swing.*;
+import javax.swing.plaf.basic.ComboPopup;
 
 /** The selected receipt, file dialog and unsaved recount all use the delivered desktop entry points. */
 public final class ReceivingDeskRevisionProbe {
@@ -80,6 +81,18 @@ public final class ReceivingDeskRevisionProbe {
         g.log("Pending badge "+state.getFont()+" "+state.getSize()+"; table selection "+page.table.getSelectedRow());
         if(!before)g.check(state.getFont().getSize()==14&&state.getSize().equals(new Dimension(63,27)),"Chinese pending badge retains 63 x 27 at 14 pt");
         g.shot("opened-receipt-wide-zh");
+        if(!before){
+            for(boolean zh:new boolean[]{false,true}){
+                g.click(zh?"language.zh":"language.en");
+                for(int width:new int[]{740,1160}){
+                    window(g,width,width==740?690:780);
+                    checkChoices(g,page.queue);
+                    checkChoices(g,page.assignee);
+                    showControl(g,page.queue);
+                    g.shot("receipt-queue-"+(zh?"zh":"en")+"-"+width);
+                }
+            }
+        }
         g.click("receipt.new");
         g.check(g.read("receipt.state").equals("新到货")&&page.number!=null&&page.view==null&&page.lines.isEmpty()
                 &&!page.viewImage.isEnabled(),"Explicitly registered a new, empty delivery workspace");
@@ -126,7 +139,44 @@ public final class ReceivingDeskRevisionProbe {
         g.edt(()->{page.images.setSelectedIndex(0);return null;});
         g.check(first.equals(page.viewImage.getBounds())&&page.viewImage.isEnabled()&&page.manifest.getText().contains("awaiting save"),
                 "Changing slot keeps its view-original button in the same caption at "+first);
+        for(boolean zh:new boolean[]{false,true}){
+            g.click(zh?"language.zh":"language.en");
+            for(int width:new int[]{740,1160}){
+                window(g,width,width==740?690:780);
+                if(width==740)g.tab("receipt.narrow",1);
+                checkChoices(g,page.images);
+            }
+        }
         g.check(facts(g).equals(initial),"Two selected JPEG images and a cancelled selection are local only");
+    }
+
+    private static void showControl(GuiDriver g,JComponent control)throws Exception{
+        g.edt(()->{g.ui.validate();control.scrollRectToVisible(new Rectangle(control.getSize()));return null;});
+    }
+    private static void checkChoices(GuiDriver g,JComboBox<String> combo)throws Exception {
+        showControl(g,combo);
+        g.edt(()->{
+            int arrow=Arrays.stream(combo.getComponents()).filter(c->c instanceof JButton&&c.isVisible())
+                    .mapToInt(Component::getX).min().orElseThrow();
+            Insets padding=UIManager.getInsets("ComboBox.padding");
+            int available=arrow-combo.getInsets().left-padding.left-padding.right;
+            combo.showPopup();
+            try{
+                JList<?> list=((ComboPopup)combo.getAccessibleContext().getAccessibleChild(0)).getList();
+                int longest=0;
+                for(int i=0;i<combo.getItemCount();i++){
+                    JLabel label=(JLabel)combo.getRenderer().getListCellRendererComponent(new JList<>(),combo.getItemAt(i),i,false,false);
+                    int text=label.getFontMetrics(label.getFont()).stringWidth(label.getText());longest=Math.max(longest,text);
+                    int popup=list.getCellBounds(i,i).width-label.getInsets().left-label.getInsets().right;
+                    g.log("  "+combo.getName()+" "+g.ui.getWidth()+" "+(g.ui.isChinese()?"zh":"en")+" label ["+label.getText()
+                            +"] glyphs="+text+" closed-content="+available+" popup-content="+popup);
+                    g.check(text<=popup,"Open selector shows the complete "+label.getText()+" option");
+                }
+                g.check(longest<=available,"All "+combo.getName()+" labels fit the closed control at "+g.ui.getWidth()
+                        +" px, longest="+longest+", available="+available);
+            }finally{combo.hidePopup();}
+            return null;
+        });
     }
 
     private record LabelStyle(Font font,Color foreground,Color fill,Insets insets,Dimension size,int alignment){}
