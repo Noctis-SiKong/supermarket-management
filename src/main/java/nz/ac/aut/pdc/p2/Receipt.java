@@ -18,20 +18,35 @@ public final class Receipt {
     }
     public record View(String id,long version,String status,String registrar,String round,String assigned,String opinion,
                        long returnedVersion,Form form,java.time.LocalDate registrationDay,long formVersion) {}
+    enum CorrectionState { CURRENT, UPDATED, ENDED }
     public record Saved(String document,long version,String state,String review,List<String> postings) {}
     private final Store store;
     private static final ObjectMapper JSON=new ObjectMapper();
     public Receipt(Store store) {this.store=store;}
 
     static View load(Connection c,String id) throws Exception {
+        var receipt=find(c,id);
+        require(receipt!=null,"Receipt unavailable","收货单不可用");
+        return receipt;
+    }
+    private static View find(Connection c,String id) throws Exception {
         var h=Sql.one(c,"SELECT D.*,R.CURRENT_RETURN_REVIEW_ID,V.CORRECTION_ACTOR_ID,V.OPINION,V.REVIEWED_VERSION FROM DOCUMENT D JOIN RECEIPT R ON D.DOCUMENT_ID=R.DOCUMENT_ID LEFT JOIN RECEIPT_REVIEW V ON V.REVIEW_ID=R.CURRENT_RETURN_REVIEW_ID AND V.RECEIPT_ID=R.DOCUMENT_ID AND V.DECISION='RETURN' WHERE D.DOCUMENT_ID=?",id);
-        require(!h.isEmpty(),"Receipt unavailable","收货单不可用");
+        if(h.isEmpty())return null;
         return new View(id,number(h,"VERSION"),str(h,"STATUS"),str(h,"CREATED_BY"),str(h,"CURRENT_RETURN_REVIEW_ID"),str(h,"CORRECTION_ACTOR_ID"),str(h,"OPINION"),
                 h.get("REVIEWED_VERSION")==null?0:number(h,"REVIEWED_VERSION"),JSON.readValue(str(h,"DRAFT_INPUT"),Form.class),DocumentChoice.businessDate(h.get("CREATED_AT")),number(h,"VERSION"));
     }
     static boolean corrector(Store.Actor a,View v) {
         if (!"NEEDS_CORRECTION".equals(v.status()) || v.round()==null) return false;
         return v.assigned()==null ? a.role().equals("MANAGER") && a.id().equals(v.registrar()) : a.role().equals("CLERK") && a.id().equals(v.assigned());
+    }
+    /** Check the original editor grant and version together without disclosing another round's form. */
+    CorrectionState checkCorrection(Store.Session session,String id,String round,long version) {
+        return store.read(session,(c,actor)->{
+            store.hit("RECEIPT_CORRECTION_RECHECK");
+            var current=find(c,id);
+            if(current==null || !Objects.equals(round,current.round()) || !corrector(actor,current))return CorrectionState.ENDED;
+            return current.version()==version ? CorrectionState.CURRENT : CorrectionState.UPDATED;
+        });
     }
     static void readAccess(Store.Actor a,View v) {
         boolean initialDraft=v.status().equals("DRAFT");

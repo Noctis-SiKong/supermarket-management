@@ -406,12 +406,16 @@ public final class Desktop extends JFrame {
         showPage("checkout"); checkout.resume(original);
     }
     private void logout() {
+        if(inventoryPage!=null){inventoryPage.endSession();inventoryPage=null;}
         store.logout(session);
         session = null; actor = null; checkout = null; afterPage = null; unresolved.clear();
         loginPage();
     }
     private void closeApplication() {
-        if (session != null) store.logout(session);
+        if (session != null) {
+            if(inventoryPage!=null)inventoryPage.endSession();
+            store.logout(session);
+        }
         store.close();
         dispose();
     }

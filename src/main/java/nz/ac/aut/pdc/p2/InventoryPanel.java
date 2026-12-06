@@ -9,11 +9,12 @@ import javax.swing.*;
 final class InventoryPanel extends JPanel {
     private final Desktop ui;
     private final JTabbedPane tabs=DeskForm.named(new JTabbedPane(),"inventory.tabs");
+    private final ReceiptPage receipts;
     private final LossPage loss;
     private final ReversePage reverse;
     InventoryPanel(Desktop ui) {
         super(new BorderLayout());this.ui=ui;tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);add(tabs);
-        addPage("Goods receipts","收货",new ReceiptPage(ui));
+        receipts=new ReceiptPage(ui);addPage("Goods receipts","收货",receipts);
         addPage("Shelf & opening stock","上架与期初",new StockPage(ui));
         if(!ui.actor().role().equals("CLERK")){
             addPage("Products","商品",new ProductPage(ui));
@@ -24,6 +25,7 @@ final class InventoryPanel extends JPanel {
     private void addPage(String en,String zh,JComponent page) {
         int i=tabs.getTabCount();tabs.addTab(en,page);ui.language(()->tabs.setTitleAt(i,ui.t(en,zh)));
     }
+    void endSession(){receipts.endSession();}
     void openDocumentAction(String document,boolean correction){
         if(correction&&loss!=null){tabs.setSelectedComponent(loss);loss.load(document);}
         if(!correction&&reverse!=null){tabs.setSelectedComponent(reverse);reverse.load(document);}

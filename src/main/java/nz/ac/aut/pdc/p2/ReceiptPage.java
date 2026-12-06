@@ -15,6 +15,13 @@ final class ReceiptPage extends DeskForm {
     final JComboBox<String> queue=named(new JComboBox<>(),"receipt.queue"),
             assignee=named(new JComboBox<>(new String[]{"REGISTRAR","clerk.a","clerk.b"}),"receipt.assignee");
     final DocumentPicker docs;
+    private final Store.Session pageSession;
+    private final JButton recheck,openReceipt,newReceipt;
+    private final JPanel historyTools;
+    private String activeLabel;
+    private CorrectionEdits suspended;
+    private record CorrectionEdits(Receipt.View original, Receipt.Form form, Map<String,ReceiptImage> originals,
+                                   int row, int slot, String barcodeText, String quantityText, Point linePosition) {}
     final JTextField target,barcode=field("receipt.barcode",12),quantity=field("receipt.quantity",5),
             note=field("receipt.note",20),opinion=field("receipt.reviewOpinion",21);
     final StateLabel state=named(new StateLabel(),"receipt.state"),imageState=named(new StateLabel(),"receipt.imageState");
@@ -41,7 +48,7 @@ final class ReceiptPage extends DeskForm {
     Receipt.View view;
     String number,saveKey,submitKey,approvalKey,saveInput; boolean small,loading,choosing;
     ReceiptPage(Desktop ui){
-        super(ui,"Goods receipts","到货与收货审核");service=new Receipt(ui.store());recovery=new ReceiptRecovery(ui.store());
+        super(ui,"Goods receipts","到货与收货审核");pageSession=ui.session();service=new Receipt(ui.store());recovery=new ReceiptRecovery(ui.store());
         setBorder(BorderFactory.createEmptyBorder(6,16,6,16));
         ((BorderLayout)getLayout()).setVgap(4);
         pageTitle.setFont(pageTitle.getFont().deriveFont(19f));
@@ -60,9 +67,11 @@ final class ReceiptPage extends DeskForm {
         docs=new DocumentPicker(ui,"receipt.documents",270);
         docs.source(()->service.choices(ui.session(),(String)queue.getSelectedItem()));
         docs.setEditable(true);target=named((JTextField)docs.getEditor().getEditorComponent(),"receipt.id");target.setColumns(13);
-        tools=flow();tools.add(queue);tools.add(ui.label("Receipt number","收货单号"));tools.add(docs);tools.add(action("receipt.open","Open receipt","打开收货单",this::open));
-        tools.add(action("receipt.refresh","Refresh list","刷新列表",this::refresh));if(manager)tools.add(action("receipt.new","Register delivery","登记到货",this::blank));
+        tools=flow();tools.add(queue);tools.add(ui.label("Receipt number","收货单号"));tools.add(docs);openReceipt=action("receipt.open","Open receipt","打开收货单",this::open);tools.add(openReceipt);
+        tools.add(action("receipt.refresh","Refresh list","刷新列表",this::refresh));newReceipt=manager?action("receipt.new","Register delivery","登记到货",this::blank):null;if(newReceipt!=null)tools.add(newReceipt);
         ui.language(()->{queue.getAccessibleContext().setAccessibleName(ui.t("Receipt queue","收货队列"));target.getAccessibleContext().setAccessibleName(ui.t("Receipt number","收货单号"));});
+        recheck=action("receipt.recheck","Recheck original correction","重新核对原补正单",this::retryCorrection);
+        recheck.setVisible(false);tools.add(recheck);
         body.add(tools);body.add(Box.createVerticalStrut(10));
         JPanel meta=new JPanel(new BorderLayout(10,0));meta.setOpaque(false);meta.add(heading("Delivery lines","到货明细"),BorderLayout.WEST);
         state.setFont(state.getFont().deriveFont(Font.BOLD,14f));state.setForeground(GREEN);meta.add(state,BorderLayout.EAST);
@@ -120,11 +129,10 @@ final class ReceiptPage extends DeskForm {
             picture.sizeFor(lines.size(),small,getHeight());
         }});
         JPanel correction=flow();correctionActions=correction;noteField=entry("Correction explanation","补正说明",note);correction.add(noteField);correction.add(correctionSave=edit("receipt.save","Save draft / correction","暂存草稿或补正",()->save(false)));
-        correction.add(correctionSubmit=edit("receipt.submit","Submit for review","提交审核",this::submit));correction.add(correctionCancel=action("receipt.cancelEdit","Cancel edit","取消编辑",()->{
-            if(ui.confirm("Discard unsaved changes?","放弃未保存的修改？")){if(view!=null)load(view.id());else clearForm(null,true);}}));
+        correction.add(correctionSubmit=edit("receipt.submit","Submit for review","提交审核",this::submit));correction.add(correctionCancel=action("receipt.cancelEdit","Cancel edit","取消编辑",this::cancelEdit));
         discard=action("receipt.discard","Abandon initial draft","放弃初始草稿",()->{if(view!=null&&ui.confirm("Permanently abandon this initial draft?","确认放弃这份未送审草稿？")){service.discardDraft(ui.session(),Store.key(),view.id(),view.version());clearForm(null,true);refresh();}});correction.add(discard);body.add(Box.createVerticalStrut(8));body.add(correction);
         body.add(review);
-        JPanel history=flow();history.add(action("receipt.history","Submitted versions & images","历史版本与原图",this::history));history.add(action("receipt.lookup","Check previous result","查询办理结果",this::lookup));history.add(recover=action("receipt.resume","Resume previous draft","继续上次草稿",this::resume));body.add(history);
+        historyTools=flow();historyTools.add(action("receipt.history","Submitted versions & images","历史版本与原图",this::history));historyTools.add(action("receipt.lookup","Check previous result","查询办理结果",this::lookup));historyTools.add(recover=action("receipt.resume","Resume previous draft","继续上次草稿",this::resume));body.add(historyTools);
         JScrollPane pageScroll=new JScrollPane(body,JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         pageScroll.setBorder(BorderFactory.createEmptyBorder());pageScroll.getVerticalScrollBar().setUnitIncrement(20);
         add(pageScroll,BorderLayout.CENTER);clearForm(null,true);refresh();queue.addActionListener(e->refresh());watch(target,this::actions);actions();
@@ -274,21 +282,123 @@ final class ReceiptPage extends DeskForm {
         };
         column.setOpaque(false);column.add(card,BorderLayout.NORTH);return column;
     }
+    private boolean editingCorrection(){
+        return view!=null && Receipt.corrector(ui.actor(),view);
+    }
+
     void refresh(){
+        if(suspended!=null){retryCorrection();return;}
         List<DocumentChoice> candidates;
-        try{candidates=service.choices(ui.session(),(String)queue.getSelectedItem());}
-        catch(RuntimeException unavailable){docs.replace(List.of());clearForm(null,true);throw unavailable;}
+        try{candidates=service.choices(ui.session(),(String)queue.getSelectedItem());docs.replace(candidates);}
+        catch(RuntimeException unavailable){
+            docs.replace(List.of());
+            if(editingCorrection()){
+                requireCurrentCorrection(view);
+                target.setText(activeLabel);
+                ui.message("List unavailable. Still editing receipt "+activeLabel,"暂时无法刷新列表，仍在办理收货单 "+activeLabel);
+            }else{clearForm(null,true);throw unavailable;}
+            return;
+        }
+        if(editingCorrection()){
+            requireCurrentCorrection(view);
+            target.setText(activeLabel);
+            ui.message("List refreshed. Still editing receipt "+activeLabel,"列表已刷新，仍在办理收货单 "+activeLabel);
+            return;
+        }
         boolean same=view!=null && candidates.stream().anyMatch(c->c.id().equals(view.id()));
-        if(view!=null&&!same)clearForm(null,true);
-        docs.replace(candidates);
         if(same){load(number);checkPending(number,false);}
         else {
+            if(view!=null){
+                clearForm(null,true);
+                if(docs.getSelectedItem()!=null)target.setText(docs.getSelectedItem().toString());
+            }
             choosing=true;
             if(candidates.isEmpty())target.setText("");
             refreshState();actions();
         }
     }
-    void open(){String id=ui.store().internalNumber(target.getText().trim());load(id);ui.message(" "," ");checkPending(id,false);}
+
+    void open(){
+        if(suspended!=null){retryCorrection();return;}
+        Receipt.View requested;
+        try{requested=service.open(ui.session(),ui.store().internalNumber(target.getText().trim()));}
+        catch(RuntimeException unavailable){
+            if(editingCorrection()){
+                requireCurrentCorrection(view);
+                target.setText(activeLabel);
+                ui.message("Could not open that receipt. Still editing receipt "+activeLabel,
+                        "未能打开该收货单，仍在办理收货单 "+activeLabel);
+            }else{
+                String typed=target.getText();clearForm(null,true);target.setText(typed);
+                ui.message("Could not open that receipt. This account cannot view it.","未能打开该收货单，当前账号无法查看。");
+            }
+            return;
+        }
+        showReceipt(requested);ui.message(" "," ");checkPending(number,false);
+    }
+
+    private void requireCurrentCorrection(Receipt.View original){
+        Receipt.CorrectionState state;
+        try{
+            state=pageSession.equals(ui.session())
+                    ? service.checkCorrection(pageSession,original.id(),original.round(),original.version())
+                    : Receipt.CorrectionState.ENDED;
+        }catch(SecurityException denied){state=Receipt.CorrectionState.ENDED;}
+        catch(RuntimeException unavailable){
+            ui.operatorError(unavailable,"Could not check this correction.","暂时无法核对本次补正。");
+            if(suspended==null)suspended=new CorrectionEdits(original,form(),Map.copyOf(newBytes),table.getSelectedRow(),
+                    images.getSelectedIndex(),barcode.getText(),quantity.getText(),lineNavigator.position());
+            hideCorrection();
+            throw verificationUnavailable();
+        }
+        if(state==Receipt.CorrectionState.CURRENT)return;
+        String previousLabel=activeLabel;
+        clearForm(null,true);
+        reloadAvailableChoices();
+        if(state==Receipt.CorrectionState.UPDATED){
+            target.setText(previousLabel);
+            throw new IllegalStateException("The original receipt was updated. Open it again for the latest version. / 原收货单已更新，请重新打开当前版本。");
+        }
+        target.setText("");
+        throw new SecurityException("This receipt is no longer available for correction. You cannot view the previous round. / 原单已不能继续补正，无权查看原回合。");
+    }
+
+    private void reloadAvailableChoices(){
+        try{docs.replace(service.choices(ui.session(),(String)queue.getSelectedItem()));}
+        catch(RuntimeException unavailable){docs.replace(List.of());}
+    }
+
+    private static IllegalStateException verificationUnavailable(){
+        return new IllegalStateException("Cannot verify this correction right now. Recheck the original correction. / 暂时无法核对，请重新核对原补正单。");
+    }
+
+    private void hideCorrection(){
+        docs.replace(List.of());
+        resetVisible(null,true);
+    }
+
+    private void retryCorrection(){
+        var edits=suspended;
+        if(edits==null)return;
+        requireCurrentCorrection(edits.original());
+        try{
+            reloadAvailableChoices();
+            view=edits.original();number=view.id();choosing=false;target.setText(activeLabel);
+            lines.addAll(edits.form().lines());slots.addAll(edits.form().images());newBytes.putAll(edits.originals());
+            note.setText(edits.form().note());
+            refreshLines();refreshImages(edits.slot());refreshState();
+            if(edits.row()>=0)table.setRowSelectionInterval(edits.row(),edits.row());else table.clearSelection();
+            barcode.setText(edits.barcodeText());quantity.setText(edits.quantityText());
+            lineNavigator.restorePosition(edits.linePosition(),false);
+        }catch(RuntimeException unavailable){
+            // Keep the isolated copy if a product or an image cannot be read during restoration.
+            if(suspended==null)throw unavailable;
+            hideCorrection();throw verificationUnavailable();
+        }
+        suspended=null;actions();
+        ui.message("Correction checked. Still editing receipt "+activeLabel,"已核对，仍在办理收货单 "+activeLabel);
+    }
+
     void load(String id){load(id,false);}
     private void load(String id,boolean keepSameVersion){
         Receipt.View next;
@@ -296,15 +406,43 @@ final class ReceiptPage extends DeskForm {
         catch(RuntimeException unavailable){String typed=target.getText();clearForm(null,true);target.setText(typed);throw unavailable;}
         // A readback of the displayed version leaves the in-progress comparison and scroll position intact.
         if(keepSameVersion && next.equals(view))return;
-        choosing=false;if(!id.equals(number)){pending=null;lookupOnly=false;lineNavigator.reset();}view=next;number=id;target.setText(ui.store().publicNumber(id));target.setCaretPosition(0);lines.clear();lines.addAll(view.form().lines());slots.clear();slots.addAll(view.form().images());newBytes.clear();note.setText(view.form().note());opinion.setText("");clearKeys();redraw();}
+        showReceipt(next);
+    }
+
+    private void showReceipt(Receipt.View next){
+        suspended=null;choosing=false;
+        if(!next.id().equals(number)){pending=null;lookupOnly=false;lineNavigator.reset();}
+        view=next;number=next.id();activeLabel=ui.store().publicNumber(number);
+        target.setText(activeLabel);target.setCaretPosition(0);
+        lines.clear();lines.addAll(view.form().lines());slots.clear();slots.addAll(view.form().images());
+        newBytes.clear();note.setText(view.form().note());opinion.setText("");clearKeys();redraw();
+    }
+    private void cancelEdit(){
+        String[] options={ui.t("Discard changes","放弃修改"),ui.t("Keep editing","继续编辑")};
+        int choice=JOptionPane.showOptionDialog(this,ui.t("Discard unsaved changes?","放弃未保存的修改？"),
+                ui.t("Cancel edit","取消编辑"),JOptionPane.YES_NO_OPTION,JOptionPane.QUESTION_MESSAGE,null,options,options[1]);
+        if(choice==0){if(view!=null)load(view.id());else clearForm(null,true);}
+    }
     void blank(){clearForm(ui.store().number("RCV"),false);}
-    private void clearForm(String targetId,boolean browsing){choosing=browsing;pending=null;lookupOnly=false;view=null;number=targetId;target.setText(number);lines.clear();slots.clear();newBytes.clear();lineNavigator.reset();for(var x:List.of(barcode,quantity,note,opinion))x.setText("");clearKeys();redraw();}
+    void endSession(){clearForm(null,true);docs.replace(List.of());}
+    private void clearForm(String targetId,boolean browsing){
+        suspended=null;activeLabel=null;pending=null;lookupOnly=false;clearKeys();resetVisible(targetId,browsing);
+    }
+    private void resetVisible(String targetId,boolean browsing){
+        choosing=browsing;view=null;number=targetId;target.setText(number);lines.clear();slots.clear();newBytes.clear();
+        lineNavigator.reset();for(var x:List.of(barcode,quantity,note,opinion))x.setText("");returnReason.setText("");
+        redraw();
+    }
     void clearKeys(){saveKey=null;saveInput=null;submitKey=Store.key();approvalKey=Store.key();}
     void redraw(){refreshLines();refreshImages();refreshState();actions();}
-    void actions(){boolean active=number!=null && target.getText().trim().equals(ui.store().publicNumber(number));boolean canEdit=active && !choosing && (view==null?ui.actor().role().equals("MANAGER"):view.status().equals("DRAFT")&&view.registrar().equals(ui.actor().id())||Receipt.corrector(ui.actor(),view));
+    void actions(){
+        boolean held=suspended!=null;
+        recheck.setVisible(held);historyTools.setVisible(!held);docs.setEnabled(!held);queue.setEnabled(!held);
+        openReceipt.setEnabled(!held);if(newReceipt!=null)newReceipt.setEnabled(!held);
+        boolean active=!held && number!=null && target.getText().trim().equals(ui.store().publicNumber(number));boolean canEdit=active && !choosing && (view==null?ui.actor().role().equals("MANAGER"):view.status().equals("DRAFT")&&view.registrar().equals(ui.actor().id())||Receipt.corrector(ui.actor(),view));
         editControls.forEach(b->b.setEnabled(canEdit&&!lookupOnly));barcode.setEnabled(canEdit);quantity.setEnabled(canEdit);note.setEnabled(canEdit);
         boolean canReview=active&&view!=null&&view.status().equals("PENDING_REVIEW")&&!ui.actor().role().equals("CLERK");reviewControls.forEach(b->b.setEnabled(canReview&&!lookupOnly));
-        editor.setVisible(canEdit);imageEdits.setVisible(canEdit);correctionSave.setVisible(canEdit);correctionSubmit.setVisible(canEdit);correctionCancel.setVisible(canEdit);note.setEnabled(true);note.setEditable(canEdit);noteField.setVisible(canEdit||!note.getText().isBlank());correctionActions.setVisible(canEdit||!note.getText().isBlank());review.setVisible(canReview);if(recover!=null)recover.setVisible(pending!=null&&pending.form()!=null&&!lookupOnly);
+        editor.setVisible(canEdit);imageEdits.setVisible(canEdit);correctionSave.setVisible(canEdit);correctionSubmit.setVisible(canEdit);correctionCancel.setVisible(canEdit);note.setEnabled(true);note.setEditable(canEdit);noteField.setVisible(canEdit||!note.getText().isBlank());correctionActions.setVisible(canEdit||!note.getText().isBlank());review.setVisible(canReview);if(recover!=null)recover.setVisible(!held&&pending!=null&&pending.form()!=null&&!lookupOnly);
         if(discard!=null)discard.setEnabled(active&&!lookupOnly);if(discard!=null)discard.setVisible(active&&view!=null&&view.status().equals("DRAFT")&&view.registrar().equals(ui.actor().id()));}
     void refreshState(){
         String status=view==null?"":view.status();String label=view==null?(!choosing&&ui.actor().role().equals("MANAGER")?ui.t("New delivery","新到货"):ui.t("No receipt selected","尚未选择收货单")):InventoryPanel.status(ui,status);
@@ -333,7 +471,7 @@ final class ReceiptPage extends DeskForm {
     void refreshLines(){
         picture.sizeFor(lines.size(),small,getHeight());
         products.clear();List<Object[]> items=new ArrayList<>();
-        var byBarcode=ui.inventory.productsByBarcode(ui.session(),lines.stream().map(Receipt.Line::barcode).toList());
+        Map<String,Inventory.Product> byBarcode=lines.isEmpty()?Map.of():ui.inventory.productsByBarcode(ui.session(),lines.stream().map(Receipt.Line::barcode).toList());
         for(var l:lines){
             var product=byBarcode.get(l.barcode());
             products.add(product);
@@ -353,14 +491,17 @@ final class ReceiptPage extends DeskForm {
             if(replace&&view!=null)version=view.form().images().stream().filter(s->s.id().equals(id)).mapToInt(Receipt.Slot::version).findFirst().orElse(0)+1;
             var ref=Receipt.Slot.selected(id,version,image);if(replace)slots.set(i,ref);else slots.add(ref);newBytes.put(id,image);refreshImages();images.setSelectedIndex(replace?i:slots.size()-1);
         }catch(IOException e){throw new IllegalArgumentException("Cannot read image / 无法读取图片 "+choose.getSelectedFile().getName(),e);}}
-    void refreshImages(){int selected=images.getSelectedIndex();loading=true;images.removeAllItems();int i=0;for(var s:slots)images.addItem(ui.t("Image ","票据 ")+(++i));if(!slots.isEmpty())images.setSelectedIndex(Math.max(0,Math.min(selected,slots.size()-1)));loading=false;thumbnail();}
-    byte[] image(int i){var slot=slots.get(i);var selected=newBytes.get(slot.id());
+    void refreshImages(){refreshImages(images.getSelectedIndex());}
+    private void refreshImages(int selected){loading=true;images.removeAllItems();int i=0;for(var s:slots)images.addItem(ui.t("Image ","票据 ")+(++i));if(!slots.isEmpty())images.setSelectedIndex(Math.max(0,Math.min(selected,slots.size()-1)));loading=false;thumbnail();}
+    byte[] image(int i){
+        if(editingCorrection())requireCurrentCorrection(view);
+        var slot=slots.get(i);var selected=newBytes.get(slot.id());
         if(selected!=null){
-            if(view!=null){
+            if(view!=null && !editingCorrection()){
                 var current=service.open(ui.session(),view.id());
                 if(current.version()!=view.version())throw new IllegalStateException("Receipt changed. Reopen it to continue. / 收货单已更新，请重新打开。");
                 Receipt.editAccess(ui.store().resolve(ui.session()),current,view.round());
-            }else if(!ui.store().resolve(ui.session()).role().equals("MANAGER")){
+            }else if(view==null && !ui.store().resolve(ui.session()).role().equals("MANAGER")){
                 throw new SecurityException("This account cannot view this receipt / 当前账号无权查看该收货单");
             }
             return selected.bytes();
