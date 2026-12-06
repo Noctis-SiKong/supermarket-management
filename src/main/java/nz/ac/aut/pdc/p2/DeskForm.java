@@ -15,16 +15,17 @@ class DeskForm extends JPanel {
             GREEN = new Color(0x086550), PAPER = Color.WHITE, CANVAS = new Color(0xF3F6F4),
             RULE = new Color(0xDCE5E1), MINT = new Color(0xE0F1E9), ERROR = new Color(0xA5332E);
     final Desktop ui;
+    final JLabel pageTitle;
 
     DeskForm(Desktop ui, String en, String zh) {
         super(new BorderLayout(12, 12));
         this.ui = ui;
         setBackground(CANVAS);
         setBorder(new EmptyBorder(20, 24, 16, 24));
-        JLabel title = ui.label(en, zh);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
-        title.setForeground(INK);
-        add(title, BorderLayout.NORTH);
+        pageTitle = ui.label(en, zh);
+        pageTitle.setFont(pageTitle.getFont().deriveFont(Font.BOLD, 28f));
+        pageTitle.setForeground(INK);
+        add(pageTitle, BorderLayout.NORTH);
     }
 
     static <T extends JComponent> T named(T control, String name) {

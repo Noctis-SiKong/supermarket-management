@@ -40,6 +40,10 @@ public final class Desktop extends JFrame {
     private final Map<String, JButton> navigation = new LinkedHashMap<>();
     private final CardLayout pages = new CardLayout();
     private JPanel deck;
+    private WorkspaceNavigation workAreas;
+    private final JPanel noticeBar = new JPanel(new BorderLayout(8, 0));
+    private final Timer successTimeout = new Timer(7000, event -> message(" ", " "));
+    private JPanel receiptNoticeSlot;
     private InventoryPanel inventoryPage;
     private CheckoutPage checkout;
     private AfterSalePage afterPage;
@@ -142,8 +146,29 @@ public final class Desktop extends JFrame {
         status.setForeground(DeskForm.GREEN);
         status.setText(t(en, zh));
         status.setToolTipText(status.getText());
-        status.setVisible(!status.getText().isBlank());
+        successTimeout.stop();
+        noticeBar.setVisible(!status.getText().isBlank());
     }
+    void success(String en, String zh) {
+        message(en, zh);
+        successTimeout.setRepeats(false);
+        successTimeout.restart();
+    }
+
+    JPanel receiptNoticeSlot() {
+        JPanel slot = new JPanel(new BorderLayout());
+        slot.setOpaque(false);
+        receiptNoticeSlot = slot;
+        slot.addHierarchyListener(event -> {
+            if (receiptNoticeSlot != slot || (event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
+            Container destination = slot.isShowing() ? slot : getContentPane();
+            if (noticeBar.getParent() == destination) return;
+            destination.add(noticeBar, slot.isShowing() ? BorderLayout.CENTER : BorderLayout.SOUTH);
+            getContentPane().revalidate();
+        });
+        return slot;
+    }
+
     void error(RuntimeException ex) {
         String[] parts=operatorError(ex,"The operation could not be completed. Reopen the document to check its status.",
                 "办理未完成。请重新打开这张单据，查看办理结果。");
@@ -167,25 +192,33 @@ public final class Desktop extends JFrame {
                 JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, choices, choices[1]) == 0;
     }
     private void resetLayout() {
+        receiptNoticeSlot = null;
+        workAreas = null;
         translations.clear(); navigation.clear();
         message(" ", " ");
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(DeskForm.CANVAS);
         setContentPane(root);
         status.setName("status");
-        status.setOpaque(true);
-        status.setBackground(DeskForm.CANVAS);
-        status.setBorder(new EmptyBorder(7, 16, 7, 16));
-        root.add(status, BorderLayout.SOUTH);
+        status.setBorder(new EmptyBorder(0, 8, 0, 0));
+        noticeBar.removeAll();
+        noticeBar.setBackground(DeskForm.MINT);
+        noticeBar.add(status, BorderLayout.CENTER);
+        JButton dismiss = DeskForm.named(button("Dismiss", "收起", () -> message(" ", " ")), "notice.dismiss");
+        dismiss.setMargin(new Insets(1, 6, 1, 6));
+        dismiss.putClientProperty("JButton.buttonType", "borderless");
+        noticeBar.add(dismiss, BorderLayout.EAST);
+        root.add(noticeBar, BorderLayout.SOUTH);
         language(() -> {
             setTitle(t("Supermarket · Store workspace", "超市货物管理系统 · 门店工作台"));
             status.setText(t(noticeEn, noticeZh));
+            status.setToolTipText(status.getText());
         });
     }
     private JPanel header() {
-        JPanel head = new JPanel(new BorderLayout(18, 0));
+        JPanel head = new JPanel(new BorderLayout(actor == null ? 18 : 8, 0));
         head.setBackground(Color.WHITE);
-        head.setBorder(new EmptyBorder(9, 24, 6, 20));
+        head.setBorder(actor == null ? new EmptyBorder(9, 24, 6, 20) : new EmptyBorder(3, 14, 3, 12));
         JLabel name = new JLabel();
         name.setIcon(new ImageIcon(storeIcon(34)));
         name.setIconTextGap(10);
@@ -196,9 +229,16 @@ public final class Desktop extends JFrame {
         if (actor != null) {
             String en = switch(actor.role()) { case "CLERK" -> "Clerk"; case "MANAGER" -> "Store manager"; default -> "Administrator"; };
             String zh = switch(actor.role()) { case "CLERK" -> "店员"; case "MANAGER" -> "店长"; default -> "管理员"; };
-            JLabel identity = label(actor.id() + "  ·  " + en, actor.id() + "  ·  " + zh);
-            identity.setName("identity"); identity.setForeground(DeskForm.MUTED);
-            actions.add(identity);
+            JPanel operator = DeskForm.stack();
+            JLabel identity = new JLabel(actor.id());
+            identity.setName("identity");
+            identity.setForeground(DeskForm.INK);
+            JLabel role = label(en, zh);
+            role.setFont(role.getFont().deriveFont(12f));
+            role.setForeground(DeskForm.MUTED);
+            operator.add(identity);
+            operator.add(role);
+            actions.add(operator);
         }
         if (actor != null) {
             var logout=DeskForm.named(button("Sign out", "退出登录", this::logout),"logout");
@@ -213,7 +253,7 @@ public final class Desktop extends JFrame {
             int room=head.getWidth()-insets.left-insets.right-actions.getPreferredSize().width-18;
             boolean compact=head.getWidth()>0 && room < name.getIcon().getIconWidth()+name.getIconTextGap()
                     +name.getFontMetrics(name.getFont()).stringWidth(title);
-            name.setText(compact?"":title);
+            name.setText(compact || actor != null ? "" : title);
             name.setToolTipText(title);
             name.getAccessibleContext().setAccessibleName(title);
         };
@@ -297,60 +337,45 @@ public final class Desktop extends JFrame {
 
     private void workspace() {
         resetLayout();
-        add(header(), BorderLayout.NORTH);
+        JPanel head = header();
+        add(head, BorderLayout.NORTH);
         getRootPane().setDefaultButton(null);
-        JPanel center = new JPanel(new BorderLayout());
-        JPanel nav = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0)) {
-            @Override public Dimension getPreferredSize(){
-                Dimension size=super.getPreferredSize();
-                int width=getWidth();
-                if(width<=0 || size.width<=width)return size;
-                Insets pad=getInsets();
-                int available=width-pad.left-pad.right-8,used=0,lines=1,lineHeight=0;
-                for(Component action:getComponents()){
-                    Dimension button=action.getPreferredSize();
-                    if(used>0 && used+button.width>available){lines++;used=0;}
-                    used+=button.width+4;
-                    lineHeight=Math.max(lineHeight,button.height);
-                }
-                return new Dimension(width,pad.top+pad.bottom+lines*lineHeight);
-            }
-        };
-        nav.setBackground(Color.WHITE);
-        nav.setBorder(new EmptyBorder(1,21,8,12));
         deck = new JPanel(pages);
-        center.add(nav, BorderLayout.NORTH); center.add(deck, BorderLayout.CENTER);
-        add(center, BorderLayout.CENTER);
+        add(deck, BorderLayout.CENTER);
         inventoryPage = new InventoryPanel(this);
         historyPage = new HistoryPage(this);
         recoveryPage = new RecoveryPage(this);
         if (!actor.role().equals("ADMIN")) {
             checkout = new CheckoutPage(this);
-            page(nav, "checkout", "Checkout", "收银台", checkout);
+            page("checkout", "Checkout", "收银台", checkout);
         }
         afterPage = new AfterSalePage(this);
-        page(nav, "after", "After-sales", "售后", afterPage);
-        page(nav, "inventory", "Inventory", "库存与商品", inventoryPage);
+        page("after", "After-sales", "售后", afterPage);
+        page("inventory", "Inventory", "库存与商品", inventoryPage);
         if (!actor.role().equals("CLERK"))
-            page(nav, "offers", "Promotions", "促销活动", new PromotionPage(this));
-        page(nav, "history", "History", "历史", historyPage);
-        page(nav, "recovery", "Check payments", "查询收退款", recoveryPage);
+            page("offers", "Promotions", "促销活动", new PromotionPage(this));
+        page("history", "History", "历史", historyPage);
+        page("recovery", "Check payments", "查询收退款", recoveryPage);
+        workAreas = new WorkspaceNavigation(this, navigation, this::showPage);
+        head.add(workAreas, BorderLayout.CENTER);
         showPage(actor.role().equals("CLERK") ? "checkout" : "inventory");
         recoveryPage.scan(true);
         revalidate(); repaint();
     }
-    private void page(JPanel nav, String id, String en, String zh, JComponent panel) {
+    private void page(String id, String en, String zh, JComponent panel) {
         JButton b = DeskForm.named(button(en, zh, () -> showPage(id)), "nav." + id);
-        b.setMargin(new Insets(5,12,5,12));
+        b.setMargin(new Insets(4,8,4,8));
         b.putClientProperty("FlatLaf.style","arc: 16; borderWidth: 0; focusWidth: 1; hoverBackground: #eaf4ee");
-        navigation.put(id, b); nav.add(b); deck.add(panel, id);
+        navigation.put(id, b); deck.add(panel, id);
     }
     void showPage(String id) {
         if (!unresolved.isEmpty() && !id.equals("recovery") && !id.equals("history")) {
+            if (workAreas != null) workAreas.select(currentPage);
             message("Posting result awaiting confirmation. Query the original operation.", "入账结果待确认，请查询原操作结果。");
             return;
         }
         pages.show(deck, id); currentPage = id;
+        if (workAreas != null) workAreas.select(id);
         navigation.forEach((key,btn)->{
             boolean selected=key.equals(id);
             btn.setBackground(selected?DeskForm.MINT:Color.WHITE);
