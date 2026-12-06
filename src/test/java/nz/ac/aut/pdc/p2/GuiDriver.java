@@ -84,7 +84,14 @@ public final class GuiDriver {
         });
     }
     public void click(String id)throws Exception{
-        edt(()->{AbstractButton b=(AbstractButton)component(id.equals("language")?(ui.isChinese()?"language.en":"language.zh"):id);if(!b.isEnabled())throw new AssertionError("Disabled · "+id+" · "+read("status"));
+        edt(()->{
+            if(id.startsWith("nav.") && find(ui,id)==null && find(ui,"nav.modules") instanceof JComboBox<?> modules){
+                String module=id.substring(4);
+                for(int i=0;i<modules.getItemCount();i++)if(module.equals(modules.getItemAt(i))){
+                    modules.setSelectedIndex(i);return null;
+                }
+            }
+            AbstractButton b=(AbstractButton)component(id.equals("language")?(ui.isChinese()?"language.en":"language.zh"):id);if(!b.isEnabled())throw new AssertionError("Disabled · "+id+" · "+read("status"));
             b.doClick(0);return null;});
     }
     public void confirm(String id)throws Exception{

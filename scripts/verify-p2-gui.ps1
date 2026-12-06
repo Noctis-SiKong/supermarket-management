@@ -31,10 +31,14 @@ if (!$EvidenceDirectory) { $EvidenceDirectory = Join-Path $project "target/gui-$
 $DatabaseRoot = [IO.Path]::GetFullPath($DatabaseRoot)
 $EvidenceDirectory = [IO.Path]::GetFullPath($EvidenceDirectory)
 
-function Invoke-GuiCase([string]$runner, [string]$fixture, [string[]]$stages) {
+function Invoke-GuiCase([string]$runner, [string]$fixture, [string[]]$stages, [string]$sample) {
     $db = Join-Path (Join-Path $DatabaseRoot $fixture) 'store'
     if ((Test-Path -LiteralPath $db) -or (Test-Path -LiteralPath "$db.bootstrap")) {
         throw "Choose a new fixture directory. This case already exists at $db"
+    }
+    if ($sample) {
+        $fixtureDir=Split-Path -Parent $db
+        Expand-Archive -LiteralPath $sample -DestinationPath $fixtureDir
     }
     $evidence = Join-Path $EvidenceDirectory $fixture
     $attempt = 0
@@ -109,6 +113,9 @@ try {
         }
         Invoke-GuiCase TransferAuditProbe 'inventory/transfer-lost' @('transfer-lost','transfer-reopen')
         Invoke-GuiCase TransferAuditProbe 'inventory/transfer-multi' @('transfer-multi','multi-reopen')
+        Invoke-GuiCase DocumentChoiceProbe 'inventory/document-choices' @('document-choices')
+        Invoke-GuiCase ReceiptWorkspaceProbe 'inventory/workspace' @('receipt-workspace') (Join-Path $project 'docs/p2/evidence/stock-registration/review-fixture.zip')
+        Invoke-GuiCase ReceiptManyLinesProbe 'inventory/brand-review' @('receipt-brand-review')
         Invoke-GuiCase ReceiptManyLinesProbe 'inventory/many-lines' @('receipt-many-lines')
         Invoke-GuiCase ReceiptImageLayoutProbe 'inventory/image-layout' @('receipt-image-layout')
         Invoke-GuiCase InventoryGuiProbe 'inventory/no-image' @('cloth-no-image')

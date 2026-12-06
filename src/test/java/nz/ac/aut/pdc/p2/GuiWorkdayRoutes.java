@@ -118,7 +118,14 @@ public final class GuiWorkdayRoutes {
         d.shot("ac04-result-"+branch);
         if(branch.equals("pending")){
             long o=ordinal();d.click("nav.checkout");d.check(d.read("recovery.state").contains("awaiting")&&o==ordinal(),"Pending recovery keeps only verification actions; ordinal "+o);
-            d.click("recovery.check");d.check(o==ordinal(),"Repeated failed lookup writes no successful result");
+            d.click("notice.dismiss");
+            d.check(d.read("recovery.state").contains("awaiting") && d.edt(()->GuiDriver.find(d.ui,"recovery.retry")==null
+                    && GuiDriver.find(d.ui,"recovery.resume")==null && d.component("recovery.check").isEnabled()),
+                    "Dismissing the navigation notice leaves the unresolved state and original-result query available");
+            d.click("recovery.check");d.click("recovery.check");
+            d.check(o==ordinal() && d.read("recovery.state").contains("awaiting") && money(id).isEmpty(),
+                    "Repeated failed original-result queries leave no payment or successful commit");
+            d.shot("ac04-pending-after-dismissal");
         }
         exchangeFacts(id,branch.equals("lost"));
     }
