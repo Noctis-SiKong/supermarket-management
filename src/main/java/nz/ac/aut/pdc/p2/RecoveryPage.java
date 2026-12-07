@@ -15,7 +15,7 @@ final class RecoveryPage extends DeskForm {
     private final JLabel amount=named(new JLabel(),"recovery.evidence");
     private final JLabel receipt=new JLabel();
     private final JTextArea notes=new JTextArea();
-    private final JButton retry,resume,successor;
+    private final JButton retry,resume,successor,release;
     private final JCheckBox verified=named(new JCheckBox(),"recovery.verified");
     private final JPanel controls;
     private List<Finance.Check> list=List.of();
@@ -46,7 +46,7 @@ final class RecoveryPage extends DeskForm {
                 var selected=list.get(checks.convertRowIndexToModel(row));
                 try{check(selected.kind(),selected.target(),selected.key());}
                 catch(SecurityException denied){
-                    current=null;list=List.of();renderList();render();ui.error(denied);
+                    clearSelection();ui.error(denied);
                 }
             }
         });
@@ -76,6 +76,7 @@ final class RecoveryPage extends DeskForm {
         retry=action("recovery.retry","Post original details","按原内容补记",this::retry);
         primary(retry);actions.add(retry);
         resume=action("recovery.resume","Review and preview","核对并重新预览",this::resume);actions.add(resume);
+        release=action("recovery.release","No handoff took place","核实尚未交付",this::releaseHandoff);actions.add(release);
         successor=action("recovery.successor","Check revised payment","核对修订后的收退款",()->{
             if(current!=null && "SUPERSEDED".equals(current.state()))check(current.kind(),current.target(),current.replacement());
         });
@@ -90,23 +91,51 @@ final class RecoveryPage extends DeskForm {
         });
     }
     private String kindName(String k){return "SALE_CONFIRM".equals(k)?ui.t("Sale","销售"):ui.t("After-sales","售后");}
+    private static String displayState(Finance.Check check){
+        if("NO_INTENT".equals(check.state()) && List.of("DRAFT","IN_REVIEW","APPROVED","DECLINED").contains(check.summary()))
+            return check.summary();
+        return check.state();
+    }
     private String name(String s){return switch(s){
         case "POSTED"->ui.t("Posted","已入账");
         case "UNPOSTED"->ui.t("This transaction has not been posted","本笔尚未入账");
         case "NO_INTENT"->ui.t("No local posting for this document","该单暂无本地入账记录");
+        case "DRAFT"->ui.t("After-sales draft","售后草稿");
+        case "IN_REVIEW"->ui.t("Awaiting manager review","待店长审核");
+        case "APPROVED"->ui.t("Approved, awaiting counter handoff","已批准，待柜台办理");
+        case "DECLINED"->ui.t("Application declined","申请未获批准");
         case "SUPERSEDED"->ui.t("Replaced by revised details","原办理已被修订");
+        case "REAPPLICATION"->ui.t("Original payment request closed for revision","原收退款请求已封存，正在修订");
         case "CANCELLED"->ui.t("After-sales draft cancelled","售后草稿已取消");
         default->ui.t("Posting result awaiting confirmation","入账结果待确认");};}
     private String shortStatus(String s){return switch(s){
         case "POSTED"->ui.t("Posted","已入账");
         case "UNPOSTED","NO_INTENT"->ui.t("Unposted","未入账");
+        case "DRAFT","IN_REVIEW","APPROVED","DECLINED"->name(s);
+        case "REAPPLICATION"->name(s);
         case "SUPERSEDED"->ui.t("Replaced","已修订");
         case "CANCELLED"->ui.t("Cancelled","已取消");
         default->ui.t("Awaiting check","待核对");};}
+    boolean requiresReconciliation(){
+        return scanUnavailable || list.stream().anyMatch(c->"PENDING".equals(c.state()));
+    }
     void scan(boolean automatic){
         try{
-            list=ui.finance.scan(ui.session());scanUnavailable=false;ui.resolution("SCAN",false);
-            for(var c:list)ui.resolution(c.target(),c.state().equals("PENDING"));
+            var refreshed=new ArrayList<>(ui.finance.scan(ui.session()));
+            // A dispatched confirmation may still have no durable request for the scan to find.
+            for(var prior:list){
+                if(!"PENDING".equals(prior.state()))continue;
+                boolean scanned=refreshed.stream().anyMatch(c->c.kind().equals(prior.kind())
+                        && c.target().equals(prior.target())
+                        && (prior.key()==null || java.util.Objects.equals(prior.key(),c.key())));
+                if(!scanned){
+                    var original=ui.finance.reconcile(ui.session(),prior.kind(),prior.target(),prior.key());
+                    refreshed.removeIf(c->c.kind().equals(original.kind()) && c.target().equals(original.target())
+                            && c.key()==null);
+                    refreshed.add(original);
+                }
+            }
+            list=List.copyOf(refreshed);scanUnavailable=false;
             renderList();
             var focus=list.stream().filter(c->c.state().equals("PENDING")).findFirst()
                     .or(()->list.stream().filter(c->c.state().equals("UNPOSTED")).findFirst())
@@ -115,47 +144,73 @@ final class RecoveryPage extends DeskForm {
             if(focus==null){current=null;render();}
             else{
                 select(focus);
-                if(!automatic || !List.of("POSTED","CANCELLED","SUPERSEDED").contains(focus.state()))ui.showPage("recovery");
+                if(!automatic || !List.of("POSTED","CANCELLED","SUPERSEDED","REAPPLICATION").contains(focus.state()))ui.showPage("recovery");
                 else if(focus.state().equals("POSTED"))ui.numberedMessage("Payment checked · ","收退款已核对 · ",ui.number(focus.target()));
             }
         }catch(RuntimeException unavailable){
-            ui.resolution("SCAN",true);scanUnavailable=true;current=null;list=List.of();
+            scanUnavailable=true;current=null;
             renderList();render();ui.showPage("recovery");
             ui.message("Posting result awaiting confirmation. Check my operations again.",
                     "入账结果待确认，请重新核对本人的操作。");
         }
     }
     private void checkSelected(){
-        String typed=ui.store().internalNumber(target.getText().trim());
+        String number=target.getText().strip();
+        if(number.isEmpty()){
+            clearSelection();
+            ui.message("Enter a receipt or draft number, or choose a payment in the list.",
+                    "请输入小票或草稿号，或从列表选择一笔办理记录。");
+            return;
+        }
         String operation=(String)kind.getSelectedItem();
-        String saved=current!=null && java.util.Objects.equals(typed,current.target()) && java.util.Objects.equals(operation,current.kind())?current.key():null;
-        check(operation,typed,saved);
+        try{
+            String id=ui.store().internalNumber(number);
+            // Preserve the selected request when a payment has been revised.
+            var selected=current!=null && id.equals(current.target()) && operation.equals(current.kind())?current:null;
+            if(selected==null)selected=list.stream().filter(c->id.equals(c.target()) && operation.equals(c.kind())
+                    && "PENDING".equals(c.state())).findFirst().orElse(null);
+            if(selected==null && !ui.finance.hasPaymentReference(ui.session(),operation,id)){
+                unavailableNumber();return;
+            }
+            check(operation,id,selected==null?null:selected.key());
+            ui.message("","");
+        }catch(SecurityException denied){
+            unavailableNumber();
+        }catch(RuntimeException failure){
+            clearSelection();ui.error(failure);
+        }
+    }
+    private void clearSelection(){
+        current=null;verified.setSelected(false);checks.clearSelection();render();
+    }
+    private void unavailableNumber(){
+        clearSelection();ui.message("Payment record unavailable for this operation.","未找到本人可核对的该类办理记录。");
     }
     void check(String operation,String id,String request){
         current=null;verified.setSelected(false);render();
         var found=ui.finance.reconcile(ui.session(),operation,id,request==null||request.isBlank()?null:request);
-        ui.resolution(found.target(),found.state().equals("PENDING"));
         var updated=new ArrayList<>(list);
         updated.removeIf(c->c.kind().equals(found.kind()) && c.target().equals(found.target())
-                && java.util.Objects.equals(c.key(),found.key()));
+                && (c.key()==null || java.util.Objects.equals(c.key(),found.key())));
         updated.add(found);list=List.copyOf(updated);renderList();select(found);
     }
     private void select(Finance.Check c){
         if("POSTED".equals(c.state()))ui.posted(c);
         current=c;verified.setSelected(false);kind.setSelectedItem(c.kind());target.setText(ui.number(c.target()));
         refreshing=true;
-        try{int index=list.indexOf(c);if(index>=0)checks.setRowSelectionInterval(index,index);}
+        try{int index=list.indexOf(c);if(!scanUnavailable && index>=0)checks.setRowSelectionInterval(index,index);}
         finally{refreshing=false;}
         render();
     }
     private void renderList() {
         var data=new ArrayList<Object[]>();
-        for(var c:list)data.add(new Object[]{ui.number(c.target()),kindName(c.kind()),shortStatus(c.state()),listAmount(c)});
+        if(!scanUnavailable)
+            for(var c:list)data.add(new Object[]{ui.number(c.target()),kindName(c.kind()),shortStatus(displayState(c)),listAmount(c)});
         refreshing=true;
         try{
             rows(checks,data);
             int index=current==null?-1:list.indexOf(current);
-            if(index>=0)checks.setRowSelectionInterval(index,index);
+            if(!scanUnavailable && index>=0)checks.setRowSelectionInterval(index,index);
         }finally{refreshing=false;}
     }
     private String listAmount(Finance.Check result){
@@ -172,7 +227,7 @@ final class RecoveryPage extends DeskForm {
                     if(quote.basis().equals(request.basis()))value=quote.paid();
                 }else{
                     var request=Store.JSON.treeToValue(input,AfterSale.ConfirmInput.class);
-                    var quote=ui.after.preview(ui.session(),request.target(),request.version(),request.input());
+                    var quote=afterQuote(result,request);
                     if(quote.basis().equals(request.basis()))value=quote.net();
                 }
             }
@@ -182,12 +237,16 @@ final class RecoveryPage extends DeskForm {
     }
 
     private void buttons() {
-        boolean original=current!=null && "UNPOSTED".equals(current.state());
-        boolean editable=original || current!=null && "NO_INTENT".equals(current.state());
+        boolean canPost=current!=null && !requiresReconciliation();
+        boolean original=canPost && "UNPOSTED".equals(current.state());
+        boolean handoff=canPost && "HANDOFF".equals(current.summary());
+        boolean unprepared=handoff && "NO_INTENT".equals(current.state());
+        boolean editable=original || unprepared;
         boolean replaced=current!=null && "SUPERSEDED".equals(current.state()) && current.replacement()!=null && !current.replacement().isBlank();
         verified.setVisible(editable);
-        retry.setVisible(original);retry.setEnabled(original && verified.isSelected());
-        resume.setVisible(editable);resume.setEnabled(editable && verified.isSelected());
+        retry.setVisible(editable);retry.setEnabled(editable && verified.isSelected());
+        resume.setVisible(original && !handoff);resume.setEnabled(original && !handoff && verified.isSelected());
+        release.setVisible(unprepared || handoff && original);
         successor.setVisible(replaced);controls.setVisible(editable || replaced);
     }
     private void render() {
@@ -199,19 +258,25 @@ final class RecoveryPage extends DeskForm {
             receipt.setText("");return;
         }
         receipt.setText(ui.number(current.target())+"    ·    "+ui.actor().id());
-        state.setText(name(current.state()));state.setForeground("POSTED".equals(current.state())?GREEN:INK);
+        state.setText(name(displayState(current)));state.setForeground("POSTED".equals(current.state())?GREEN:INK);
         List<String> details=new ArrayList<>();
         try{
-            switch(current.state()){
+            switch(displayState(current)){
                 case "POSTED"->{
                     JsonNode data=Store.JSON.readTree(current.summary());
                     showAmount(data.required("amount").decimalValue(),true);
+                    details.add(ui.t("Original posting receipt #","原入账回执序号 ")+data.required("receiptOrdinal").asLong());
                     for(JsonNode item:data.path("dispositions"))details.add(ui.t("Returned item · ","交回品去向 · ")+item.asText());
                 }
                 case "UNPOSTED"->originalDetails(details);
-                case "NO_INTENT"->details.add(ui.t("Check whether the customer has paid, then preview the saved details again.",
-                        "请核对顾客是否已交款，再重新预览已保存的内容。"));
+                case "DRAFT","IN_REVIEW","APPROVED","DECLINED"->details.add(ui.t(
+                        "No local payment or refund has been posted for this application.","此申请尚无本地收退款入账记录。"));
+                case "NO_INTENT"->details.add(ui.t(
+                        "Check what was handed over at the counter. Post the approved details only if the handoff already took place.",
+                        "请核实柜台是否已实际交接钱货。仅在已经交付时补记获批内容。"));
                 case "SUPERSEDED"->details.add(ui.t("The revised payment has its own result.","修订后的收退款可单独核对。"));
+                case "REAPPLICATION"->details.add(ui.t("Check the application and its review status on the after-sales page.",
+                        "请到售后页查看申请内容及审核进度。"));
                 case "CANCELLED"->details.add(ui.t("No payment was posted. Check any cash exchanged with the customer.",
                         "本地未入账。请与顾客核对实际交收款。"));
                 default->details.add(ui.t("Check the receipt again before taking any further payment.",
@@ -246,22 +311,57 @@ final class RecoveryPage extends DeskForm {
                         +"\n"+line.reason()+"   ·   "+line.disposition());
             }
             for(var item:request.input().outgoing())details.add(ui.t("Replacement · ","替代品 · ")+item.barcode()+"   × "+item.quantity());
-            var quote=ui.after.preview(ui.session(),request.target(),request.version(),request.input());
+            var quote=afterQuote(current,request);
             if(quote.basis().equals(request.basis()))showAmount(quote.net(),false);
         }
         if(!amount.isVisible())details.add(ui.t("The quote changed. Review it before posting.","报价已更新，请重新预览后再办理。"));
     }
+    private AfterSale.Quote afterQuote(Finance.Check check,AfterSale.ConfirmInput request){
+        if("HANDOFF".equals(check.summary()))return ui.after.counterPreview(ui.session(),request.target());
+        return ui.after.preview(ui.session(),request.target(),request.version(),request.input());
+    }
     private void retry(){
         Finance.Check old=current;
-        if(old==null||!old.state().equals("UNPOSTED")||!verified.isSelected())return;
-        check(old.kind(),old.target(),old.key());if(!current.state().equals("UNPOSTED"))return;
+        if(requiresReconciliation()||old==null||!verified.isSelected())return;
+        if(old.state().equals("NO_INTENT") && "HANDOFF".equals(old.summary())){
+            check(old.kind(),old.target(),null);
+            if(requiresReconciliation()||!"NO_INTENT".equals(current.state())||!"HANDOFF".equals(current.summary()))return;
+            var quote=ui.after.counterPreview(ui.session(),old.target());
+            String net=quote.net().signum()>0?"+"+money(quote.net()):money(quote.net());
+            if(!ui.confirm("Post the completed counter handoff for "+net+" CNY? Confirm that the goods and money were already exchanged.",
+                    "补记已完成的柜台交付，净收退额 "+net+" 元？请确认钱货已实际交接。"))return;
+            try{ui.after.recoverUnprepared(ui.session(),old.target(),quote,true,Store.key());}
+            finally{check(old.kind(),old.target(),null);}
+            return;
+        }
+        if(!old.state().equals("UNPOSTED"))return;
+        check(old.kind(),old.target(),old.key());
+        if(requiresReconciliation()||!current.state().equals("UNPOSTED"))return;
         try{
             if(old.kind().equals("SALE_CONFIRM"))ui.sales.retry(ui.session(),current.input(),current.key());
             else ui.after.retry(ui.session(),current.input(),current.key());
         }finally{check(old.kind(),old.target(),old.key());}
     }
+    private void releaseHandoff(){
+        Finance.Check old=current;
+        if(requiresReconciliation()||old==null||!"HANDOFF".equals(old.summary()))return;
+        if("UNPOSTED".equals(old.state())){
+            if(!ui.confirm("Return the items to a draft for a new review? Confirm that no goods or money changed hands.",
+                    "将本单退回草稿重新送审？请确认尚未向顾客交付货物或钱款。"))return;
+            ui.after.reviseUnposted(ui.session(),old.target(),old.key(),Store.key());
+            check(old.kind(),old.target(),old.key());
+            ui.resumeAfter(old.target(),null);
+            return;
+        }
+        if(!"NO_INTENT".equals(old.state()))return;
+        if(!ui.confirm("Return this application to the counter queue? Confirm that no goods or money changed hands.",
+                "将申请退回待柜台办理？请确认顾客和柜台之间尚未交接货物或钱款。"))return;
+        try{ui.after.releaseHandoff(ui.session(),old.target(),Store.key());}
+        finally{check(old.kind(),old.target(),null);}
+    }
     private void resume(){
-        if(current==null||!verified.isSelected()||!(current.state().equals("UNPOSTED")||current.state().equals("NO_INTENT")))return;
+        if(requiresReconciliation()||current==null||!verified.isSelected()||!"UNPOSTED".equals(current.state())
+                || "HANDOFF".equals(current.summary()))return;
         verified.setSelected(false);buttons();
         String replacement=current.state().equals("UNPOSTED")?current.key():null;
         if(current.kind().equals("SALE_CONFIRM"))ui.resumeSale(current);

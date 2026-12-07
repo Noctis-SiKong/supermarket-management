@@ -132,13 +132,15 @@ public final class GuiSalesRoutes {
             var table=d.table("after.items");
             return table.getRowCount()==3 && table.getVisibleRect().height>=3*table.getRowHeight();
         }),"The checkout-size window shows both surrendered lines and the replacement in the preview");
-        d.shot(d.stage+"-preview");long seq=ordinal();
-        d.click("after.confirm");d.check(d.read("after.settlement").contains("Completed"),"After-sale completed in GUI "+id);
+        d.shot(d.stage+"-preview");
+        GuiAfterSaleHandoff.approveAndClaim(d,id);
+        long seq=ordinal();
+        d.click("after.confirm");d.check(d.read("after.application.facts").contains("Completed"),"After-sale completed in GUI "+id);
         d.check(ordinal()==seq+1,"Completed exactly once D2 "+seq+" -> "+ordinal());
         d.check(count("select count(*) from money_entry where document_id=? and amount_signed=-6.67",id)==1,"Exactly one -6.67");
         d.check(count("select count(*) from loss_record k join doc_line l on l.line_id=k.source_line_id where l.document_id=?",id)==2,"Two surrendered lines record disposition");
         d.check(store.read(d.ui.session(),(c,a)->Sql.balance(c,"82000402","S"))==0,"Issued last replacement from shelf");
-        captureRows(id);d.click("after.new");useVoucher("SL-THREE");
+        captureRows(id);d.tab("after.tabs",0);d.click("after.new");useVoucher("SL-THREE");
         d.check(cell("after.scope",0,8).equals("0") && cell("after.scope",0,9).equals("0.00"),"Current original line 0 units / 0.00");
         d.click("after.process");add(false,1);long before=ordinal();d.click("after.preview");
         d.check(d.read("status").toLowerCase(Locale.ROOT).contains("entitlement") && ordinal()==before,"Exhausted original refused, no new effects");

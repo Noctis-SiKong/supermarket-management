@@ -71,7 +71,7 @@ final class HistoryPage extends DeskForm {
     }
     private void renderDocs(){
         var data=new ArrayList<Object[]>();
-        for(var d:docs)data.add(new Object[]{number(value(d,"DOCUMENT_ID")),term(value(d,"KIND")),term(value(d,"STATUS")),
+        for(var d:docs)data.add(new Object[]{number(value(d,"DOCUMENT_ID")),term(value(d,"KIND")),status(d),
                 value(d,"CONFIRMED_BY","CREATED_BY"),time(d,"CONFIRMED_AT","CREATED_AT")});
         rows(documents,data);
     }
@@ -95,7 +95,13 @@ final class HistoryPage extends DeskForm {
         if(kind!=null)return ui.t(kind.english,kind.chinese);
         return switch(name){
             case "SALE_CONFIRM" -> term("SALE");
-            case "AFTERSALE_CONFIRM" -> term("AFTERSALE");
+            case "AFTERSALE_CONFIRM" -> ui.t("Counter settlement posted","柜台交付已结算");
+            case "APPLICATION_SUBMIT" -> ui.t("Application submitted","申请已送审");
+            case "APPLICATION_REVIEW" -> ui.t("Manager decision recorded","店长已记录审核决定");
+            case "APPLICATION_REVISE" -> ui.t("Returned to draft for revision","返回草稿修订");
+            case "COUNTER_HANDOFF" -> ui.t("Counter took the approved version","柜台接办批准版");
+            case "HANDOFF_RELEASED" -> ui.t("Clerk verified no handover occurred","经办人已核实尚未交接");
+            case "COUNTER_RECONCILED" -> ui.t("Existing handover verified","已核实原钱货交接");
             case "RECEIPT_APPROVE" -> term("RECEIPT");
             case "RECEIPT_SUBMIT" -> ui.t("Sent for review","提交审核");
             case "RECEIPT_SAVE","AFTERSALE_DRAFT" -> ui.t("Draft saved","草稿已保存");
@@ -118,6 +124,17 @@ final class HistoryPage extends DeskForm {
         };
     }
     private String number(String id){return id.isEmpty()?"":ui.number(id);}
+    private String status(Map<String,Object> header){
+        String state=value(header,"STATUS");
+        if("AFTERSALE".equals(header.get("KIND")))return switch(state){
+            case "IN_REVIEW"->ui.t("Awaiting manager review","待店长审核");
+            case "APPROVED"->ui.t("Approved · awaiting counter","已批准待柜台办理");
+            case "DECLINED"->ui.t("Declined","未获批准");
+            case "HANDOFF"->ui.t("Counter handover","柜台接办中");
+            default->term(state);
+        };
+        return term(state);
+    }
     private String time(Map<String,Object> row,String... keys){
         for(String key:keys)if(row.get(key) instanceof java.sql.Timestamp ts)
             return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(java.time.ZoneId.of("Asia/Shanghai")).format(ts.toInstant());
@@ -126,9 +143,15 @@ final class HistoryPage extends DeskForm {
     private String place(String p){return p.equals("W")?ui.t("Warehouse","仓库"):ui.t("Shelf","货架");}
     private void renderDetail(){
         var h=selected.header();var b=new StringBuilder();
-        b.append(term(value(h,"KIND"))).append("   ·   ").append(term(value(h,"STATUS"))).append('\n');
+        b.append(term(value(h,"KIND"))).append("   ·   ").append(status(h)).append('\n');
         String internal=value(h,"DOCUMENT_ID");
         line(b,ui.t("Document number","单号"),number(internal));
+        if(h.get("REVIEWER")!=null){
+            line(b,ui.t("Manager review","店长审核"),value(h,"REVIEWER")+" · "+time(h,"REVIEWED_AT")+" · "+
+                    ui.t("Version ","版本 ")+value(h,"APPLICATION_VERSION")+" · "+
+                    ("APPROVED".equals(h.get("DECISION"))?ui.t("Approved","批准"):ui.t("Declined","未获批准")));
+            if(h.get("REVIEW_REASON")!=null)line(b,ui.t("Review note","审核意见"),value(h,"REVIEW_REASON"));
+        }
         String original=ui.store().originalNumber(internal);
         line(b,ui.t("Original reference","原单号"),original);
         if(!original.equals(internal))line(b,ui.t("First issued number","最初发出的单号"),internal);

@@ -92,7 +92,12 @@ public final class History {
                 for(var event:events)if(List.of("SAVE_DRAFT","SAVE_CORRECTION").contains(event.get("ACTION"))
                         && !a.id().equals(event.get("ACTOR_ID")))event.remove("DETAIL_SNAPSHOT");
             }
-            if("AFTERSALE".equals(header.get("KIND")))attachClosingBalances(lines,events);
+            if("AFTERSALE".equals(header.get("KIND"))){
+                attachClosingBalances(lines,events);
+                header.putAll(Sql.one(c,"select x.application_version,x.decision,x.review_reason,x.reviewed_at,u.username as reviewer "
+                        +"from aftersale_application x left join account u on u.account_id=x.reviewed_by "
+                        +"where x.document_id=? order by x.application_version desc fetch first row only",id));
+            }
             if(clerk && "AFTERSALE".equals(header.get("KIND"))) {
                 // A trace is auditable. Looking up the clerk's own document must not redisclose a customer's voucher.
                 for(var event:events) event.remove("DETAIL_SNAPSHOT");

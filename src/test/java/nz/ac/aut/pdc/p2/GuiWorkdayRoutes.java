@@ -21,6 +21,8 @@ public final class GuiWorkdayRoutes {
             case "language-reopen" -> languageReopen();
             case "offer-conflict" -> offerConflict();
             case "sale-recovery" -> saleRecovery();
+            case "payment-lookup" -> GuiPaymentLookup.manual(d);
+            case "refund-lost" -> GuiPaymentLookup.refundLost(d);
             case "audit-cancel-before" -> cancelRolledBack();
             case "audit-cancel-reopen" -> sellAfterCancellation();
             default -> {
@@ -80,8 +82,8 @@ public final class GuiWorkdayRoutes {
         long before=ordinal();d.type("sale.qty","4");
         d.check(d.read("sale.validation").contains("Only 3")&&ws("82000001").equals("10/3")&&before==ordinal(),"Rejected four packs · "+d.read("sale.validation")+" · ordinal "+before);
         d.shot("checkout-shortage");d.confirm("sale.cancel");
-        String id=exchange(true);d.click("after.confirm");d.shot("grading-exchange-complete");
-        d.check(d.read("after.settlement").contains("Completed"),"Exchange completed · "+id);
+        String id=exchange(true,true);d.click("after.confirm");d.shot("grading-exchange-complete");
+        d.check(d.read("after.application.facts").contains("Completed"),"Exchange completed · "+id);
         String postedEn=d.read("status");
         d.check(postedEn.equals("Completed · "+d.visibleId(id))&&d.visibleId(id).startsWith("Aftersales-"),
                 "English settlement notice identifies the posted exchange: "+postedEn);
@@ -97,13 +99,15 @@ public final class GuiWorkdayRoutes {
         d.check(exchangeDetail.equals(d.read("history.detail")),"Exchange public and original numbers reopen the same posting");
         d.check(d.read("history.detail").contains("交值班店长暂存"),"Actual surrendered-item disposition is retrievable");
     }
-    private String exchange(boolean wholeSale)throws Exception{
+    private String exchange(boolean wholeSale,boolean claim)throws Exception{
         d.click("nav.after");d.type("after.voucher",wholeSale?"SALE-DEMO-01":"SL-DEMO-01");d.click("after.read");
         d.check(d.table("after.scope").getRowCount()==1,"Authorized line SL-DEMO-01, original units/value "+d.table("after.scope").getValueAt(0,8)+"/"+d.table("after.scope").getValueAt(0,9));
         d.click("after.process");d.type("after.qty","1");d.type("after.reason","顾客希望换随行杯");d.type("after.disposition","交值班店长暂存");
         d.type("after.replacement","82000004");d.type("after.outQty","1");d.click("after.add");d.click("after.save");d.click("after.preview");
         d.check(d.read("after.settlement").contains("2.00"),"Reviewed additional collection 2.00 on saved draft "+d.read("after.id"));
-        return d.sourceId(d.read("after.id"));
+        String id=d.sourceId(d.read("after.id"));
+        if(claim)GuiAfterSaleHandoff.approveAndClaim(d,id);
+        return id;
     }
     private void exchangeFacts(String id,boolean posted)throws Exception{
         var m=money(id);var summary=read(c->one(c,"select count(*) as used, coalesce(sum(amount),0) as val from redemption where original_sale_line_id='SL-DEMO-01' and aftersale_id=?",id));
@@ -117,8 +121,26 @@ public final class GuiWorkdayRoutes {
                         " travel cup W/S="+ws("82000004")+" surrendered cup W/S="+ws("82000003")+" money="+m+" intent/result="+intent+" ordinal="+ordinal());
     }
     private void fault(String branch)throws Exception{
-        d.login("clerk.a");String id=exchange(false);remember("draft",id);
+        boolean legacy=List.of("changed","legacy-cancel").contains(branch);
+        d.login("clerk.a");String id=exchange(false,!legacy);remember("draft",id);
         exchangeFacts(id,false);
+        if(legacy){
+            var draft=d.ui.after.draft(d.ui.session(),id);
+            String key=Store.key();
+            AfterSaleFixture.legacyIntent(d.ui.store(),d.ui.session(),id,draft.version(),draft.input(),key);
+            var original=d.ui.finance.reconcile(d.ui.session(),"AFTERSALE_CONFIRM",id,key);
+            d.ui.store().faults(point->{if("PARTIAL".equals(point))throw new IllegalStateException("Injected legacy rollback");});
+            try{
+                d.ui.after.retry(d.ui.session(),original.input(),key);
+                throw new AssertionError("Expected a partial-write rollback on the restored legacy request");
+            }catch(IllegalStateException failure){
+                d.check("Injected legacy rollback".equals(failure.getMessage()),"Legacy partial business write rolled back: "+failure.getMessage());
+            }finally{d.ui.store().faults(null);}
+            d.log("Legacy DRAFT with a durable pre-approval payment intent; original request "+key);
+            d.click("nav.recovery");d.click("recovery.scan");
+            d.check(d.read("recovery.state").equals("This transaction has not been posted"),"Original legacy request is reliably unposted");
+            return;
+        }
         d.log("Customer handed over 2.00; explicit Confirm transaction follows. Fault "+branch+" target "+id);d.shot("ac04-prepared-"+branch);
         d.ui.store().faults(point->{
             if(branch.equals("no-intent")&&point.equals("BEFORE_INTENT_COMMIT"))Runtime.getRuntime().halt(43);
@@ -142,6 +164,7 @@ public final class GuiWorkdayRoutes {
             d.check(o==ordinal() && d.read("recovery.state").contains("awaiting") && money(id).isEmpty(),
                     "Repeated failed original-result queries leave no payment or successful commit");
             d.shot("ac04-pending-after-dismissal");
+            GuiPaymentLookup.whilePending(d,id);
         }
         exchangeFacts(id,branch.equals("lost"));
     }
@@ -149,7 +172,7 @@ public final class GuiWorkdayRoutes {
         return read(c->(String)one(c,"select request_key from op_intent where target_id=? and kind in ('AFTERSALE_CONFIRM','SALE_CONFIRM') and superseded_by is null",target).get("REQUEST_KEY"));
     }
     private void cancelRolledBack()throws Exception{
-        fault("rollback");
+        fault("legacy-cancel");
         String id=remembered("draft"),payment=originalKey(id);remember("payment",payment);
         d.ui.store().faults(null);
         d.click("recovery.verified");d.click("recovery.resume");
@@ -203,15 +226,17 @@ public final class GuiWorkdayRoutes {
         exchangeFacts(id,branch.equals("lost"));
         if(branch.equals("no-intent")){
             d.check(visible.contains("No local posting"),"No committed preparation at original process exit");
-            d.click("recovery.verified");d.click("recovery.resume");d.tab("after.tabs",1);d.click("after.preview");d.click("after.confirm");
-            d.check(d.read("after.settlement").contains("Completed"),"Fresh preview and explicit new request completed");
+            d.click("recovery.verified");d.confirm("recovery.retry");
+            d.check(d.read("recovery.state").equals("Posted"),"Fresh approved preview and explicit new request recorded the prior handoff");
         }else if(branch.equals("changed")){
             String old=originalKey(id);
             d.click("recovery.verified");d.click("recovery.resume");d.tab("after.tabs",1);
             d.row("after.items",1);d.click("after.remove");d.row("after.items",0);d.click("after.remove");
             d.type("after.disposition","交回收处登记处理");d.type("after.reason","顾客希望换随行杯");d.type("after.replacement","82000004");d.type("after.outQty","1");
-            d.click("after.add");d.click("after.save");d.click("after.preview");d.click("after.confirm");
-            d.check(d.read("after.settlement").contains("Completed"),"Replacement operation completed with revised disposition");
+            d.click("after.add");d.click("after.save");d.click("after.preview");
+            GuiAfterSaleHandoff.approveAndClaim(d,id);
+            d.click("after.confirm");
+            d.check(d.read("after.application.facts").contains("Completed"),"Approved replacement completed with revised disposition");
             var link=read(c->one(c,"select superseded_by from op_intent where request_key=?",old)).get("SUPERSEDED_BY");
             d.check(link!=null && !link.equals(old),"Sealed "+old+" points to replacement "+link);
             d.click("nav.recovery");d.click("recovery.scan");

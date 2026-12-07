@@ -48,25 +48,39 @@ public final class Store implements AutoCloseable {
     final Path path;
     private volatile boolean closed;
     private volatile Consumer<String> faults=point->{};
-    private Store(Path path) { this.path=path; }
+    private final Clock clock;
+    private Store(Path path, Clock clock) { this.path=path; this.clock=clock; }
+    Instant now() { return clock.instant(); }
+    boolean activeSession(Session session) { return session!=null && sessions.containsKey(session.token()); }
+    static synchronized Store privateSeedStore(Path path, LocalDate day) throws Exception {
+        Path real=path.toRealPath();
+        try (var c=Startup.connect(real,false)) { Startup.validatePublished(c); }
+        openStores.merge(real,1,Integer::sum);
+        return new Store(real,Clock.fixed(day.atTime(12,0).atZone(Startup.BUSINESS_ZONE).toInstant(),Startup.BUSINESS_ZONE));
+    }
 
-    public static synchronized Store open(Path location) {
+    public static Store open(Path location) { return open(location,null); }
+    static synchronized Store open(Path location, String profile) {
         try {
-            Path path=Startup.open(location);
+            Path path=Startup.open(location,profile);
             openStores.merge(path,1,Integer::sum);
-            return new Store(path);
+            return new Store(path,Clock.systemUTC());
         } catch (Exception e) {
             throw new IllegalStateException("Cannot open store. Database preserved / 无法打开，原库保存在 "
                     +location.toAbsolutePath()+" ("+e.getMessage()+")",e);
         }
     }
 
+    String purpose() {
+        return transaction(Connection.TRANSACTION_READ_COMMITTED,c->
+                (String)Sql.one(c,"SELECT purpose FROM store_profile WHERE singleton_id=1").get("PURPOSE"));
+    }
     public static String key() { return UUID.randomUUID().toString(); }
     public static String id(String prefix) { return prefix+"-"+key(); }
     public String number(String prefix) {
         // Reserving a readable label never implies that a customer has paid or that a document exists.
         return transaction(Connection.TRANSACTION_READ_COMMITTED,c->DocumentNumbers.isDocumentPrefix(prefix)
-                ?DocumentNumbers.allocate(c,prefix,LocalDate.now(Startup.BUSINESS_ZONE)):BusinessNumbers.available(c,prefix));
+                ?DocumentNumbers.allocate(c,prefix,now().atZone(Startup.BUSINESS_ZONE).toLocalDate()):BusinessNumbers.available(c,prefix));
     }
     public String publicNumber(String internal) {
         return publicNumber(internal,false);
@@ -119,7 +133,9 @@ public final class Store implements AutoCloseable {
     }
 
     public Actor resolve(Session session) {return read(session,(c,a)->a);}
-    public void logout(Session session) {if(session!=null) sessions.remove(session.token());}
+    public void logout(Session session) {
+        if(session!=null){sessions.remove(session.token());AfterSaleReview.endSession(this,session);}
+    }
     private Actor actor(Connection c,Session s) throws SQLException {
         String id=s==null?null:sessions.get(s.token());
         if(id==null) throw new SecurityException("Please sign in / 请先登录");
@@ -191,7 +207,7 @@ public final class Store implements AutoCloseable {
                 var prior=Sql.one(c,"SELECT receipt_snapshot FROM op_result WHERE request_key=?",key);
                 if(!prior.isEmpty()) return (String)prior.get("RECEIPT_SNAPSHOT");
                 long next=Math.addExact(1L,Sql.count(c,"SELECT last_ordinal FROM commit_counter WHERE singleton_id=1"));
-                Timestamp time=Timestamp.from(Instant.now());
+                Timestamp time=Timestamp.from(now());
                 Sql.update(c,"INSERT INTO op_result(request_key,commit_ordinal,completed_at,receipt_snapshot) VALUES (?,?,?,'')",key,next,time);
                 String snapshot=Objects.requireNonNull(action.apply(new Tx(c,a,key,target,next,time)));
                 var document=Sql.one(c,"SELECT kind,created_at FROM document WHERE document_id=?",target);
@@ -245,6 +261,7 @@ public final class Store implements AutoCloseable {
                 return null;
             }
             var h=Sql.one(c,"SELECT document_id,version,kind,status,created_by FROM document WHERE document_id=?",target);
+            String predecessor=replaces;
             if(registration!=null && (!h.isEmpty() || replaces!=null ||
                     Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE target_id=?",target)!=0))
                 throw StockRegistrations.checkOriginal();
@@ -256,8 +273,18 @@ public final class Store implements AutoCloseable {
             if(Finance.financial(kind)) {
                 boolean clerk=a.role().equals("CLERK");
                 if(kind.equals("AFTERSALE_CONFIRM")) {
-                    if(!clerk || !a.id().equals(h.get("CREATED_BY")) || !"AFTERSALE".equals(h.get("KIND")) || !"DRAFT".equals(h.get("STATUS")))
-                        throw new SecurityException("After-sales draft unavailable for this account / 当前账号无权办理此售后草稿");
+                    if(!clerk || !a.id().equals(h.get("CREATED_BY")) || !"AFTERSALE".equals(h.get("KIND")) ||
+                            !"HANDOFF".equals(h.get("STATUS")))
+                        throw new SecurityException("Only the original clerk may settle an approved counter handover / 仅原经办人可结算已获准的柜台交接");
+                    var claim=Sql.one(c,"select handoff_key,input_snapshot from aftersale_application where document_id=? and application_version=? and decision='APPROVED'",target,h.get("VERSION"));
+                    var request=JSON.treeToValue(JSON.readTree(envelope).required("input"),AfterSale.ConfirmInput.class);
+                    if(!AfterSaleReview.ownsCounter(this,s,target,key) || !key.equals(claim.get("HANDOFF_KEY")) || !request.cashConfirmed() ||
+                            request.version()!=((Number)h.get("VERSION")).longValue() ||
+                            !request.input().equals(nz.ac.aut.pdc.shared.JsonCodec.read((String)claim.get("INPUT_SNAPSHOT"),AfterSale.Input.class)))
+                        throw new IllegalStateException("Check the original approved handover / 请核对原批准版及接办窗口");
+                    var retired=Sql.one(c,"select r.request_key from aftersale_retired_request r join op_intent i on i.request_key=r.request_key "
+                            +"where r.document_id=? and i.superseded_by is null",target);
+                    if(!retired.isEmpty())predecessor=(String)retired.get("REQUEST_KEY");
                 } else if(!(clerk || a.role().equals("MANAGER")) || !h.isEmpty()) {
                     throw new SecurityException("Sale unavailable for this account or target / 当前账号或单号不可办理该销售");
                 }
@@ -265,10 +292,11 @@ public final class Store implements AutoCloseable {
                         +"ON r.request_key=i.request_key WHERE i.kind=? AND i.target_id=? AND i.superseded_by IS NULL",kind,target);
                 if(!prior.isEmpty()) {
                     if(prior.size()!=1 || !a.id().equals(prior.get(0).get("ACTOR_ID"))
-                            || !Objects.equals(replaces,prior.get(0).get("REQUEST_KEY")) || prior.get(0).get("COMMIT_ORDINAL")!=null)
+                            || !Objects.equals(predecessor,prior.get(0).get("REQUEST_KEY")) || prior.get(0).get("COMMIT_ORDINAL")!=null)
                         throw new IllegalStateException("Query the original operation / 请先核对原操作");
-                    var decision=Finance.inspect(c,a,kind,target,replaces);
-                    if(!decision.state().equals("UNPOSTED")) throw new IllegalStateException("Query the original operation / 请核对原操作");
+                    var decision=Finance.inspect(c,a,kind,target,predecessor);
+                    if(!decision.state().equals("AFTERSALE_CONFIRM".equals(kind)?"REAPPLICATION":"UNPOSTED"))
+                        throw new IllegalStateException("Query the original operation / 请核对原操作");
                 } else if(replaces!=null) throw new IllegalArgumentException("Unknown original request / 未找到原请求");
             } else if(replaces!=null) {
                 var old=Sql.one(c,"SELECT i.actor_id,i.kind,i.target_id,i.superseded_by,r.commit_ordinal FROM op_intent i "
@@ -280,12 +308,12 @@ public final class Store implements AutoCloseable {
             var node=JSON.readTree(envelope).path("input");
             Long version=null;
             for(String field:List.of("version","expectedVersion","draftVersion")) if(node.hasNonNull(field)) {version=node.get(field).asLong();break;}
-            Timestamp accepted=Timestamp.from(Instant.now());
+            Timestamp accepted=Timestamp.from(now());
             Sql.update(c,"INSERT INTO op_intent(request_key,kind,actor_id,canonical_input,content_hash,target_id,draft_id,expected_version,created_at) VALUES (?,?,?,?,?,?,?,?,?)",
                     key,kind,a.id(),envelope,digest(envelope),target,h.get("DOCUMENT_ID"),version,accepted);
             DocumentNumbers.registerIntent(c,target,kind,accepted);
             BusinessNumbers.register(c,target);
-            if(replaces!=null && Sql.update(c,"UPDATE op_intent SET superseded_by=? WHERE request_key=? AND superseded_by IS NULL",key,replaces)!=1)
+            if(predecessor!=null && Sql.update(c,"UPDATE op_intent SET superseded_by=? WHERE request_key=? AND superseded_by IS NULL",key,predecessor)!=1)
                 throw new IllegalStateException("Original request changed / 原请求已更新");
             hit("BEFORE_INTENT_COMMIT"); return null;
         });
@@ -320,7 +348,7 @@ public final class Store implements AutoCloseable {
     @Override public void close() {
         synchronized(Store.class) {
             if(closed) return;
-            closed=true; sessions.clear();
+            closed=true; sessions.clear();AfterSaleReview.endSession(this,null);
             if(openStores.merge(path,-1,Integer::sum)==0) {
                 openStores.remove(path); Startup.shutdown(path);
             }

@@ -17,6 +17,8 @@ final class ProductPage extends DeskForm {
     private final JTextField enName = field("product.enName", 18), enUnit = field("product.enUnit", 8),
             zhName = field("product.zhName", 18), zhUnit = field("product.zhUnit", 8);
     private final List<JTextField> inputs = List.of(barcode, name, unit, price, zero, enName, enUnit, zhName, zhUnit);
+    private final JComboBox<Inventory.Category> category=named(new JComboBox<>(),"product.category");
+    private String originalCategory="";
     private final CardLayout layout = new CardLayout();
     private final JPanel pages = new JPanel(layout);
     private final JTable products;
@@ -59,6 +61,7 @@ final class ProductPage extends DeskForm {
         tools.add(action("product.find", "Find products", "查找商品", this::find));
         tools.add(action("product.load", "View current values", "查看当前值", this::load));
         tools.add(action("product.new", "Add product", "新增商品", this::newProduct));
+        tools.add(action("product.categories","Categories","商品大类",()->CategoryChoices.maintain(this,ui)));
         tools.add(action("product.movements", "Product movements", "商品流水", () -> ui.showMovements(selectedBarcode())));
         tools.addComponentListener(new ComponentAdapter() {
             @Override public void componentResized(ComponentEvent event) { tools.revalidate(); }
@@ -74,6 +77,8 @@ final class ProductPage extends DeskForm {
         form.fields.add(entry("Brand and product name", "品牌及品名", name));
         form.fields.add(entry("Original package unit", "包装单位原文", unit));
         form.fields.add(entry("Selling price (CNY)", "售价（元）", price));
+        CategoryChoices.configure(category,ui,"Unclassified","未归类");
+        form.fields.add(entry("Category","商品大类",category));
         form.fields.add(entry("Zero-price explanation", "零价说明", zero));
         form.add(form.fields);
         translations = form.fieldCard();
@@ -99,7 +104,7 @@ final class ProductPage extends DeskForm {
         pages.add(browse, "browse");
         pages.add(editor, "edit");
         add(pages, BorderLayout.CENTER);
-        ui.language(() -> { updateTitle(); refreshRows(true); });
+        ui.language(() -> { updateTitle(); category.repaint(); refreshRows(true); });
     }
 
     private static final class CatalogCell extends DefaultTableCellRenderer {
@@ -155,7 +160,7 @@ final class ProductPage extends DeskForm {
 
     private void newProduct() {
         inputs.forEach(field -> field.setText(""));
-        openEditor(0);
+        openEditor(0,null);
     }
 
     private void load() {
@@ -166,13 +171,15 @@ final class ProductPage extends DeskForm {
         price.setText(money(product.price())); zero.setText(product.zeroNote());
         enName.setText(product.enName()); enUnit.setText(product.enUnit());
         zhName.setText(product.zhName()); zhUnit.setText(product.zhUnit());
-        openEditor(product.version());
+        openEditor(product.version(),product.categoryId());
     }
 
-    private void openEditor(long version) {
+    private void openEditor(long version,String categoryId) {
         editing = true;
         expectedVersion = version;
         originalInputs = inputs.stream().map(JTextField::getText).toList();
+        CategoryChoices.refresh(category,ui,categoryId);
+        originalCategory=CategoryChoices.id(category);
         barcode.setEditable(version == 0);
         translations.setVisible(false);
         updateTitle();
@@ -188,7 +195,7 @@ final class ProductPage extends DeskForm {
     }
 
     private void cancel() {
-        if (!originalInputs.equals(inputs.stream().map(JTextField::getText).toList())
+        if ((!originalInputs.equals(inputs.stream().map(JTextField::getText).toList()) || !originalCategory.equals(CategoryChoices.id(category)))
                 && !ui.confirm("Discard unsaved changes?", "放弃未保存的修改？")) return;
         browse();
     }
@@ -206,7 +213,7 @@ final class ProductPage extends DeskForm {
         catch (NumberFormatException e) { throw new IllegalArgumentException("Enter a valid price / 请输入有效售价"); }
         var product = new Inventory.ProductEdit(barcode.getText().trim(), name.getText(), unit.getText(), amount,
                 zero.getText(), expectedVersion, enName.getText(), enUnit.getText(), zhName.getText(), zhUnit.getText());
-        ui.inventory.saveProduct(ui.session(), Store.key(), product);
+        ui.inventory.saveProduct(ui.session(), Store.key(), product,CategoryChoices.id(category));
         browse();
         refreshRows(true);
         ui.message("Product saved · " + product.barcode(), "商品已保存 · " + product.barcode());

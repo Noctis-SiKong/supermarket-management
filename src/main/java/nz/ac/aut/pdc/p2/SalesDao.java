@@ -50,14 +50,19 @@ final class SalesDao {
             for(var item:Sql.rows(c,"select barcode from promotion_scope where promotion_id=? order by barcode",id))
                 scope.add(str(item,"BARCODE"));
             String percent=str(row,"PAY_PERCENT");
+            var kind=Promotion.ScopeKind.valueOf(str(row,"SCOPE_KIND"));
+            var dynamic=kind==Promotion.ScopeKind.PRODUCTS?null:new Promotion.DynamicScope(kind,str(row,"CATEGORY_ID"));
             var promotion=new Promotion(id,Promotion.Kind.valueOf(str(row,"KIND")),percent==null?null:new BigDecimal(percent),
                     money(row,"THRESHOLD_AMOUNT"),money(row,"REDUCTION"),(Integer)row.get("PRIORITY"),
-                    row.get("STARTS_ON").toString(),row.get("ENDS_ON").toString(),scope);
+                    row.get("STARTS_ON").toString(),row.get("ENDS_ON").toString(),scope,dynamic);
             result.add(new Sales.Offer(promotion,((Number)row.get("CONFIG_VERSION")).longValue()));
         }
         return result;
     }
     static String promotionSnapshot(Promotion p) {
+        return promotionSnapshot(p,p==null?null:p.dynamicScope());
+    }
+    static String promotionSnapshot(Promotion p,Promotion.DynamicScope origin) {
         if(p==null) return "NONE";
         var fields=new TreeMap<String,Object>();
         fields.put("id",p.promotionId()); fields.put("kind",p.kind().name());
@@ -65,6 +70,7 @@ final class SalesDao {
         fields.put("threshold",p.threshold()); fields.put("reduction",p.reduction());
         fields.put("startsOn",p.startsOn()); fields.put("endsOn",p.endsOn());
         fields.put("barcodes",new TreeSet<>(p.barcodes()));
+        if(origin!=null)fields.put("scope",origin);
         return detail(fields);
     }
     static void document(Store.Tx tx,String kind,String status,boolean posted,String input) throws Exception {

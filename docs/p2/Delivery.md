@@ -1,5 +1,7 @@
 # Running and verifying P2
 
+Current local development has a separate [shop practice and counter handover record](Shop_Practice_Revision.md).
+
 ## Frozen Windows candidate · 2026-12-07
 
 The published freeze tag `p2/windows-freeze-20261207` points to evidence commit `a1c3633`. The source and test commit is `265c62bf20de80d89027ab7cb50ea3abb8b29775`. The tested Windows executable has SHA-256 `2CFA13096E326D1C9E170C7E9DCA9417A8EA2179C8D3DC21D5FD404A993A8CFA`. The reviewer requested a retest of the two previously failing GUI stages. Both passed on this executable, each in its own new Derby store.

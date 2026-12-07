@@ -17,6 +17,9 @@ final class AfterSalePage extends DeskForm {
     private final JTabbedPane tabs=named(new JTabbedPane(),"after.tabs");
     private final JPanel fields=stack(), editActions=strip(), settlementActions=strip();
     private final JButton post, revise;
+    private final AfterSaleReviewPanel applications;
+    private final List<ReceiptImage> photos=new ArrayList<>();
+    private final JComboBox<String> photoList=named(new JComboBox<>(),"after.photos");
     private List<AfterSale.Original> scope=List.of();
     private final List<AfterSale.Surrender> surrenders=new ArrayList<>();
     private final List<AfterSale.Outgoing> outgoing=new ArrayList<>();
@@ -81,15 +84,32 @@ final class AfterSalePage extends DeskForm {
         JPanel summary=new JPanel(new BorderLayout(14,4));summary.setOpaque(false);
         editActions.add(action("after.save","Save draft","保存草稿",this::save));
         editActions.add(action("after.preview","Preview settlement","预览结算",this::preview));
+        JPanel attachments=strip();
+        attachments.add(entry("Application photos","申请图片",photoList));
+        attachments.add(action("after.photo.add","Add photo","添加照片",this::addPhoto));
+        attachments.add(action("after.photo.remove","Remove photo","移除照片",()->{
+            int selected=photoList.getSelectedIndex();
+            if(selected>=0){photos.remove(selected);refreshPhotos();resetQuote();}
+        }));
+        attachments.add(action("after.photo.view","Preview photo","预览照片",()->{
+            int selected=photoList.getSelectedIndex();
+            if(selected>=0)ReceiptImageViewer.showOriginal(this,photos.size(),selected,i->photos.get(i).bytes());
+        }));
+        fields.add(attachments);
         summary.add(editActions,BorderLayout.NORTH);
         settlement.setForeground(GREEN); settlement.setFont(settlement.getFont().deriveFont(Font.BOLD,24f));
         JPanel totals=new JPanel(new GridLayout(0,1,0,3));totals.setOpaque(false);totals.add(settlement);totals.add(detail);
         summary.add(totals,BorderLayout.CENTER);
         revise=action("after.edit","Edit items","修改明细",this::resetQuote);settlementActions.add(revise);
-        post=action("after.confirm","Confirm transaction","确认办理",this::post); primary(post);settlementActions.add(post);
+        post=action("after.submit","Submit for manager review","提交店长审核",this::submit); primary(post);settlementActions.add(post);
         summary.add(settlementActions,BorderLayout.SOUTH);
         form.add(summary,BorderLayout.SOUTH);
         tabs.addTab("",form);
+        applications=new AfterSaleReviewPanel(ui,(target,files)->{
+            resume(target,null);photos.addAll(files);refreshPhotos();tabs.setSelectedIndex(1);
+        });
+        tabs.addTab("",applications);
+        tabs.addChangeListener(e->{if(tabs.getSelectedIndex()==2)applications.refresh();});
 
         ui.language(()->{
             kind.setRenderer(new DefaultListCellRenderer(){
@@ -101,11 +121,14 @@ final class AfterSalePage extends DeskForm {
             });
             tabs.setTitleAt(0,ui.t("Process with voucher","凭证办理"));
             tabs.setTitleAt(1,ui.t("Items and settlement","明细与结算"));
+            tabs.setTitleAt(2,ui.t("Review and counter","审核与柜台交付"));
             opened.setText(ui.t("Opened","已开封")); quality.setText(ui.t("Quality issue","质量问题"));
 
             if(originals!=null)showScope();update();showCurrent();
         });
-        fresh();
+        boolean clerk=ui.actor().role().equals("CLERK");
+        top.setVisible(clerk);tabs.setEnabledAt(0,clerk);tabs.setEnabledAt(1,clerk);
+        if(clerk)fresh();else tabs.setSelectedIndex(2);
     }
     private AfterSale.Input input() {return new AfterSale.Input(List.copyOf(surrenders),List.copyOf(outgoing));}
     private void fresh(){resetForm(ui.store().number("AS"));}
@@ -120,6 +143,7 @@ final class AfterSalePage extends DeskForm {
     private void resetForm(String target){
         activeNumber=ui.number(target);id=target;version=0;key=Store.key();replaces=null;readKey=null;readVoucher=null;
         persisted=null;completed=false;scope=List.of();surrenders.clear();outgoing.clear();
+        photos.clear();refreshPhotos();
         opened.setSelected(false);quality.setSelected(false);kind.setSelectedItem("EXCHANGE");qty.setText("1");outQty.setText("1");
         reason.setText("");disposition.setText("");replacement.setText("");voucher.setText("");draft.setText(activeNumber);
         tabs.setSelectedIndex(0); resetQuote(); showScope(); showCurrent();
@@ -247,21 +271,22 @@ final class AfterSalePage extends DeskForm {
         quote=null;update();
         quote=ui.after.preview(ui.session(),id,version,input());update();
     }
-    private void post(){
-        if(completed || quote==null)return;
-        if(!input().equals(persisted)){
-            String accepted=quote.basis();
-            save();preview();
-            if(!accepted.equals(quote.basis())){
-                ui.message("Settlement changed. Review the amounts and payment facts again.",
-                        "结算已变化，请重新核对金额及实际款项。");return;
-            }
-
-        }
+    private void addPhoto(){
+        var chooser=new ReceiptFileChooser(ui);
+        if(chooser.showOpenDialog(this)!=JFileChooser.APPROVE_OPTION)return;
         try{
-            ui.after.confirm(ui.session(),id,version,input(),quote,true,key,replaces);
-            completed=true;update();ui.numberedMessage("Completed · ","已完成 · ",ui.number(id));
-        }catch(RuntimeException failed){ui.error(failed);ui.recover("AFTERSALE_CONFIRM",id,key);}
+            photos.add(ReceiptImage.select(chooser.getSelectedFile().toPath()));refreshPhotos();
+            photoList.setSelectedIndex(photos.size()-1);resetQuote();
+        }catch(java.io.IOException ex){throw new IllegalArgumentException("Could not read photo / 无法读取选中照片",ex);}
+    }
+    private void refreshPhotos(){
+        photoList.removeAllItems();for(var photo:photos)photoList.addItem(photo.name());
+    }
+    private void submit(){
+        if(completed || quote==null)return;
+        ui.after.submit(ui.session(),id,version,input(),quote,List.copyOf(photos),key,replaces);
+        completed=true;update();tabs.setSelectedIndex(2);applications.open(id);
+        ui.numberedMessage("Submitted for manager review · ","已提交店长审核 · ",ui.number(id));
     }
     private void update(){
         if(post==null)return;
@@ -293,11 +318,8 @@ final class AfterSalePage extends DeskForm {
         fields.setVisible(!reviewing);editActions.setVisible(!reviewing);
         settlement.getParent().setVisible(reviewing);settlementActions.setVisible(reviewing && !completed);
         boolean clerk=ui.actor().role().equals("CLERK");post.setVisible(clerk && !completed);post.setEnabled(clerk && !completed && reviewing);
-        if(quote!=null){
-            String amount=money(quote.net().abs());
-            post.setText(quote.net().signum()>0?ui.t("Confirm ¥"+amount+" received","确认已补收 ¥"+amount):
-                    quote.net().signum()<0?ui.t("Confirm ¥"+amount+" refunded","确认已退款 ¥"+amount):ui.t("Confirm even exchange","确认零差额办理"));
-        }else post.setText(ui.t("Complete transaction","完成办理"));
+        post.setText(ui.t("Submit for manager review","提交店长审核"));
+        if(completed)settlement.setText(ui.t("Application submitted","申请已送审")+" · "+ui.number(id));
     }
     private void cancelDraft(){
         if(completed || !ui.confirm("Cancel this after-sales draft? Saved voucher reads remain available for audit.",

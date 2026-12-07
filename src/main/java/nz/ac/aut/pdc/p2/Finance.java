@@ -15,25 +15,65 @@ public final class Finance {
     }
 
     public List<Check> scan(Store.Session s) {
-        var targets=store.read(s,(c,a)->Sql.rows(c,"SELECT t.kind,t.target_id,t.request_key FROM ("+
-                "SELECT kind,target_id,request_key FROM op_intent WHERE actor_id=? AND kind IN ('SALE_CONFIRM','AFTERSALE_CONFIRM') "
-                +"UNION ALL SELECT 'AFTERSALE_CONFIRM',d.document_id,CAST(NULL AS CHAR(36)) FROM document d "
-                +"WHERE d.created_by=? AND d.kind='AFTERSALE' AND d.status='DRAFT' AND NOT EXISTS "
-                +"(SELECT 1 FROM op_intent i WHERE i.target_id=d.document_id AND i.kind='AFTERSALE_CONFIRM' AND i.actor_id=?)) "
-                +"AS t(kind,target_id,request_key) ORDER BY t.target_id,t.request_key",a.id(),a.id(),a.id()));
+        var targets=store.read(s,(c,a)->Sql.rows(c,"""
+                select t.kind,t.target_id,t.request_key from (
+                  select kind,target_id,request_key from op_intent where actor_id=? and kind in ('SALE_CONFIRM','SEED_SALE','AFTERSALE_CONFIRM')
+                  union all
+                  select case when d.kind='SALE' then 'SALE_CONFIRM' else 'AFTERSALE_CONFIRM' end,
+                         d.document_id,cast(null as char(36)) from document d
+                  where d.created_by=? and d.kind in ('SALE','AFTERSALE') and d.status in ('HANDOFF','CONFIRMED','VOIDED')
+                    and not exists (select 1 from op_intent i where i.target_id=d.document_id and i.actor_id=d.created_by
+                      and ((d.kind='SALE' and i.kind in ('SALE_CONFIRM','SEED_SALE')) or (d.kind='AFTERSALE' and i.kind='AFTERSALE_CONFIRM'))
+                      and i.superseded_by is null and not exists (select 1 from aftersale_retired_request x where x.request_key=i.request_key))
+                ) as t(kind,target_id,request_key) order by t.target_id,t.request_key
+                """,a.id(),a.id()));
         var checks=new ArrayList<Check>();
-        for(var t:targets) checks.add(reconcile(s,(String)t.get("KIND"),(String)t.get("TARGET_ID"),(String)t.get("REQUEST_KEY")));
+        for(var t:targets) {
+            String kind=(String)t.get("KIND");
+            checks.add(reconcile(s,"SEED_SALE".equals(kind)?"SALE_CONFIRM":kind,(String)t.get("TARGET_ID"),(String)t.get("REQUEST_KEY")));
+        }
         return List.copyOf(checks);
     }
 
+    /** A typed number must identify this operator's document or request before it can enter recovery. */
+    boolean hasPaymentReference(Store.Session session,String kind,String target) {
+        if(!financial(kind) || target==null || target.isBlank())return false;
+        boolean afterSale="AFTERSALE_CONFIRM".equals(kind);
+        return store.read(session,(c,actor)->{
+            if(Sql.count(c,"SELECT COUNT(*) FROM document WHERE document_id=? AND created_by=? AND kind=?",
+                    target,actor.id(),afterSale?"AFTERSALE":"SALE")>0)return true;
+            if(Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE target_id=? AND actor_id=? AND kind IN (?,?)",
+                    target,actor.id(),kind,afterSale?kind:"SEED_SALE")>0)return true;
+            // Cancelling a draft without a voucher trace can remove the header.
+            return afterSale && Sql.count(c,"SELECT COUNT(*) FROM op_intent i JOIN op_result r ON r.request_key=i.request_key "+
+                    "WHERE i.target_id=? AND i.actor_id=? AND i.kind='AFTERSALE_CANCEL'",target,actor.id())>0;
+        });
+    }
+
     public Check reconcile(Store.Session session,String kind,String target,String key) {
-        store.resolve(session);
-        if(!financial(kind) || target==null || target.isBlank()) return state("PENDING",kind,target,key);
+        if(!financial(kind) || target==null || target.isBlank()){
+            store.resolve(session);
+            return state("PENDING",kind,target,key);
+        }
         var guard=store.reserve(target);
         try {
+            store.resolve(session);
             if(!store.exclusive(guard) || !guard.lock.tryLock()) return state("PENDING",kind,target,key);
             try {
-                return store.read(session,(c,a)->{store.hit("RECONCILE_READ"); return inspect(c,a,kind,target,key);});
+                return store.read(session,(c,a)->{
+                    store.hit("RECONCILE_READ");
+                    var check=inspect(c,a,kind,target,key);
+                    if(!"HANDOFF".equals(check.summary()) || !List.of("NO_INTENT","UNPOSTED").contains(check.state()))return check;
+                    var order=Sql.one(c,"SELECT version,draft_input FROM document WHERE document_id=?",target);
+                    var items=Store.JSON.readValue((String)order.get("DRAFT_INPUT"),AfterSale.Input.class);
+                    try{
+                        var quote=new AfterSale(store).approvedQuote(c,a,target,((Number)order.get("VERSION")).longValue(),items,store.now());
+                        if("UNPOSTED".equals(check.state()) && !quote.basis().equals(
+                                Store.JSON.readTree(check.input()).required("input").required("basis").asText()))
+                            return state("PENDING",kind,target,check.key());
+                    }catch(IllegalArgumentException changed){return state("PENDING",kind,target,check.key());}
+                    return check;
+                });
             } finally {guard.lock.unlock();}
         } catch(SecurityException e){throw e;}
         catch(RuntimeException e){return state("PENDING",kind,target,key);}
@@ -41,10 +81,12 @@ public final class Finance {
     }
 
     static Check inspect(Connection c,Store.Actor a,String kind,String target,String key) throws Exception {
-        var h=Sql.one(c,"SELECT kind,status,created_by,confirmed_by,version FROM document WHERE document_id=?",target);
+        var h=Sql.one(c,"SELECT kind,status,created_by,confirmed_by,version,draft_input FROM document WHERE document_id=?",target);
         if(!h.isEmpty() && !a.id().equals(h.get("CREATED_BY"))) throw new SecurityException("Operation unavailable / 无权查看该操作");
+        String alternateKind="SALE_CONFIRM".equals(kind)?"SEED_SALE":kind;
         List<Map<String,Object>> intents= key==null
-                ?Sql.rows(c,"SELECT * FROM op_intent WHERE target_id=? AND kind=? AND superseded_by IS NULL",target,kind)
+                ?Sql.rows(c,"SELECT i.* FROM op_intent i WHERE i.target_id=? AND i.kind IN (?,?) AND i.superseded_by IS NULL "+
+                        "AND NOT EXISTS (SELECT 1 FROM aftersale_retired_request x WHERE x.request_key=i.request_key)",target,kind,alternateKind)
                 :Sql.rows(c,"SELECT * FROM op_intent WHERE request_key=?",key);
         if(intents.size()>1) return state("PENDING",kind,target,key);
         var intent=intents.isEmpty()?Map.<String,Object>of():intents.get(0);
@@ -55,13 +97,17 @@ public final class Finance {
                 "WHERE i.kind='AFTERSALE_CANCEL' AND i.target_id=? "+
                 "AND r.commit_ordinal<=(SELECT last_ordinal FROM commit_counter)",target):List.<Map<String,Object>>of();
         if(!intent.isEmpty()) {
-            if(!a.id().equals(intent.get("ACTOR_ID")) || !kind.equals(intent.get("KIND")) || !target.equals(intent.get("TARGET_ID")))
+            boolean seeded="SALE_CONFIRM".equals(kind) && "SEED_SALE".equals(intent.get("KIND"));
+            if(!a.id().equals(intent.get("ACTOR_ID")) || !(kind.equals(intent.get("KIND")) || seeded) || !target.equals(intent.get("TARGET_ID")))
                 throw new SecurityException("Operation unavailable / 无权查看该操作");
             key=(String)intent.get("REQUEST_KEY");
             String canonical=(String)intent.get("CANONICAL_INPUT");
             if(!Store.digest(canonical).equals(intent.get("CONTENT_HASH"))
                     || !target.equals(Store.JSON.readTree(canonical).path("target").asText())) return state("PENDING",kind,target,key);
             var result=Sql.one(c,"SELECT * FROM op_result WHERE request_key=?",key);
+            if(seeded && (intent.get("SUPERSEDED_BY")!=null || result.isEmpty() ||
+                    Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE target_id=? AND kind IN ('SEED_SALE','SALE_CONFIRM')",target)!=1))
+                return state("PENDING",kind,target,key);
             if(intent.get("SUPERSEDED_BY")!=null) {
                 var next=Sql.one(c,"SELECT actor_id,kind,target_id FROM op_intent WHERE request_key=?",intent.get("SUPERSEDED_BY"));
                 if(!result.isEmpty() || !a.id().equals(next.get("ACTOR_ID")) || !kind.equals(next.get("KIND"))
@@ -70,14 +116,26 @@ public final class Finance {
                     return state("PENDING",kind,target,key);
                 return new Check("SUPERSEDED",target,key,kind,"","",(String)intent.get("SUPERSEDED_BY"));
             }
+            var retired="AFTERSALE_CONFIRM".equals(kind)?Sql.one(c,
+                    "SELECT x.document_id,v.submitted_by FROM aftersale_retired_request x LEFT JOIN aftersale_application v "+
+                    "ON v.document_id=x.document_id AND v.application_version=x.application_version WHERE x.request_key=?",key):Map.of();
+            if(!retired.isEmpty()){
+                if(!result.isEmpty() || !target.equals(retired.get("DOCUMENT_ID")) || !a.id().equals(retired.get("SUBMITTED_BY"))
+                        || Sql.count(c,"SELECT COUNT(*) FROM money_entry WHERE request_key=?",key)!=0)return state("PENDING",kind,target,key);
+                return state("REAPPLICATION",kind,target,key);
+            }
+            if("HANDOFF".equals(h.get("STATUS")) && !consistentHandoff(c,target,a.id(),h,intent))
+                return state("PENDING",kind,target,key);
             if(!result.isEmpty()) {
                 String snapshot=(String)result.get("RECEIPT_SNAPSHOT");
                 if(!cancellations.isEmpty() || !target.equals(result.get("DOCUMENT_ID")) || !a.id().equals(h.get("CONFIRMED_BY"))
                         || !("CONFIRMED".equals(h.get("STATUS")) || "VOIDED".equals(h.get("STATUS")))
-                        || !SalesLedger.verify(c,kind,target,key,snapshot)) return state("PENDING",kind,target,key);
+                        || !(seeded ? SalesLedger.verifySeedSale(c,target,key,snapshot) : SalesLedger.verify(c,kind,target,key,snapshot)))
+                    return state("PENDING",kind,target,key);
                 var facts=Store.JSON.readTree(snapshot);
                 var display=Store.JSON.createObjectNode();
-                display.put("target",target); display.set("amount",facts.get("amount"));
+                display.put("target",target); display.put("amount",new java.math.BigDecimal(facts.required("amount").asText()));
+                display.put("receiptOrdinal",((Number)result.get("COMMIT_ORDINAL")).longValue());
                 if(facts.has("dispositions")) {
                     var values=display.putArray("dispositions");
                     for(var d:facts.get("dispositions")) values.add(d.path("disposition").asText());
@@ -97,14 +155,37 @@ public final class Finance {
                 return state("CANCELLED",kind,target,key);
             return state("PENDING",kind,target,key);
         }
-        if(!h.isEmpty() && (!"DRAFT".equals(h.get("STATUS")) || !"AFTERSALE".equals(h.get("KIND"))))
+        String status=(String)h.get("STATUS");
+        if(!h.isEmpty() && (!"AFTERSALE".equals(h.get("KIND")) || !"AFTERSALE_CONFIRM".equals(kind)
+                || !List.of("DRAFT","IN_REVIEW","APPROVED","DECLINED","HANDOFF").contains(status)))
             return state("PENDING",kind,target,key);
         if(intent.isEmpty()) {
-            if(h.isEmpty() || !kind.equals("AFTERSALE_CONFIRM") || Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE target_id=? AND kind=?",target,kind)!=0)
+            if(h.isEmpty() || !kind.equals("AFTERSALE_CONFIRM") || Sql.count(c,
+                    "SELECT COUNT(*) FROM op_intent i WHERE i.target_id=? AND i.kind=? AND i.superseded_by IS NULL "+
+                    "AND NOT EXISTS (SELECT 1 FROM aftersale_retired_request x WHERE x.request_key=i.request_key)",target,kind)!=0)
                 return state("PENDING",kind,target,key);
-            return state("NO_INTENT",kind,target,key);
+            if("HANDOFF".equals(status) && !consistentHandoff(c,target,a.id(),h,intent))
+                return state("PENDING",kind,target,key);
+            // Only a claimed counter handoff can enter financial recovery without a durable payment intent.
+            return new Check("NO_INTENT",target,key,kind,status,"","");
         }
-        return new Check("UNPOSTED",target,key,kind,"",(String)intent.get("CANONICAL_INPUT"),"");
+        if(!h.isEmpty() && !List.of("DRAFT","HANDOFF").contains(status))return state("PENDING",kind,target,key);
+        return new Check("UNPOSTED",target,key,kind,Objects.toString(status,""),(String)intent.get("CANONICAL_INPUT"),"");
+    }
+
+    private static boolean consistentHandoff(Connection c,String target,String actor,Map<String,Object> header,
+                                            Map<String,Object> intent) throws Exception {
+        var approved=Sql.one(c,"SELECT submitted_by,reviewed_by,reviewed_at,handoff_at,handoff_key,input_snapshot "+
+                "FROM aftersale_application WHERE document_id=? AND application_version=? AND decision='APPROVED'",
+                target,header.get("VERSION"));
+        if(!actor.equals(approved.get("SUBMITTED_BY")) || approved.get("REVIEWED_BY")==null
+                || approved.get("REVIEWED_AT")==null || approved.get("HANDOFF_AT")==null || approved.get("HANDOFF_KEY")==null
+                || !Objects.equals(approved.get("INPUT_SNAPSHOT"),header.get("DRAFT_INPUT")))return false;
+        if(intent.isEmpty())return true;
+        var details=Store.JSON.readTree((String)intent.get("CANONICAL_INPUT")).required("input");
+        return actor.equals(intent.get("ACTOR_ID")) && approved.get("HANDOFF_KEY").equals(intent.get("REQUEST_KEY"))
+                && details.path("version").asLong(-1)==((Number)header.get("VERSION")).longValue()
+                && details.required("input").equals(Store.JSON.readTree((String)approved.get("INPUT_SNAPSHOT")));
     }
 
     private static boolean cancellationRecorded(Connection c,Store.Actor actor,String target,String key,

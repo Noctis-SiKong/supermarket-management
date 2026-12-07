@@ -73,7 +73,7 @@ public final class AfterSaleAuditProbe {
         }
         if(split)append(CUP);
         postEven(id);
-        d.click("after.new");voucher(ORIGINAL);
+        d.tab("after.tabs",0);d.click("after.new");voucher(ORIGINAL);
         d.check(!checked("after.opened")&&!checked("after.quality")&&d.read("after.reason").isEmpty()
                         &&d.read("after.disposition").isEmpty()&&d.read("after.replacement").isEmpty()
                         &&d.read("after.qty").equals("1")&&d.read("after.outQty").equals("1"),
@@ -109,8 +109,9 @@ public final class AfterSaleAuditProbe {
     private void postEven(String id)throws Exception{
         d.click("after.save");d.click("after.preview");String settlement=d.read("after.settlement");
         d.check(settlement.contains("Zero difference")&&settlement.contains("0.00"),"GUI settlement for "+id+" is "+settlement);
+        GuiAfterSaleHandoff.approveAndClaim(d,id);
         long before=ordinal();d.click("after.confirm");
-        d.check(d.read("after.settlement").contains("Completed")&&ordinal()==before+1,"GUI confirmed "+id+" D2 "+before+" -> "+ordinal());
+        d.check(d.read("after.application.facts").contains("Completed")&&ordinal()==before+1,"GUI confirmed "+id+" D2 "+before+" -> "+ordinal());
         var facts=store.read(d.ui.session(),(c,a)->Sql.one(c,"""
             select r.source_line_id,r.original_sale_line_id,r.request_key,r.amount,r.opened,r.quality_problem,
                    p.quality_redemption_id,p.exchange_kind,k.disposition,l.quantity,op.commit_ordinal
@@ -142,10 +143,10 @@ public final class AfterSaleAuditProbe {
         d.check(cell(0,3).contains("Opened")&&cell(0,3).contains("Quality issue")&&cell(0,4).equals(DISPOSITION),
                 "Reopened form retained visible facts and disposition");
         append(CUP);postEven(id);history(id);checkHistory(id);
-        d.click("nav.after");d.click("after.new");String later=d.sourceId(d.read("after.id"));voucher(ORIGINAL);
+        d.click("nav.after");d.tab("after.tabs",0);d.click("after.new");String later=d.sourceId(d.read("after.id"));voucher(ORIGINAL);
         d.combo("after.kind","REFUND");d.type("after.reason","Unused");d.type("after.disposition","Return to manager");
-        d.click("after.add");d.click("after.save");d.click("after.preview");d.click("after.confirm");
-        d.check(d.read("after.settlement").contains("Completed")&&count("select count(*) from money_entry where document_id=? and amount_signed=-8",later)==1,
+        d.click("after.add");d.click("after.save");d.click("after.preview");GuiAfterSaleHandoff.approveAndClaim(d,later);d.click("after.confirm");
+        d.check(d.read("after.application.facts").contains("Completed")&&count("select count(*) from money_entry where document_id=? and amount_signed=-8",later)==1,
                 "Later return "+later+" used the last unit and refunded 8.00");closing(later,ORIGINAL,0,"0.00");
     }
     private void history(String id)throws Exception{
@@ -188,7 +189,8 @@ public final class AfterSaleAuditProbe {
                         &&saved.outgoing().get(1).qualityLineId().equals(saved.surrenders().get(0).lineId())
                         &&saved.outgoing().get(2).qualityLineId()==null,"Saved explicit pair to selected second line, then first; ordinary line separate");
         d.click("after.preview");d.check(d.read("after.settlement").contains("6.00"),"Only ordinary replacement 10 less tissue credit 4 is due");
-        d.click("after.confirm");d.check(d.read("after.settlement").contains("Completed"),"GUI completed mixed "+id);
+        GuiAfterSaleHandoff.approveAndClaim(d,id);
+        d.click("after.confirm");d.check(d.read("after.application.facts").contains("Completed"),"GUI completed mixed "+id);
         d.check(count("select count(*) from replacement where aftersale_id=? and quality_redemption_id is not null",id)==2
                         &&count("select count(*) from replacement where aftersale_id=? and quality_redemption_id is null",id)==1
                         &&count("select count(*) from money_entry where document_id=? and amount_signed=6",id)==1

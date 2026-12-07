@@ -28,18 +28,51 @@ public class FinancialRecoveryTest {
         return new AfterSale.Input(List.of(new AfterSale.Surrender("LINE-IN","SL-DEMO-01","EXCHANGE",1,false,false,"Customer choice",disposition)),
                 List.of(new AfterSale.Outgoing("LINE-OUT","82000004",1,null)));
     }
-    private String post(AfterSale.Input input,String key,String replaces) {
+    private AfterSaleFixture.Counter counter(AfterSale.Input input,String key) {
+        var manager=first.login("manager.demo","DemoManager26");
+        return AfterSaleFixture.counter(after,a,manager,target,1,input,key);
+    }
+    private String legacyPost(AfterSale.Input input,String key,String replaces) {
         return after.confirm(a,target,1,input,after.preview(a,target,1,input),true,key,replaces);
     }
     private void at(String fault) {
         first.faults(point->{if(point.equals(fault))throw new IllegalStateException("injected "+fault);});
     }
 
+    @Test public void tracedDraftIsNotAnAttemptToCollectMoney() {
+        var finance=new Finance(second);
+        assertTrue(finance.scan(otherA).isEmpty());
+        assertTrue(finance.hasPaymentReference(otherA,kind,target));
+        var check=finance.reconcile(otherA,kind,target,null);
+        assertEquals("NO_INTENT",check.state());
+        assertEquals("DRAFT",check.summary());
+        assertNull(check.key());
+    }
+
+    @Test public void disputedCounterHandoffBecomesQueryOnlyIfReplacementStockIsExhausted(){
+        String key=Store.key();
+        var claimed=counter(form("Counter"),key);
+        at("PARTIAL");
+        assertThrows(IllegalStateException.class,claimed::confirm);
+        first.faults(null);
+        var finance=new Finance(second);
+        assertEquals("UNPOSTED",finance.reconcile(otherA,kind,target,key).state());
+        var checkout=new Sales(second);
+        var order=List.of(new Sales.Item("OTHER-OUT","82000004",3));
+        checkout.confirm(b,"SALE-OTHER",order,checkout.quote(b,order),true,Store.key());
+        long previous=second.read(otherA,(c,actor)->Sql.count(c,"select last_ordinal from commit_counter"));
+        var check=finance.reconcile(otherA,kind,target,key);
+        assertEquals("PENDING",check.state());
+        assertTrue(check.input().isEmpty());
+        assertEquals(0L,(long)second.read(otherA,(c,actor)->Sql.count(c,"select count(*) from money_entry where document_id=?",target)));
+        assertEquals(previous,(long)second.read(otherA,(c,actor)->Sql.count(c,"select last_ordinal from commit_counter")));
+    }
+
     @Test public void anotherClerkCannotReserveSomebodyElsesDraftWithAnIntent() {
         var input=form("Counter");var quote=after.preview(a,target,1,input);String foreignKey=Store.key();
         assertThrows(SecurityException.class,()->new AfterSale(second).confirm(b,target,1,input,quote,true,foreignKey));
         assertEquals(0L,(long)first.read(a,(c,actor)->Sql.count(c,"SELECT COUNT(*) FROM op_intent WHERE request_key=?",foreignKey)));
-        String ownerKey=Store.key();after.confirm(a,target,1,input,quote,true,ownerKey);
+        String ownerKey=Store.key();counter(input,ownerKey).confirm();
         assertEquals("POSTED",new Finance(second).reconcile(otherA,kind,target,ownerKey).state());
     }
     private static void await(CountDownLatch gate) {
@@ -49,11 +82,19 @@ public class FinancialRecoveryTest {
     @Test public void supersededIntentRemainsLinkedAndCannotCollectTwice() {
         var finance=new Finance(second);
         String k1=Store.key(), k2=Store.key();
-        var original=form("交值班店长暂存");at("PARTIAL");assertThrows(IllegalStateException.class,()->post(original,k1,null));
+        var original=form("交值班店长暂存");AfterSaleFixture.legacyIntent(first,a,target,1,original,k1);
+        at("PARTIAL");assertThrows(IllegalStateException.class,()->legacyPost(original,k1,null));
         first.faults(null);
         var pending=finance.reconcile(otherA,kind,target,k1);assertEquals("UNPOSTED",pending.state());
         assertThrows(SecurityException.class,()->finance.reconcile(b,kind,target,k1));
-        var changed=form("交回收处登记处理");post(changed,k2,k1);
+        var changed=form("交回收处登记处理");
+        after.submit(a,target,1,changed,after.preview(a,target,1,changed),List.of(),Store.key(),k1);
+        assertEquals("REAPPLICATION",finance.reconcile(otherA,kind,target,k1).state());
+        assertThrows(IllegalStateException.class,()->after.retry(a,pending.input(),k1));
+        var manager=first.login("manager.demo","DemoManager26");
+        after.review(manager,target,2,true,"Revised contents checked",Store.key());
+        after.beginHandoff(a,target,2,k2,Store.key());
+        after.confirm(a,target,2,changed,after.counterPreview(a,target),true,k2);
         var old=finance.reconcile(otherA,kind,target,k1);
         assertEquals("SUPERSEDED",old.state());assertEquals(k2,old.replacement());
         var scan=finance.scan(otherA);
@@ -69,10 +110,11 @@ public class FinancialRecoveryTest {
     @Test public void dispatchedButUnpreparedConfirmationBlocksNegativeReconciliation() throws Exception {
         var started=new CountDownLatch(1);var proceed=new CountDownLatch(1);
         String key=Store.key();var finance=new Finance(second);
+        var claimed=counter(form("Counter"),key);
         first.faults(p->{if(p.equals("BEFORE_INTENT_COMMIT")){started.countDown();await(proceed);}});
         var pool=Executors.newSingleThreadExecutor();
         try {
-            var result=pool.submit(()->post(form("Counter"),key,null));await(started);
+            var result=pool.submit(()->claimed.confirm());await(started);
             assertEquals("PENDING",finance.reconcile(otherA,kind,target,key).state());
             assertThrows(IllegalStateException.class,()->new AfterSale(second).cancelDraft(otherA,target,1,Store.key()));
             proceed.countDown();result.get(15,TimeUnit.SECONDS);
@@ -84,11 +126,11 @@ public class FinancialRecoveryTest {
         var inside=new CountDownLatch(1);var proceed=new CountDownLatch(1);
         var pool=Executors.newFixedThreadPool(2);
         second.faults(point->{if(point.equals("RECONCILE_READ")){inside.countDown();await(proceed);}});
-        String key=Store.key();var input=form("Counter");var quote=after.preview(a,target,1,input);
+        String key=Store.key();var claimed=counter(form("Counter"),key);
         try {
             var read=pool.submit(()->new Finance(second).reconcile(otherA,kind,target,null));await(inside);
             var dispatch=new CountDownLatch(1);
-            var write=pool.submit(()->{dispatch.countDown();return after.confirm(a,target,1,input,quote,true,key);});
+            var write=pool.submit(()->{dispatch.countDown();return claimed.confirm();});
             await(dispatch);
             assertThrows(TimeoutException.class,()->write.get(150,TimeUnit.MILLISECONDS));
             proceed.countDown();assertEquals("NO_INTENT",read.get(10,TimeUnit.SECONDS).state());write.get(12,TimeUnit.SECONDS);
@@ -97,7 +139,7 @@ public class FinancialRecoveryTest {
     }
 
     @Test public void failedLookupOrInconsistentOriginalEffectsOnlyPermitLookup() {
-        String key=Store.key();post(form("Counter"),key,null);
+        String key=Store.key();counter(form("Counter"),key).confirm();
         var finance=new Finance(second);assertEquals("POSTED",finance.reconcile(otherA,kind,target,key).state());
         second.faults(point->{if(point.equals("RECONCILE_READ"))throw new IllegalStateException("injected read failure");});
         assertEquals("PENDING",finance.reconcile(otherA,kind,target,key).state());second.faults(null);
@@ -109,8 +151,9 @@ public class FinancialRecoveryTest {
 
     @Test public void cancellationRequiresReliableNegativeEvidenceAndSealsTheRolledBackRequest() {
         String payment=Store.key();
-        var input=form("Return desk");at("PARTIAL");
-        assertThrows(IllegalStateException.class,()->post(input,payment,null));
+        var input=form("Return desk");AfterSaleFixture.legacyIntent(first,a,target,1,input,payment);
+        at("PARTIAL");
+        assertThrows(IllegalStateException.class,()->legacyPost(input,payment,null));
         first.faults(null);
         var finance=new Finance(first);
         var before=finance.reconcile(a,kind,target,payment);

@@ -24,9 +24,10 @@ final class InventoryDao {
             var batch=codes.subList(start,Math.min(start+128,codes.size()));
             String parameters=String.join(",",Collections.nCopies(batch.size(),"?"));
             String sql="""
-                    SELECT p.*, en.name AS en_name, en.unit AS en_unit, zh.name AS zh_name, zh.unit AS zh_unit,
+                    SELECT p.*, en.name AS en_name, en.unit AS en_unit, zh.name AS zh_name, zh.unit AS zh_unit, cm.category_id,
                            COALESCE(stock.warehouse,0) AS warehouse, COALESCE(stock.shelf,0) AS shelf
                     FROM product p
+                    LEFT JOIN product_category_member cm ON cm.barcode=p.barcode
                     LEFT JOIN product_text en ON en.barcode=p.barcode AND en.locale_code='EN'
                     LEFT JOIN product_text zh ON zh.barcode=p.barcode AND zh.locale_code='ZH'
                     LEFT JOIN (
@@ -45,7 +46,7 @@ final class InventoryDao {
                 result.put(code,new Inventory.Product(code,str(row,"NAME"),str(row,"UNIT"),
                         (BigDecimal)row.get("SELLING_PRICE"),str(row,"ZERO_PRICE_NOTE"),number(row,"CONFIG_VERSION"),
                         number(row,"WAREHOUSE"),number(row,"SHELF"),str(row,"EN_NAME"),str(row,"EN_UNIT"),
-                        str(row,"ZH_NAME"),str(row,"ZH_UNIT")));
+                        str(row,"ZH_NAME"),str(row,"ZH_UNIT"),str(row,"CATEGORY_ID")));
             }
         }
         return result;

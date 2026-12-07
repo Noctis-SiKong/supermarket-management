@@ -18,7 +18,7 @@ public final class SalesUpgradeProbe {
             long schema=db.read(a,(c,actor)->Sql.count(c,"select schema_version from seed_state"));
             System.out.printf("phase=%s pid=%d schema=%d database=%s actor=clerk.a target=%s original=SL-DEMO-01 key=%s%n",
                     args[1],ProcessHandle.current().pid(),schema,path,DRAFT,KEY);
-            if(schema!=(prepare?1:4))throw new AssertionError("Unexpected schema");
+            if(schema!=(prepare?1:5))throw new AssertionError("Unexpected schema");
             if(prepare){
                 after.readOriginal(a,DRAFT,"SL-DEMO-01",List.of(),Store.key());
                 var form=new AfterSale.Input(List.of(new AfterSale.Surrender("IN","SL-DEMO-01","EXCHANGE",1,false,false,"Customer request","Hold for manager")),

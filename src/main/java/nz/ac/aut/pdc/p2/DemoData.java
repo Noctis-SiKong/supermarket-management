@@ -13,7 +13,8 @@ final class DemoData {
     private static final String MANAGER="manager.demo", CLERK_B="clerk.b", CUP_SALE="SALE-DEMO-01";
     private static final String[] STAGES={"SCHEMA","CATALOG","OPENING","SALE","RECEIPT","READY"};
 
-    static void resume(Connection c) throws Exception {
+    static void resume(Connection c) throws Exception { resume(c,LocalDate.now(Startup.BUSINESS_ZONE)); }
+    static void resume(Connection c,LocalDate firstDay) throws Exception {
         boolean exists;
         try(var rs=c.getMetaData().getTables(null,"APP","SEED_STATE",new String[]{"TABLE"})){exists=rs.next();}
         if(!exists) {
@@ -22,7 +23,7 @@ final class DemoData {
             }
             Sql.schema(c); InventorySchema.create(c); SalesSchema.create(c); SchemaV2.create(c);
             Sql.update(c,"INSERT INTO commit_counter VALUES(1,0)");
-            Sql.update(c,"INSERT INTO seed_state VALUES(1,2,1,?,'SCHEMA')",LocalDate.now(Startup.BUSINESS_ZONE));
+            Sql.update(c,"INSERT INTO seed_state VALUES(1,2,1,?,'SCHEMA')",firstDay);
             c.commit(); Startup.checkpoint.accept("SCHEMA");
         }
         var state=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
@@ -31,6 +32,8 @@ final class DemoData {
         if(stage<0 || schema<1 || schema>3 || !Integer.valueOf(1).equals(state.get("DATASET_VERSION")))
             throw new IllegalStateException("Unsupported bootstrap version");
         LocalDate date=((java.sql.Date)state.get("SEED_DATE")).toLocalDate();
+        // seedSale reads the product's category even when the grading catalog is unclassified.
+        Startup.ensurePromotionSchema(c);
         validateProgress(c,stage);
         if(schema==1)SchemaV2.upgrade(c);
         if(schema<3){Startup.upgradeTransferEvidence(c);c.commit();}
@@ -85,8 +88,11 @@ final class DemoData {
         Sql.update(c,"INSERT INTO stock_entry(stock_entry_id,source_line_id,position,quantity_delta,commit_ordinal,event_key) VALUES(?,?,?,?,?,?)",
                 "ST-"+id,id,pos,delta,ordinal,id+"-"+pos);
     }
+    static String seedKey(String id) {
+        return UUID.nameUUIDFromBytes(("PDC/P2/seed/1/"+id).getBytes(StandardCharsets.UTF_8)).toString();
+    }
     private static String seedResult(Connection c,String id,String kind,String actor,Timestamp time,int ordinal,String snapshot) throws Exception {
-        String key=UUID.nameUUIDFromBytes(("PDC/P2/seed/1/"+id).getBytes(StandardCharsets.UTF_8)).toString();
+        String key=seedKey(id);
         String input=Store.json(Map.of("seed",1,"target",id));
         Sql.update(c,"INSERT INTO op_intent(request_key,kind,actor_id,canonical_input,content_hash,target_id,created_at) VALUES(?,?,?,?,?,?,?)",
                 key,kind,actor,input,Store.digest(input),id,time);

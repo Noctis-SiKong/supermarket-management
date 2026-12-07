@@ -12,6 +12,16 @@ import static org.junit.Assert.*;
 public class SchemaUpgradeTest {
     @Rule public TemporaryFolder temp=new TemporaryFolder();
 
+    /** Remove only post-freeze schema from the disposable database used to model an older installation. */
+    static void removePracticeSchema(Connection c) throws Exception {
+        for(String table:List.of("aftersale_retired_request","aftersale_application_image","aftersale_application","store_profile","product_category_member"))
+            Sql.update(c,"DROP TABLE "+table);
+        Sql.update(c,"ALTER TABLE promotion DROP CONSTRAINT valid_offer_scope");
+        Sql.update(c,"ALTER TABLE promotion DROP COLUMN category_id CASCADE");
+        Sql.update(c,"ALTER TABLE promotion DROP COLUMN scope_kind RESTRICT");
+        Sql.update(c,"DROP TABLE product_category");
+    }
+
     @Test public void upgradingVersionOnePreservesOriginalSalesAndAddsSearchableShortReceiptNumbers() throws Exception {
         Path path=temp.getRoot().toPath().resolve("store");
         String oldSale=Store.id("SALE"), oldLine=Store.id("SL"), key=Store.key();
@@ -23,6 +33,7 @@ public class SchemaUpgradeTest {
             ordinal=store.read(a,(c,actor)->Sql.count(c,"SELECT last_ordinal FROM commit_counter"));
             // Build the exact previous physical schema on a disposable fixture, preserving the original source facts.
             store.transaction(Connection.TRANSACTION_SERIALIZABLE,c->{
+                removePracticeSchema(c);
                 for(String t:List.of("sale_line","replacement")) for(String lang:List.of("en","zh")) {
                     Sql.update(c,"ALTER TABLE "+t+" DROP COLUMN product_name_"+lang+"_snapshot RESTRICT");
                     Sql.update(c,"ALTER TABLE "+t+" DROP COLUMN unit_"+lang+"_snapshot RESTRICT");

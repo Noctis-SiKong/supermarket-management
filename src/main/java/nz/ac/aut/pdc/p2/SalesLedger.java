@@ -33,6 +33,56 @@ final class SalesLedger {
         }
     }
 
+    /** The v1 opening sale has a smaller receipt than an interactive checkout. Read its original postings. */
+    static boolean verifySeedSale(Connection c,String target,String key,String snapshot) throws Exception {
+        if(!"SALE-DEMO-01".equals(target) || !DemoData.seedKey(target).equals(key))return false;
+        var posting=Sql.one(c,"""
+                select i.canonical_input,i.actor_id,d.created_by,d.confirmed_by,i.created_at,d.confirmed_at,
+                       r.completed_at,r.commit_ordinal,s.gross_total,s.discount_total,s.paid_total,s.paid_confirmed,
+                       s.promotion_snapshot,m.amount_signed,e.detail_snapshot
+                from op_intent i join op_result r on r.request_key=i.request_key
+                join document d on d.document_id=r.document_id and d.document_id=i.target_id
+                join sale s on s.document_id=d.document_id
+                join money_entry m on m.request_key=i.request_key and m.document_id=d.document_id
+                join doc_event e on e.document_id=d.document_id and e.actor_id=i.actor_id and e.occurred_at=d.confirmed_at
+                where i.kind='SEED_SALE' and i.request_key=? and d.document_id=? and d.kind='SALE'
+                and m.leg_key='SETTLEMENT' and m.reverse_of_id is null and e.action='SALE_CONFIRM'
+                and r.commit_ordinal<=(select last_ordinal from commit_counter where singleton_id=1)
+                """,key,target);
+        if(posting.isEmpty())return false;
+        var canonical=JsonCodec.tree(str(posting,"CANONICAL_INPUT"));
+        var receipt=JsonCodec.tree(snapshot);
+        var event=JsonCodec.tree(str(posting,"DETAIL_SNAPSHOT"));
+        String operator=str(posting,"ACTOR_ID");
+        BigDecimal paid=money(posting,"PAID_TOTAL");
+        if(!canonical.path("seed").isIntegralNumber() || canonical.path("seed").asInt()!=1
+                || !target.equals(canonical.path("target").asText()) || !target.equals(receipt.path("target").asText())
+                || !"clerk.b".equals(operator) || !operator.equals(receipt.path("actor").asText()) || !operator.equals(posting.get("CREATED_BY"))
+                || !operator.equals(posting.get("CONFIRMED_BY")) || !posting.get("CREATED_AT").equals(posting.get("CONFIRMED_AT"))
+                || !posting.get("COMPLETED_AT").equals(posting.get("CONFIRMED_AT")) || !key.equals(event.path("key").asText())
+                || paid.compareTo(new BigDecimal(receipt.required("amount").asText()))!=0
+                || paid.compareTo(new BigDecimal(event.required("paid").asText()))!=0 || paid.compareTo(money(posting,"AMOUNT_SIGNED"))!=0
+                || paid.compareTo(money(posting,"GROSS_TOTAL"))!=0 || money(posting,"DISCOUNT_TOTAL").signum()!=0
+                || num(posting,"PAID_CONFIRMED")!=1 || !"NONE".equals(str(posting,"PROMOTION_SNAPSHOT")))return false;
+        long ordinal=((Number)posting.get("COMMIT_ORDINAL")).longValue();
+        var line=Sql.one(c,"""
+                select l.line_id,l.line_kind,l.barcode,l.quantity,s.unit_price_snapshot,s.gross_amount,s.paid_amount,s.discount_amount,
+                       s.eligible,s.promotion_snapshot from doc_line l left join sale_line s on s.line_id=l.line_id
+                where l.document_id=?
+                """,target);
+        if(line.isEmpty() || !"SALE".equals(str(line,"LINE_KIND")) || !"SL-DEMO-01".equals(str(line,"LINE_ID"))
+                || !"82000003".equals(str(line,"BARCODE")) || num(line,"QUANTITY")!=2
+                || ordinal!=2 || paid.compareTo(new BigDecimal("16.00"))!=0
+                || money(line,"UNIT_PRICE_SNAPSHOT").multiply(BigDecimal.valueOf(num(line,"QUANTITY"))).compareTo(paid)!=0
+                || paid.compareTo(money(line,"PAID_AMOUNT"))!=0 || paid.compareTo(money(line,"GROSS_AMOUNT"))!=0
+                || money(line,"DISCOUNT_AMOUNT").signum()!=0 || num(line,"ELIGIBLE")!=0
+                || !"NONE".equals(str(line,"PROMOTION_SNAPSHOT")))return false;
+        return issued(c,ordinal,str(line,"LINE_ID"),num(line,"QUANTITY"))
+                && Sql.count(c,"select count(*) from stock_entry where commit_ordinal=?",ordinal)==1
+                && Sql.count(c,"select count(*) from stock_entry where source_line_id=?",str(line,"LINE_ID"))==1
+                && Sql.count(c,"select count(*) from money_entry where request_key=? or document_id=?",key,target)==1
+                && Sql.count(c,"select count(*) from doc_event where document_id=? and action='SALE_CONFIRM'",target)==1;
+    }
     static boolean verify(Connection c,String kind,String target,String key,String snapshot) throws Exception {
         var receipt=JsonCodec.tree(snapshot);
         var r=Sql.one(c,"""
@@ -107,6 +157,17 @@ final class SalesLedger {
     }
     private static boolean verifyAfter(Connection c,String target,String key,long ordinal,JsonNode input,JsonNode receipt) throws Exception {
         var form=JsonCodec.read(input.required("input").toString(),AfterSale.Input.class);
+        if(Sql.count(c,"select count(*) from doc_event where document_id=? and action='APPLICATION_SUBMIT'",target)>0
+                || Sql.count(c,"select count(*) from aftersale_application where document_id=?",target)>0){
+            var agreed=Sql.one(c,"""
+                    select submitted_by,reviewed_by,reviewed_at,handoff_at,input_snapshot,quote_snapshot from aftersale_application
+                    where document_id=? and application_version=? and handoff_key=? and decision='APPROVED'
+                    """,target,input.required("version").asLong(),key);
+            if(!receipt.required("actor").asText().equals(agreed.get("SUBMITTED_BY"))
+                    || agreed.get("REVIEWED_BY")==null || agreed.get("REVIEWED_AT")==null || agreed.get("HANDOFF_AT")==null
+                    || !form.equals(JsonCodec.read(str(agreed,"INPUT_SNAPSHOT"),AfterSale.Input.class))
+                    || !same(receipt.required("amount"),JsonCodec.tree(str(agreed,"QUOTE_SNAPSHOT")).required("net").decimalValue()))return false;
+        }
         var consumed=Sql.rows(c,"""
                 select r.source_line_id,r.original_sale_line_id,r.amount,r.kind,r.opened,r.quality_problem,r.reason_text,
                 l.quantity,l.disposition,k.loss_id,k.disposition as current_disposition,k.disposition_state

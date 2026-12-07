@@ -42,7 +42,11 @@ if not defined JAVA_EXE (
 echo [info] Using Java: %JAVA_HOME%
 
 set "JAR=target\supermarket-management-2.0.0-jar-with-dependencies.jar"
-if not exist "%JAR%" (
+set "BUILD_JAR="
+if not exist "%JAR%" set "BUILD_JAR=1"
+if not defined BUILD_JAR if /i "%~1"=="--demo" call :check_profile_entry
+if not defined BUILD_JAR if /i "%~1"=="--grading" call :check_profile_entry
+if defined BUILD_JAR (
   echo [info] Building the executable jar...
   call ".\mvnw.cmd" -B --no-transfer-progress package -DskipTests
   if errorlevel 1 exit /b 1
@@ -50,6 +54,11 @@ if not exist "%JAR%" (
 
 "%JAVA_EXE%" -Dfile.encoding=UTF-8 -jar "%JAR%" %*
 exit /b %ERRORLEVEL%
+
+:check_profile_entry
+"%JAVA_HOME%\bin\jar.exe" tf "%JAR%" | findstr /x /c:"nz/ac/aut/pdc/p2/StoreLaunch.class" >nul
+if errorlevel 1 set "BUILD_JAR=1"
+exit /b 0
 
 :probe_home
 if "%~1"=="" exit /b 0

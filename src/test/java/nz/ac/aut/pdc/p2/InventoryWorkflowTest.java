@@ -143,8 +143,7 @@ public class InventoryWorkflowTest {
         after.readOriginal(a,exchange,"SL-DEMO-01",List.of(),Store.key());
         var surrendered=new AfterSale.Surrender("IN-REVERSE","SL-DEMO-01","EXCHANGE",1,false,false,"Exchange","送往回收区");
         var input=new AfterSale.Input(List.of(surrendered),List.of(new AfterSale.Outgoing("OUT-REVERSE","82000004",1,null)));
-        var quote=after.preview(a,exchange,1,input);
-        after.confirm(a,exchange,1,input,quote,true,Store.key());
+        AfterSaleFixture.counter(after,a,mgr,exchange,1,input,Store.key()).confirm();
         var service=new Reversal(store);
         assertFalse(service.preview(mgr,source).blockers().isEmpty());
         var plan=service.preview(admin,exchange);assertTrue(plan.blockers().isEmpty());

@@ -19,7 +19,7 @@ param(
     [string]$EvidenceDirectory,
     [string]$Revision = $env:P2_SOURCE_REVISION,
     [scriptblock]$GradingLaunch,
-    [ValidateSet('All','Workday','Sales','Inventory','StockRecovery','ReceiptCorrections','Desktop')][string]$Suite = 'All',
+    [ValidateSet('All','Workday','Payments','Sales','Inventory','StockRecovery','ReceiptCorrections','Desktop')][string]$Suite = 'All',
     [switch]$SkipBuild,
     [switch]$Offline
 )
@@ -114,15 +114,21 @@ try {
     }
     if ($Suite -in 'All','Workday') {
         Invoke-GuiCase GuiWorkdayRoutes 'workplace/grading' @('grade-start','grade-reopen')
+        Invoke-GuiCase GuiWorkdayRoutes 'workplace/language' @('language','language-reopen')
+        Invoke-GuiCase GuiWorkdayRoutes 'workplace/offer-conflict' @('offer-conflict')
+    }
+    if ($Suite -in 'All','Workday','Payments') {
+        Invoke-GuiCase GuiWorkdayRoutes 'workplace/payment-lookup' @('payment-lookup')
+        Invoke-GuiCase GuiPendingPayments 'workplace/payment-pending-guard' @('payment-pending-guard')
+        Invoke-GuiCase GuiWorkdayRoutes 'workplace/refund-lost' @('refund-lost')
         foreach ($branch in 'no-intent','rollback','lost','pending','changed') {
             Invoke-GuiCase GuiWorkdayRoutes "workplace/$branch" @("fault-$branch","recover-$branch")
         }
-        Invoke-GuiCase GuiWorkdayRoutes 'workplace/language' @('language','language-reopen')
         Invoke-GuiCase GuiWorkdayRoutes 'workplace/sale-recovery' @('sale-recovery')
-        Invoke-GuiCase GuiWorkdayRoutes 'workplace/offer-conflict' @('offer-conflict')
         Invoke-GuiCase GuiWorkdayRoutes 'workplace/audit-cancellation' @('audit-cancel-before','audit-cancel-reopen')
     }
     if ($Suite -in 'All','Sales') {
+        Invoke-GuiCase GuiCheckoutSearch 'sales/checkout-search' @('checkout-search')
         foreach ($stage in 'ac03-offers','ac03-exchange-first','ac03-refund-first') {
             Invoke-GuiCase GuiSalesRoutes "sales/$stage" @($stage)
         }

@@ -69,14 +69,17 @@ public final class Sales {
             require((current.isEmpty() && expected==0)||(!current.isEmpty() && current.get(0).version()==expected),
                     "Promotion changed. Check discount and scope / 活动资料已更新，请重新核对折扣和适用商品");
             for(String code:p.barcodes()) product(c,code);
+            String category=p.dynamicScope()==null?null:p.dynamicScope().categoryId();
+            if(category!=null)require(!Sql.one(c,"select category_id from product_category where category_id=?",category).isEmpty(),
+                    "Category unavailable / 所选商品大类不可用");
             var start=Date.valueOf(p.startsOn()); var end=Date.valueOf(p.endsOn());
             String percent=p.payPercent()==null?null:p.payPercent().toPlainString();
             if(expected==0) {
-                Sql.update(c,"insert into promotion(promotion_id,config_version,kind,starts_on,ends_on,priority,pay_percent,threshold_amount,reduction) values(?,1,?,?,?,?,?,?,?)",
-                        p.promotionId(),p.kind().name(),start,end,p.priority(),percent,p.threshold(),p.reduction());
+                Sql.update(c,"insert into promotion(promotion_id,config_version,kind,starts_on,ends_on,priority,pay_percent,threshold_amount,reduction,scope_kind,category_id) values(?,1,?,?,?,?,?,?,?,?,?)",
+                        p.promotionId(),p.kind().name(),start,end,p.priority(),percent,p.threshold(),p.reduction(),p.scopeKind().name(),category);
             } else {
-                int changed=Sql.update(c,"update promotion set config_version=config_version+1,kind=?,starts_on=?,ends_on=?,priority=?,pay_percent=?,threshold_amount=?,reduction=? where promotion_id=? and config_version=?",
-                        p.kind().name(),start,end,p.priority(),percent,p.threshold(),p.reduction(),p.promotionId(),expected);
+                int changed=Sql.update(c,"update promotion set config_version=config_version+1,kind=?,starts_on=?,ends_on=?,priority=?,pay_percent=?,threshold_amount=?,reduction=?,scope_kind=?,category_id=? where promotion_id=? and config_version=?",
+                        p.kind().name(),start,end,p.priority(),percent,p.threshold(),p.reduction(),p.scopeKind().name(),category,p.promotionId(),expected);
                 require(changed==1,"Promotion changed / 活动资料已更新");
                 Sql.update(c,"delete from promotion_scope where promotion_id=?",p.promotionId());
             }
@@ -86,7 +89,7 @@ public final class Sales {
     }
 
     public Quote quote(Store.Session s,List<Item> basket) {
-        return store.read(s,(c,a)->{role(a,"CLERK","MANAGER");return calculate(c,basket,Instant.now()).quote();});
+        return store.read(s,(c,a)->{role(a,"CLERK","MANAGER");return calculate(c,basket,store.now()).quote();});
     }
     private Calculated calculate(Connection c,List<Item> basket,Instant now) throws Exception {
         require(!basket.isEmpty(),"Choose a product / 请选择商品");
@@ -107,13 +110,34 @@ public final class Sales {
             pricingLines.add(new Pricing.Line(item.lineId(),item.barcode(),p.name(),p.price(),item.quantity()));
         }
         Date day=Date.valueOf(now.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate());
-        var active=offers(c,"where starts_on<=? and ends_on>=?",day,day).stream().map(Offer::promotion).toList();
+        var active=new ArrayList<Promotion>();
+        var dynamic=new HashMap<String,Promotion.DynamicScope>();
+        for(var offer:offers(c,"where starts_on<=? and ends_on>=?",day,day)) {
+            Promotion p=offer.promotion();
+            if(p.dynamicScope()==null) {
+                active.add(p);
+            } else {
+                var matched=new TreeSet<String>();
+                for(var item:products.values())
+                    if(p.scopeKind()==Promotion.ScopeKind.STORE || p.dynamicScope().categoryId().equals(item.categoryId()))
+                        matched.add(item.barcode());
+                if(!matched.isEmpty()){
+                    active.add(p.matchedProducts(matched));
+                    dynamic.put(p.promotionId(),p.dynamicScope());
+                }
+            }
+        }
         var pricing=new Pricing();
         var result=pricing.quote(pricingLines,active,now);
         var candidates=new ArrayList<Candidate>();
+        var dynamicBasis=new TreeMap<String,String>();
         for(var p:active) {
             var single=pricing.quote(pricingLines,List.of(p),now);
-            if(single.promotion()!=null) candidates.add(new Candidate(p.promotionId(),single.paidTotal()));
+            if(single.promotion()!=null) {
+                candidates.add(new Candidate(p.promotionId(),single.paidTotal()));
+                if(dynamic.containsKey(p.promotionId()))
+                    dynamicBasis.put(p.promotionId(),promotionSnapshot(p,dynamic.get(p.promotionId())));
+            }
         }
         var lines=new ArrayList<SaleLine>();
         for(int i=0;i<pricingLines.size();i++) {
@@ -122,9 +146,9 @@ public final class Sales {
             lines.add(new SaleLine(l.lineId(),l.barcode(),l.productName(),p.unit(),l.quantity(),l.unitPrice(),
                     r.grossAmount(),r.discountAmount(),r.paidAmount(),r.promotionApplicable(),ProductText.from(p)));
         }
-        String snap=promotionSnapshot(result.promotion());
-        String basis=digest(List.of(lines,candidates,snap));
         String promo=result.promotion()==null?"NONE":result.promotion().promotionId();
+        String snap=promotionSnapshot(result.promotion(),dynamic.get(promo));
+        String basis=digest(dynamicBasis.isEmpty()?List.of(lines,candidates,snap):List.of(lines,candidates,snap,dynamicBasis));
         return new Calculated(new Quote(List.copyOf(lines),result.grossTotal(),result.discountTotal(),result.paidTotal(),promo,List.copyOf(candidates),basis),snap);
     }
 

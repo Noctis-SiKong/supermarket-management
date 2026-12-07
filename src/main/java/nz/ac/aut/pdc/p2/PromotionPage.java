@@ -12,7 +12,8 @@ import nz.ac.aut.pdc.supermarket.promotion.Promotion;
 final class PromotionPage extends DeskForm {
     private final JTextField id=field("offer.id",14), start=field("offer.start",10), end=field("offer.end",10),
             percent=field("offer.percent",6), threshold=field("offer.threshold",8), reduction=field("offer.reduction",8),
-            priority=field("offer.priority",5), scope=field("offer.scope",20);
+            priority=field("offer.priority",5);
+    private final PromotionScopePicker scope;
     private final JComboBox<Promotion.Kind> type=named(new JComboBox<>(Promotion.Kind.values()),"offer.kind");
     private final JLabel current=named(new JLabel(),"offer.editorState");
     private final JLabel firstStep=named(new JLabel(),"offer.firstStep");
@@ -26,7 +27,8 @@ final class PromotionPage extends DeskForm {
 
     PromotionPage(Desktop ui) {
         super(ui,"Promotions","促销活动");
-        offers=table("offer.list",new String[]{"Promotion","Offer","Ends"},new String[]{"活动","优惠内容","结束日期"});
+        scope=new PromotionScopePicker(this);
+        offers=table("offer.list",new String[]{"Promotion","Offer","Ends","Status"},new String[]{"活动","优惠内容","结束日期","活动状态"});
         offers.getColumnModel().getColumn(0).setPreferredWidth(125);
         offers.getColumnModel().getColumn(1).setPreferredWidth(150);
         offers.getColumnModel().getColumn(2).setPreferredWidth(90);
@@ -98,7 +100,7 @@ final class PromotionPage extends DeskForm {
         parameters.add(entry("Percentage to pay (%)","支付比例（%）",percent),"percentage");
         parameters.add(pair(entry("Spend at least (¥)","消费满（元）",threshold),entry("Save (¥)","减免（元）",reduction)),"reduction");
         constraints.gridy++;fields.add(parameters,constraints);
-        constraints.gridy++;fields.add(entry("Eligible barcodes (comma-separated)","适用商品条码（用逗号分隔）",scope),constraints);
+        constraints.gridy++;fields.add(scope,constraints);
         constraints.gridy++;constraints.weighty=1;fields.add(Box.createGlue(),constraints);
         var scroll=new JScrollPane(fields,JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(BorderFactory.createEmptyBorder());scroll.setOpaque(false);scroll.getViewport().setOpaque(false);
@@ -123,7 +125,7 @@ final class PromotionPage extends DeskForm {
     }
     private List<?> fields() {
         return List.of(id.getText(),start.getText(),end.getText(),type.getSelectedItem(),percent.getText(),
-                threshold.getText(),reduction.getText(),priority.getText(),scope.getText());
+                threshold.getText(),reduction.getText(),priority.getText(),scope.fields());
     }
     private void newPromotion() {
         if (!fields().equals(loadedFields)) {
@@ -146,6 +148,7 @@ final class PromotionPage extends DeskForm {
         refreshing=true;
         try{
             var data=new ArrayList<Object[]>();
+            var today=ui.store().now().atZone(ZoneId.of("Asia/Shanghai")).toLocalDate();
             for(var offer:saved){
                 var p=offer.promotion();
                 String text;
@@ -154,7 +157,9 @@ final class PromotionPage extends DeskForm {
                     String threshold=p.threshold().stripTrailingZeros().toPlainString(),reduction=p.reduction().stripTrailingZeros().toPlainString();
                     text=ui.t("¥"+reduction+" off ¥"+threshold,"满 ¥"+threshold+" 减 ¥"+reduction);
                 }
-                data.add(new Object[]{p.promotionId(),text,p.endsOn()});
+                String status=today.isBefore(LocalDate.parse(p.startsOn()))?ui.t("Upcoming","未开始"):
+                        today.isAfter(LocalDate.parse(p.endsOn()))?ui.t("Ended","已结束"):ui.t("Active","进行中");
+                data.add(new Object[]{p.promotionId(),text,p.endsOn(),status});
             }
             rows(offers,data);
             if(version>0)for(int i=0;i<saved.size();i++)
@@ -167,8 +172,8 @@ final class PromotionPage extends DeskForm {
     private void refresh() {saved=ui.sales.promotions(ui.session());renderList();}
     private void reset() {
         creating=false;
-        version=0;id.setEditable(true);id.setText("");start.setText(LocalDate.now(ZoneId.of("Asia/Shanghai")).toString());
-        end.setText(start.getText());percent.setText("90");threshold.setText("");reduction.setText("");priority.setText("");scope.setText("");
+        version=0;id.setEditable(true);id.setText("");start.setText(ui.store().now().atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString());
+        end.setText(start.getText());percent.setText("90");threshold.setText("");reduction.setText("");priority.setText("");scope.load(null);
         type.setSelectedItem(Promotion.Kind.PERCENT);labelEditor();showParameters();refresh();loadedFields=fields();
     }
     private void load() {
@@ -177,18 +182,20 @@ final class PromotionPage extends DeskForm {
         id.setText(p.promotionId());id.setEditable(false);type.setSelectedItem(p.kind());
         start.setText(p.startsOn());end.setText(p.endsOn());percent.setText(p.payPercent()==null?"":p.payPercent().toPlainString());
         threshold.setText(p.threshold()==null?"":money(p.threshold()));reduction.setText(p.reduction()==null?"":money(p.reduction()));
-        priority.setText(p.priority()==null?"":p.priority().toString());scope.setText(String.join(", ",new TreeSet<>(p.barcodes())));
+        priority.setText(p.priority()==null?"":p.priority().toString());scope.load(p);
         labelEditor();showParameters();refresh();loadedFields=fields();
     }
     private void save() {
         Promotion.Kind kind=(Promotion.Kind)type.getSelectedItem();
-        Set<String> products=new TreeSet<>();for(String token:scope.getText().split("[,，\\s]+"))if(!token.isBlank())products.add(token);
+        Set<String> products=scope.barcodes();
+        var dynamic=scope.dynamicScope();
+        if(dynamic==null && products.isEmpty())throw new IllegalArgumentException("Select at least one product / 请至少勾选一种适用商品");
         Promotion p;
         try{
             p=new Promotion(id.getText().trim(),kind,kind==Promotion.Kind.PERCENT?new BigDecimal(percent.getText().trim()):null,
                     kind==Promotion.Kind.REDUCTION?new BigDecimal(threshold.getText().trim()):null,
                     kind==Promotion.Kind.REDUCTION?new BigDecimal(reduction.getText().trim()):null,
-                    priority.getText().isBlank()?null:Integer.valueOf(priority.getText().trim()),start.getText().trim(),end.getText().trim(),products);
+                    priority.getText().isBlank()?null:Integer.valueOf(priority.getText().trim()),start.getText().trim(),end.getText().trim(),products,dynamic);
         }catch(RuntimeException invalid){throw new IllegalArgumentException("Check the promotion ID, dates, discount and eligible products. / 请核对活动编号、日期、折扣和适用商品。",invalid);}
         ui.sales.savePromotion(ui.session(),p,version,Store.key());load();
         ui.message("Promotion saved · "+p.promotionId(),"活动已保存 · "+p.promotionId());

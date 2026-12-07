@@ -14,7 +14,9 @@ final class Startup {
     static volatile Consumer<String> checkpoint=stage->{};
     private Startup() {}
 
-    static Path open(Path location) throws Exception {
+    static Path open(Path location) throws Exception { return open(location,null); }
+    static Path open(Path location,String requestedProfile) throws Exception {
+        boolean shop="SHOP".equals(requestedProfile);
         Path absolute=location.toAbsolutePath().normalize();
         if(absolute.getParent()==null || absolute.toString().contains(";")) throw new IllegalArgumentException("Invalid database path");
         Files.createDirectories(absolute.getParent());
@@ -27,25 +29,62 @@ final class Startup {
         Class.forName("org.apache.derby.iapi.jdbc.AutoloadedDriver");
         try(var channel=FileChannel.open(lockPath,CREATE,WRITE); var ignored=channel.lock()) {
             if(Files.exists(path,LinkOption.NOFOLLOW_LINKS)) {
-                try(var c=connect(path,false)) {validatePublished(c);}
+                try(var c=connect(path,false)) {
+                    if(requestedProfile!=null) {
+                        String actual=hasTable(c,"STORE_PROFILE")?profile(c):"GRADING";
+                        if(!requestedProfile.equals(actual))
+                            throw new IllegalStateException("The selected database belongs to a different store profile");
+                    }
+                    validatePublished(c);
+                }
                 return path.toRealPath();
             }
-            String signature="PDC-P2/bootstrap/1\n"+path;
+            String signature=(shop?"PDC-P2/shop-bootstrap/1":"PDC-P2/bootstrap/1")+"\n"+path;
+            LocalDate firstDay=LocalDate.now(BUSINESS_ZONE);
             if(Files.exists(owner)) {
-                if(!Files.readString(owner).equals(signature)) throw new IllegalStateException("Unknown bootstrap marker "+owner);
+                String stored=Files.readString(owner);
+                if(shop && stored.startsWith(signature+"\n"))
+                    firstDay=LocalDate.parse(stored.substring(signature.length()+1));
+                else if(shop || !stored.equals(signature)) throw new IllegalStateException("Unknown bootstrap marker "+owner);
             } else {
                 if(Files.exists(bootstrap)) throw new IllegalStateException("Unrecognized bootstrap "+bootstrap);
-                Files.writeString(owner,signature,CREATE_NEW);
+                Files.writeString(owner,signature+(shop?"\n"+firstDay:""),CREATE_NEW);
             }
-            try(Connection c=connect(bootstrap,!Files.exists(bootstrap))) {
-                c.setAutoCommit(false);
-                try {DemoData.resume(c); c.commit();}
-                catch(Exception | Error e) {c.rollback();throw e;}
-            } catch(Exception e) {throw new IllegalStateException("Bootstrap preserved at "+bootstrap+" ("+e.getMessage()+")",e);}
-            shutdown(bootstrap);
+            Path preparing=path.resolveSibling(path.getFileName()+".shop-preparing");
+            boolean ready=false;
+            if(shop && Files.exists(preparing) && Files.exists(bootstrap)) {
+                try(var c=connect(bootstrap,false)) {
+                    ready=hasTable(c,"STORE_PROFILE") && "SHOP".equals(profile(c));
+                } finally { shutdown(bootstrap); }
+                if(!ready) {
+                    // Only a private, never-published seed may be restarted. Preserve partial work for diagnosis.
+                    Path preserved=bootstrap.resolveSibling(bootstrap.getFileName()+".interrupted-"+UUID.randomUUID());
+                    publish(bootstrap,preserved);
+                    System.err.println("Interrupted private seed preserved at "+preserved);
+                }
+            }
+            if(!ready) {
+                try(Connection c=connect(bootstrap,!Files.exists(bootstrap))) {
+                    c.setAutoCommit(false);
+                    try {DemoData.resume(c,firstDay); c.commit();}
+                    catch(Exception | Error e) {c.rollback();throw e;}
+                } catch(Exception e) {throw new IllegalStateException("Bootstrap preserved at "+bootstrap+" ("+e.getMessage()+")",e);}
+                shutdown(bootstrap);
+                if(shop) {
+                    if(!Files.exists(preparing)) Files.createFile(preparing);
+                    try(Store privateStore=Store.privateSeedStore(bootstrap,firstDay)) {
+                        ShopDemo.populate(privateStore,firstDay);
+                        privateStore.transaction(Connection.TRANSACTION_SERIALIZABLE,c->
+                                Sql.update(c,"UPDATE store_profile SET purpose='SHOP' WHERE singleton_id=1"));
+                    } catch(Exception failure) {
+                        throw new IllegalStateException("Private shop initialization preserved at "+bootstrap,failure);
+                    }
+                }
+            }
             checkpoint.accept("BEFORE_PUBLISH");
             publish(bootstrap,path);
             Files.delete(owner);
+            if(shop)Files.deleteIfExists(preparing);
             try(var c=connect(path,false)) {validatePublished(c);}
             return path.toRealPath();
         }
@@ -82,7 +121,7 @@ final class Startup {
         try {
             var stage=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
             int schema=stage.get("SCHEMA_VERSION") instanceof Number n?n.intValue():0;
-            if((schema<1 || schema>4) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
+            if((schema<1 || schema>5) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
                     || !"READY".equals(stage.get("STAGE"))) throw new IllegalStateException("Incompatible or incomplete database");
             Set<String> tables=new HashSet<>();
             try(var rs=c.getMetaData().getTables(null,"APP","%",new String[]{"TABLE"})) {
@@ -104,10 +143,26 @@ final class Startup {
             if(schema<3)upgradeTransferEvidence(c);
             Sql.rows(c,"SELECT transfer_rolled_back_at FROM op_intent WHERE 1=0");
             if(schema<4)DocumentNumbers.upgrade(c);
+            if(schema<5) {
+                ensurePromotionSchema(c);
+                AfterSaleReviewSchema.create(c);
+                Sql.update(c,"CREATE TABLE store_profile(singleton_id INT PRIMARY KEY CHECK(singleton_id=1), purpose VARCHAR(12) NOT NULL)");
+                Sql.update(c,"INSERT INTO store_profile VALUES(1,'GRADING')");
+                Sql.update(c,"UPDATE seed_state SET schema_version=5 WHERE singleton_id=1 AND schema_version=4");
+            }
             if(Sql.count(c,"SELECT COUNT(*) FROM document d WHERE NOT EXISTS (SELECT 1 FROM document_number n WHERE n.internal_id=d.document_id)")!=0)
                 throw new IllegalStateException("Published document number is missing");
             c.commit();
         } catch(Exception e) {c.rollback();throw e;}
+    }
+    private static String profile(Connection c) throws SQLException {
+        return (String)Sql.one(c,"SELECT purpose FROM store_profile WHERE singleton_id=1").get("PURPOSE");
+    }
+    private static boolean hasTable(Connection c,String table) throws SQLException {
+        try(var tables=c.getMetaData().getTables(null,"APP",table,new String[]{"TABLE"})){return tables.next();}
+    }
+    static void ensurePromotionSchema(Connection c) throws SQLException {
+        if(!hasTable(c,"PRODUCT_CATEGORY")) PromotionScopeSchema.create(c);
     }
     static void upgradeTransferEvidence(Connection c) throws Exception {
         Sql.update(c,"ALTER TABLE op_intent ADD COLUMN transfer_rolled_back_at TIMESTAMP");

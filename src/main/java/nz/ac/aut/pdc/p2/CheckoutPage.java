@@ -9,7 +9,9 @@ import javax.swing.*;
 
 /** Checkout keeps the accepted quote and sale-line IDs until payment or cancellation. */
 final class CheckoutPage extends DeskForm {
-    private final JTextField search = field("sale.search", 10), qty = field("sale.qty", 4);
+    private final CheckoutSearch.Field search=named(new CheckoutSearch.Field(),"sale.search");
+    private final JTextField qty=field("sale.qty",4);
+    private final CheckoutSearch suggestions;
     private final JComboBox<Inventory.Product> products = named(new JComboBox<>(), "sale.product");
     private final JLabel stock = new JLabel(" "), validation = named(new JLabel(" "), "sale.validation");
     private final JLabel state = new StatePill(), amount = named(new JLabel(), "sale.amount");
@@ -42,18 +44,26 @@ final class CheckoutPage extends DeskForm {
         products.setRenderer(new DefaultListCellRenderer() {
             @Override public Component getListCellRendererComponent(JList<?> list,Object value,int index,boolean selected,boolean focus) {
                 JLabel label=(JLabel)super.getListCellRendererComponent(list,value,index,selected,focus);
-                if(value instanceof Inventory.Product p)label.setText(p.displayName(CheckoutPage.this.ui.isChinese())+"   ·   "+p.barcode());
+                if(value instanceof Inventory.Product p){
+                    boolean zh=CheckoutPage.this.ui.isChinese();
+                    label.setText(p.displayName(zh)+"  ·  "+p.barcode()+"  ·  ¥"+money(p.price())+"/"+p.displayUnit(zh)
+                            +"  ·  "+(zh?"在架 ":"On shelf ")+p.shelf());
+                }
                 return label;
             }
         });
+        suggestions=new CheckoutSearch(search,products.getRenderer(),p->{
+            updating=true;qty.setText("");products.setSelectedItem(p);updating=false;
+            recalculate();qty.requestFocusInWindow();
+        });
         add=action("sale.add","Add to basket","加入购物篮",this::addItem);
-        JButton find=action("sale.find","Find","查找",this::loadProducts);
+        JButton find=action("sale.find","Find","查找",suggestions::chooseHighlighted);
         for(JComponent c:List.of(search,products,qty,find,add)){
             int width=c==find||c==add?135:c==qty?74:c==products?206:172;
             c.setPreferredSize(new Dimension(width,38));
         }
         JPanel picker=new JPanel(new GridBagLayout());picker.setOpaque(false);
-        grid(picker,entry("Barcode or product name","商品名称或条码",search),0,0,2,1,0,10);
+        grid(picker,entry("Barcode, name or pinyin","条码、品名或拼音",search),0,0,2,1,0,10);
         grid(picker,find,2,0,1,0,8,10);
         grid(picker,entry("Product","商品",products),0,1,1,1,0,0);
         grid(picker,entry("Quantity","数量",qty),1,1,1,0,8,0);
@@ -131,9 +141,13 @@ final class CheckoutPage extends DeskForm {
         pageScroll.getVerticalScrollBar().setUnitIncrement(22);add(pageScroll,BorderLayout.CENTER);
         arrange();
         addComponentListener(new java.awt.event.ComponentAdapter(){@Override public void componentResized(java.awt.event.ComponentEvent e){arrange();}});
-        products.addActionListener(e->{if(!updating&&!posted)recalculate();});
+        products.addActionListener(e->{
+            if(updating||posted)return;
+            updating=true; qty.setText(""); updating=false;
+            suggestions.hide();recalculate();
+        });
         watch(qty,()->{if(!updating&&!posted)recalculate();});
-        search.addActionListener(e->loadProducts());
+        watch(search,()->{if(!updating&&!posted)filterProducts(true,null);});
         ui.language(this::render);reset(null,null);
     }
 
@@ -202,12 +216,19 @@ final class CheckoutPage extends DeskForm {
     void closePostedTarget(String id) { if (!posted && id.equals(target)) reset(null, null); }
     void refreshStock() { if (!posted) loadProducts(); }
     private void loadProducts() {
-        List<Inventory.Product> found = ui.inventory.products(ui.session(), search.getText());
-        String previous=selected()==null?"":selected().barcode();
+        String selectedCode=selected()==null?null:selected().barcode();
+        suggestions.catalog(ui.inventory.products(ui.session(),""));
+        filterProducts(false,selectedCode);
+    }
+    private void filterProducts(boolean edited,String retainedCode) {
+        var found=suggestions.matches(search.getText());
         updating=true;
-        products.removeAllItems();
-        for (var p : found) { products.addItem(p); if(p.barcode().equals(previous)) products.setSelectedItem(p); }
-        updating=false; recalculate();
+        if(edited)qty.setText("");
+        products.setModel(new DefaultComboBoxModel<>(found.toArray(Inventory.Product[]::new)));
+        products.setSelectedIndex(-1);
+        if(retainedCode!=null)for(var p:found)if(p.barcode().equals(retainedCode)){products.setSelectedItem(p);break;}
+        updating=false;
+        suggestions.display(found,edited);recalculate();
     }
     private Inventory.Product selected() { return (Inventory.Product)products.getSelectedItem(); }
     private void recalculate() {
@@ -254,7 +275,7 @@ final class CheckoutPage extends DeskForm {
     private void render() {
         if (commit==null) return;
         Inventory.Product p=selected();
-        stock.setText(p==null?ui.t("No matching product", "未找到商品"):ui.t("In warehouse (W)  ","仓库中（W） ")+p.warehouse()+
+        stock.setText(p==null?(products.getItemCount()==0?ui.t("No matching product", "未找到商品"):ui.t("Choose a product", "请选择商品")):ui.t("In warehouse (W)  ","仓库中（W） ")+p.warehouse()+
                 ui.t("      On shelf (S)  ","      货架可售（S） ")+p.shelf()+"      ¥ "+money(p.price())+" / "+p.displayUnit(ui.isChinese()));
         Object en=validation.getClientProperty("en"), zh=validation.getClientProperty("zh");
         validation.setText(en==null?" ":ui.t(en.toString(),zh.toString()));

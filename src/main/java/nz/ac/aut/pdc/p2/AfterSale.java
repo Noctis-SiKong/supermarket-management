@@ -12,7 +12,7 @@ import nz.ac.aut.pdc.supermarket.aftersale.SettlementContext;
 import static nz.ac.aut.pdc.p2.SalesDao.*;
 
 /** Applies exact-voucher admission, entitlement and settlement in separate authorized transactions. */
-public final class AfterSale {
+public final class AfterSale extends AfterSaleReview {
     public record Surrender(String lineId,String originalLineId,String kind,int quantity,boolean opened,boolean quality,
                             String reason,String disposition) {}
     public record Outgoing(String lineId,String barcode,int quantity,String qualityLineId) {}
@@ -36,8 +36,7 @@ public final class AfterSale {
     public record Quote(List<Allocation> allocations,List<Issue> issues,BigDecimal credit,BigDecimal refunds,BigDecimal outgoing,
                         BigDecimal net,String basis) {}
     public record ConfirmInput(String target,long version,Input input,String basis,boolean cashConfirmed) {}
-    private final Store store;
-    public AfterSale(Store store) { this.store=store; }
+    public AfterSale(Store store) { super(store); }
 
     private void create(Store.Tx tx,Input input) throws Exception {
         document(tx,"AFTERSALE","DRAFT",false,detail(input));
@@ -46,6 +45,7 @@ public final class AfterSale {
     public String saveDraft(Store.Session s,String id,long expected,Input input,String key) {
         id(id);
         return store.write(s,key,"AFTERSALE_SAVE",id,Map.of("version",expected,"input",input),tx->{
+            role(tx.actor(),"CLERK");
             if(expected==0) create(tx,input);
             else {
                 var row=SalesDao.draft(tx.c(),tx.actor(),id); match(version(row),expected);
@@ -138,6 +138,7 @@ public final class AfterSale {
         id(id);id(voucher);
         var chosen=List.copyOf(new TreeSet<>(selected));
         store.write(s,key,"VOUCHER_READ",id,Map.of("voucher",voucher,"selected",chosen),tx->{
+            role(tx.actor(),"CLERK");
             var c=tx.c();
             if(Sql.one(c,"select document_id from document where document_id=?",id).isEmpty()) create(tx,Input.empty());
             else SalesDao.draft(c,tx.actor(),id);
@@ -180,7 +181,10 @@ public final class AfterSale {
     }
 
     public Quote preview(Store.Session s,String id,long expected,Input input) {
-        return store.read(s,(c,a)->calculate(c,a,id,expected,input,Instant.now()));
+        return store.read(s,(c,a)->{
+            SalesDao.draft(c,a,id);
+            return calculate(c,a,id,expected,input,store.now());
+        });
     }
     /** Return draft line identifiers only. Existing voucher reads establish the eligible original barcodes. */
     List<String> matchingQualityLines(Store.Session session,String id,long expected,Input input,String barcode,int quantity) {
@@ -200,9 +204,9 @@ public final class AfterSale {
             return List.copyOf(matches);
         });
     }
-    private Quote calculate(Connection c,Store.Actor actor,String id,long expected,Input input,Instant now) throws Exception {
+    @Override Quote calculate(Connection c,Store.Actor actor,String id,long expected,Input input,Instant now) throws Exception {
         role(actor,"CLERK");
-        match(version(SalesDao.draft(c,actor,id)),expected);
+        match(version(documentFor(c,actor,id,false)),expected);
         require(!input.surrenders().isEmpty(),"Add a surrendered item / 请添加交回商品");
         var permitted=new HashMap<String,String>();
         for(var t:traces(c,id,actor.id())) for(var line:traceSet(t)) permitted.put(line,str(t,"SALE_ID"));
@@ -231,7 +235,8 @@ public final class AfterSale {
             var prev=remaining.get(o.lineId());
             int before=prev==null?o.remaining():prev.remaining();
             var beforeAmount=prev==null?o.remainingAmount():prev.remainingAmount();
-            require(l.quantity()<=before,"Insufficient original entitlement / 原行剩余额度不足");
+            require(l.quantity()<=before,"Insufficient original entitlement: "+l.quantity()+" requested, "+before+
+                    " available (¥"+beforeAmount+") / 原行剩余额度不足，申请 "+l.quantity()+" 件，剩余 "+before+" 件／¥"+beforeAmount);
             var view=new QuotaView(o.lineId(),o.quantity(),o.paid(),0,ZERO,0,ZERO,before,beforeAmount);
             var amount=new QuotaCalculator().allocate(l.quantity(),view,new SettlementContext(l.quantity()==before));
             var allocation=new Allocation(l,o,amount,before,beforeAmount,before-l.quantity(),beforeAmount.subtract(amount));
@@ -277,18 +282,36 @@ public final class AfterSale {
         return confirm(s,id,version,input,reviewed,cashConfirmed,key,null);
     }
     public String confirm(Store.Session s,String id,long version,Input input,Quote reviewed,boolean cashConfirmed,String key,String replaces) {
-        return post(s,new ConfirmInput(id,version,input,reviewed.basis(),cashConfirmed),key,replaces);
+        checkCounterHolder(s,id,key);
+        try {
+            return post(s,new ConfirmInput(id,version,input,reviewed.basis(),cashConfirmed),key,replaces);
+        } finally {
+            if(cashConfirmed)leaveCounter(s,id,key);
+        }
     }
     public String retry(Store.Session s,String canonical,String key) {
         var request=JsonCodec.tree(canonical);
         if(request.has("input") && request.has("version") && request.get("version").asInt()==1 && !request.has("basis")) request=request.required("input");
-        return post(s,JsonCodec.read(request.toString(),ConfirmInput.class),key,null);
+        var input=JsonCodec.read(request.toString(),ConfirmInput.class);
+        checkCounterHolder(s,input.target(),key);
+        return post(s,input,key,null);
     }
     private String post(Store.Session s,ConfirmInput input,String key,String replaces) {
         require(input.cashConfirmed(),"Verify settlement first / 请核对实际收退或零差结算");
         return store.write(s,key,"AFTERSALE_CONFIRM",input.target(),input,replaces,tx->{
             var c=tx.c();
-            var q=calculate(c,tx.actor(),tx.target(),input.version(),input.input(),tx.time().toInstant());
+            var header=documentFor(c,tx.actor(),tx.target(),false);
+            Quote q;
+            if("HANDOFF".equals(header.get("STATUS"))){
+                var claim=Sql.one(c,"select handoff_key from aftersale_application where document_id=? and application_version=?",tx.target(),input.version());
+                require(key.equals(claim.get("HANDOFF_KEY")),"Check the original handover / 请核对原柜台交接");
+                q=approvedQuote(c,tx.actor(),tx.target(),input.version(),input.input(),tx.time().toInstant());
+            } else {
+                // New financial requests cannot be prepared for DRAFT. Only an exact outstanding
+                // pre-migration request can reach the old settlement rule with that status.
+                require("DRAFT".equals(header.get("STATUS")),"An approved counter handover is required / 需先审核并接办");
+                q=calculate(c,tx.actor(),tx.target(),input.version(),input.input(),tx.time().toInstant());
+            }
             require(q.basis().equals(input.basis()),"Settlement changed. Preview again / 结算已变，请重新预览");
             var dispositions=new ArrayList<Map<String,Object>>();
             for(var a:q.allocations()) {

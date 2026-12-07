@@ -40,7 +40,7 @@ public class SalesLanguageTest {
             inventory.saveProduct(manager,Store.key(),new Inventory.ProductEdit(barcode,"新茶","盒",new BigDecimal("6.00"),null,3,
                     "Fresh tea","carton","新茶","盒"));
             assertEquals(q.basis(),after.preview(clerk,"AFTER-TEA",1,form).basis());
-            after.confirm(clerk,"AFTER-TEA",1,form,q,true,Store.key());
+            AfterSaleFixture.counter(after,clerk,manager,"AFTER-TEA",1,form,Store.key()).confirm();
             inventory.saveProduct(manager,Store.key(),new Inventory.ProductEdit(barcode,"当前商品","件",BigDecimal.ONE,null,4,
                     "Current catalog text","piece","当前商品","件"));
             var row=store.read(manager,(c,a)->Sql.one(c,"select * from replacement where line_id='ISSUE-TEA'"));

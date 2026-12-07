@@ -110,7 +110,7 @@ public class SalesDatabaseTest {
         var input=new AfterSale.Input(lines,List.of(new AfterSale.Outgoing("OUT-MIX","82000402",1,null)));
         var quote=after.preview(a,"AS-MIX",1,input);
         assertEquals(d("3.33"),quote.credit());assertEquals(d("6.67"),quote.refunds());assertEquals(d("-6.67"),quote.net());
-        String key=k();String receipt=after.confirm(a,"AS-MIX",1,input,quote,true,key);
+        String key=k();String receipt=AfterSaleFixture.counter(after,a,manager,"AS-MIX",1,input,key).confirm();
         assertTrue(db.read(manager,(c,actor)->SalesLedger.verify(c,"AFTERSALE_CONFIRM","AS-MIX",key,receipt)));
         assertEquals(1,count("select count(*) from money_entry where request_key=? and amount_signed=-6.67",key));
         assertEquals(2,count("select count(*) from loss_record k join doc_line l on k.source_line_id=l.line_id where l.document_id='AS-MIX'"));
@@ -132,7 +132,7 @@ public class SalesDatabaseTest {
     }
     private void interrupted(String fault,boolean posted) throws Exception {
         String target="AS-RECOVER",key=k();var input=cup(target,1,false);prepared(target,input);
-        var quote=after.preview(a,target,2,input);long prev=ordinal();
+        AfterSaleFixture.approve(after,a,manager,target,2,input);long prev=ordinal();
         db.close();
         Path log=path.resolveSibling("abrupt-exit.log");
         var child=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),"-Dfile.encoding=UTF-8",
@@ -142,7 +142,7 @@ public class SalesDatabaseTest {
         if(!child.waitFor(60,TimeUnit.SECONDS)){child.destroyForcibly();fail("Timed out at "+fault);}
         assertEquals(Files.readString(log),35,child.exitValue());
         login();
-        assertEquals(prev+(posted?1:0),ordinal());
+        assertEquals(prev+1+(posted?1:0),ordinal()); // the child first claimed the approved handoff
         assertEquals(posted?2:3,shelf("82000004"));
         assertEquals(1,count("select count(*) from read_trace where draft_id=?",target));
         assertEquals(posted?1:0,count("select count(*) from redemption where request_key=?",key));
@@ -150,15 +150,17 @@ public class SalesDatabaseTest {
         assertEquals(durable?1:0,count("select count(*) from op_intent where request_key=?",key));
         db.close();login();
         String use=durable?key:k();
-        if(!posted) assertEquals(input,after.draft(a,target).input());
+        if(!posted) assertEquals(input,after.application(a,target).input());
         String result=durable?after.retry(a,db.read(a,(c,actor)->(String)Sql.one(c,"select canonical_input from op_intent where request_key=?",key).get("CANONICAL_INPUT")),use)
-                :after.confirm(a,target,2,input,after.preview(a,target,2,input),true,use);
-        assertEquals(prev+1,ordinal());assertEquals(2,shelf("82000004"));assertEquals(1,count("select count(*) from money_entry where document_id=? and amount_signed=2",target));
+                :after.recoverUnprepared(a,target,after.counterPreview(a,target),true,use);
+        assertEquals(prev+2+(durable?0:1),ordinal());
+        assertEquals(2,shelf("82000004"));assertEquals(1,count("select count(*) from money_entry where document_id=? and amount_signed=2",target));
         assertTrue(db.read(a,(c,actor)->SalesLedger.verify(c,"AFTERSALE_CONFIRM",target,use,result)));
         var remaining=after.readOriginal(a,"AS-CHECK","SL-DEMO-01",List.of(),k()).get(0);
         assertEquals(1,remaining.remaining());assertEquals(d("8.00"),remaining.remainingAmount());
         var changed=new AfterSale.Input(List.of(new AfterSale.Surrender(target+"-IN","SL-DEMO-01","EXCHANGE",1,false,false,"顾客要求","不同去向")),input.outgoing());
-        refuses(()->after.confirm(a,target,2,changed,quote,true,use),"match");
+        var originalQuote=after.application(a,target).quote();
+        refuses(()->after.confirm(a,target,3,changed,originalQuote,true,use),"match");
         System.out.println("fault="+fault+" target="+target+" original="+key+" posted="+use+" receipt="+result);
     }
     @Test public void partialBusinessWriteRollsBackThenOriginalKeyPostsOnce() throws Exception{interrupted("PARTIAL",false);}
@@ -172,7 +174,7 @@ public class SalesDatabaseTest {
         var input=new AfterSale.Input(List.of(line),List.of(new AfterSale.Outgoing("OUT-Q","82000003",1,"IN-Q")));
         prepared("AS-Q",input);
         var quote=after.preview(a,"AS-Q",2,input);assertEquals(d("0.00"),quote.net());
-        String key=k();var receipt=after.confirm(a,"AS-Q",2,input,quote,true,key);
+        String key=k();var receipt=AfterSaleFixture.counter(after,a,manager,"AS-Q",2,input,key).confirm();
         assertEquals(1,count("select count(*) from money_entry where request_key=? and amount_signed=0",key));
         assertTrue(db.read(a,(c,actor)->SalesLedger.verify(c,"AFTERSALE_CONFIRM","AS-Q",key,receipt)));
         assertEquals(1,shelf("82000003"));
@@ -189,11 +191,11 @@ public class SalesDatabaseTest {
             String id="AS-"+outgoing.get(outgoing.size()-1).lineId();
             var input=new AfterSale.Input(List.of(returned),outgoing);
             prepared(id,input);
-            var validQuote=after.preview(a,id,2,validInput);
-            long before=ordinal(),shelfBefore=shelf("82000003"),travelBefore=shelf("82000004");
             String key=k();
             refuses(()->after.preview(a,id,2,input),"Quality exchange must pair");
-            refuses(()->after.confirm(a,id,2,input,validQuote,true,key),"Quality exchange must pair");
+            var counter=AfterSaleFixture.counter(after,a,manager,id,2,validInput,key);
+            long before=ordinal(),shelfBefore=shelf("82000003"),travelBefore=shelf("82000004");
+            refuses(()->after.confirm(a,id,counter.version(),input,counter.quote(),true,key),"approved handover");
             assertEquals(before,ordinal());
             assertEquals(0,count("select count(*) from doc_line where document_id=?",id));
             assertEquals(0,count("select count(*) from money_entry where document_id=?",id));
@@ -218,7 +220,7 @@ public class SalesDatabaseTest {
         assertEquals(start,ordinal());
         after.readOriginal(a,draft,"SL-2",List.of(),k());
         var quote=after.preview(a,draft,1,input);assertEquals(d("10.00"),quote.credit());assertEquals(d("2.00"),quote.net());
-        String key=k();after.confirm(a,draft,1,input,quote,true,key);
+        String key=k();AfterSaleFixture.counter(after,a,manager,draft,1,input,key).confirm();
         assertEquals(2,count("select count(*) from redemption where request_key=? and effect='CONSUME'",key));
         assertEquals(1,count("select count(*) from replacement where aftersale_id=? and quality_redemption_id is null",draft));
         assertEquals(1,count("select count(*) from money_entry where request_key=? and amount_signed=2",key));
@@ -226,9 +228,9 @@ public class SalesDatabaseTest {
 
     @Test public void reconciliationReconstructsReceiptTimeQuotasAndDetectsAnAlteredReceipt() throws Exception {
         String id="AS-ORIGINAL",key=k();var input=cup(id,1,false);prepared(id,input);
-        var result=after.confirm(a,id,2,input,after.preview(a,id,2,input),true,key);
+        var result=AfterSaleFixture.counter(after,a,manager,id,2,input,key).confirm();
         var second=cup("AS-LATER",1,true);prepared("AS-LATER",second);
-        after.confirm(a,"AS-LATER",2,second,after.preview(a,"AS-LATER",2,second),true,k());
+        AfterSaleFixture.counter(after,a,manager,"AS-LATER",2,second,k()).confirm();
         assertTrue(db.read(a,(c,actor)->SalesLedger.verify(c,"AFTERSALE_CONFIRM",id,key,result)));
         var changed=Store.JSON.readTree(result);
         ((com.fasterxml.jackson.databind.node.ObjectNode)changed.required("dispositions").get(0)).put("remainingAmount",999);
@@ -244,7 +246,7 @@ public class SalesDatabaseTest {
             if(quota){
                 var previous=cup("AS-PREVIOUS",1,true);prepared("AS-PREVIOUS",previous);
                 String previousKey=k();
-                after.confirm(a,"AS-PREVIOUS",2,previous,after.preview(a,"AS-PREVIOUS",2,previous),true,previousKey);
+                AfterSaleFixture.counter(after,a,manager,"AS-PREVIOUS",2,previous,previousKey).confirm();
                 assertEquals(1,count("select count(*) from redemption where request_key=? and original_sale_line_id='SL-DEMO-01' and amount=8",previousKey));
                 System.out.println("Preexisting redemption AS-PREVIOUS request="+previousKey+" consumed 1 unit / 8.00");
                 var left=cup("AS-L",1,true);var right=cup("AS-R",1,true);prepared("AS-L",left);prepared("AS-R",right);
@@ -254,7 +256,10 @@ public class SalesDatabaseTest {
                     assertEquals(1,q.allocations().get(0).beforeQuantity());assertEquals(d("8.00"),q.allocations().get(0).beforeMoney());
                     assertEquals(d("-8.00"),q.net());
                 }
-                first=()->after.confirm(a,"AS-L",2,left,q1,true,k());other=()->alt.confirm(peer,"AS-R",2,right,q2,true,k());
+                var leftCounter=AfterSaleFixture.counter(after,a,manager,"AS-L",2,left,k());
+                var peerManager=second.login("manager.demo","DemoManager26");
+                var rightCounter=AfterSaleFixture.counter(alt,peer,peerManager,"AS-R",2,right,k());
+                first=leftCounter::confirm;other=rightCounter::confirm;
             }else{
                 product("82000601","1.00",1);var l=List.of(new Sales.Item("SL-L","82000601",1));var r=List.of(new Sales.Item("SL-R","82000601",1));
                 var alt=new Sales(second);var q1=sales.quote(a,l);var q2=alt.quote(peer,r);

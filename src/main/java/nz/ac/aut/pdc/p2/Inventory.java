@@ -11,7 +11,11 @@ import static nz.ac.aut.pdc.p2.InventoryDao.*;
 /** Catalog, opening entries and transfers. The GUI submits a stable target and request key. */
 public final class Inventory {
     public record Product(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version,long warehouse,long shelf,
-                          String enName,String enUnit,String zhName,String zhUnit) {
+                          String enName,String enUnit,String zhName,String zhUnit,String categoryId) {
+        public Product(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version,long warehouse,long shelf,
+                       String enName,String enUnit,String zhName,String zhUnit) {
+            this(barcode,name,unit,price,zeroNote,version,warehouse,shelf,enName,enUnit,zhName,zhUnit,null);
+        }
         public Product(String barcode,String name,String unit,BigDecimal price,String zeroNote,long version,long warehouse,long shelf){
             this(barcode,name,unit,price,zeroNote,version,warehouse,shelf,null,null,null,null);
         }
@@ -56,8 +60,42 @@ public final class Inventory {
         public StockForm(String barcode,String position,int quantity){this(barcode,position,quantity,"");}
     }
     public record StockPreview(Product product,long warehouseAfter,long shelfAfter) {}
+    public record Category(String id,String en,String zh,long version) {
+        String display(boolean chinese) { return chinese ? zh : en; }
+    }
     private final Store store;
     public Inventory(Store store) { this.store=store; }
+
+    public List<Category> categories(Store.Session s) {
+        return store.read(s,(c,a)->{
+            role(a,"MANAGER","ADMIN");
+            List<Category> result=new ArrayList<>();
+            for(var row:Sql.rows(c,"SELECT * FROM product_category ORDER BY category_id"))
+                result.add(new Category(str(row,"CATEGORY_ID"),str(row,"NAME_EN"),str(row,"NAME_ZH"),number(row,"CONFIG_VERSION")));
+            return List.copyOf(result);
+        });
+    }
+
+    public String saveCategory(Store.Session s,String key,Category category) {
+        SalesDao.id(category.id());
+        text(category.en(),"Enter the English category name","请输入大类英文名");
+        text(category.zh(),"Enter the Chinese category name","请输入大类中文名");
+        require(category.en().length()<=128 && category.zh().length()<=128,"Use at most 128 characters per name","大类名称不能超过 128 个字符");
+        return store.write(s,key,"CATEGORY_SAVE",category.id(),category,tx->{
+            role(tx.actor(),"MANAGER","ADMIN");
+            String en=category.en().trim(),zh=category.zh().trim();
+            if(category.version()==0) {
+                require(Sql.one(tx.c(),"SELECT category_id FROM product_category WHERE category_id=?",category.id()).isEmpty(),
+                        "Category code already exists","大类编号已存在");
+                Sql.update(tx.c(),"INSERT INTO product_category(category_id,name_en,name_zh,config_version) VALUES(?,?,?,1)",
+                        category.id(),en,zh);
+            } else {
+                require(Sql.update(tx.c(),"UPDATE product_category SET name_en=?,name_zh=?,config_version=config_version+1 WHERE category_id=? AND config_version=?",
+                        en,zh,category.id(),category.version())==1,"Category changed. Reopen it","大类已更新，请重新打开");
+            }
+            return Store.json(Map.of("category",category.id(),"version",category.version()+1));
+        });
+    }
 
     Map<String,Product> productsByBarcode(Store.Session session,Collection<String> barcodes) {
         return store.read(session,(connection,actor)->InventoryDao.productsByBarcode(connection,barcodes));
@@ -66,28 +104,25 @@ public final class Inventory {
     public List<Product> products(Store.Session session,String query) {
         String search=query==null?"":query.trim();
         return store.read(session,(c,a)->{
-            List<Product> found=new ArrayList<>();
             var rows=search.matches("[0-9]{8,14}")
-                    ?Sql.rows(c,"SELECT * FROM PRODUCT WHERE BARCODE=?",search)
-                    :Sql.rows(c,"SELECT P.* FROM PRODUCT P WHERE LOCATE(?,P.BARCODE)>0 OR LOCATE(LOWER(?),LOWER(P.NAME))>0 OR EXISTS (SELECT 1 FROM PRODUCT_TEXT T WHERE T.BARCODE=P.BARCODE AND LOCATE(LOWER(?),LOWER(T.NAME))>0) OR CAST(? AS VARCHAR(256))='' ORDER BY P.BARCODE",search,search,search,search);
-            for(var r:rows)
-                found.add(product(c,r));
-            return List.copyOf(found);
+                    ?Sql.rows(c,"SELECT BARCODE FROM PRODUCT WHERE BARCODE=?",search)
+                    :Sql.rows(c,"SELECT P.BARCODE FROM PRODUCT P WHERE LOCATE(?,P.BARCODE)>0 OR LOCATE(LOWER(?),LOWER(P.NAME))>0 OR EXISTS (SELECT 1 FROM PRODUCT_TEXT T WHERE T.BARCODE=P.BARCODE AND LOCATE(LOWER(?),LOWER(T.NAME))>0) OR CAST(? AS VARCHAR(256))='' ORDER BY P.BARCODE",search,search,search,search);
+            List<String> codes=rows.stream().map(r->str(r,"BARCODE")).toList();
+            var batch=InventoryDao.productsByBarcode(c,codes);
+            return codes.stream().map(batch::get).toList();
         });
     }
     static Product product(Connection c,String barcode) throws Exception {
-        var r=Sql.one(c,"SELECT * FROM PRODUCT WHERE BARCODE=?",barcode);
-        require(!r.isEmpty(),"Unknown product: "+barcode,"未找到商品 "+barcode);
-        return product(c,r);
-    }
-    private static Product product(Connection c,Map<String,Object> r) throws Exception {
-        String b=str(r,"BARCODE");
-        var en=Sql.one(c,"SELECT NAME,UNIT FROM PRODUCT_TEXT WHERE BARCODE=? AND LOCALE_CODE='EN'",b);
-        var zh=Sql.one(c,"SELECT NAME,UNIT FROM PRODUCT_TEXT WHERE BARCODE=? AND LOCALE_CODE='ZH'",b);
-        return new Product(b,str(r,"NAME"),str(r,"UNIT"),(BigDecimal)r.get("SELLING_PRICE"),str(r,"ZERO_PRICE_NOTE"),
-                number(r,"CONFIG_VERSION"),Sql.balance(c,b,"W"),Sql.balance(c,b,"S"),str(en,"NAME"),str(en,"UNIT"),str(zh,"NAME"),str(zh,"UNIT"));
+        require(barcode!=null,"Choose a product","请选择商品");
+        Product found=InventoryDao.productsByBarcode(c,List.of(barcode)).get(barcode);
+        require(found!=null,"Unknown product: "+barcode,"未找到商品 "+barcode);
+        return found;
     }
     public String saveProduct(Store.Session session,String key,ProductEdit p) {
+        return saveProduct(session,key,p,null);
+    }
+    /** The old API retains existing membership. An explicit empty selection clears it. */
+    public String saveProduct(Store.Session session,String key,ProductEdit p,String categoryId) {
         require(p.barcode()!=null && p.barcode().matches("[0-9]{8,14}"),"Enter an 8–14 digit barcode","条码须为 8 至 14 位数字");
         text(p.name(),"Enter a product name","请输入商品名称");
         text(p.unit(),"Enter a package unit","请输入包装单位");
@@ -99,7 +134,8 @@ public final class Inventory {
         for(String unit:new String[]{p.enUnit(),p.zhUnit()})require(unit==null||unit.length()<=64,"Translated unit is limited to 64 characters","单位译名限 64 个字符");
         if(p.price().signum()==0) text(p.zeroNote(),"Explain the zero price or gift","请填写赠品或零价说明");
         Object input=p.hasTranslations()?p:new OriginalProductEdit(p.barcode(),p.name(),p.unit(),p.price(),p.zeroNote(),p.version());
-        return store.write(session,key,"PRODUCT_SAVE",p.barcode(),input,tx->{
+        Object confirmed=categoryId==null?input:Map.of("product",input,"category",categoryId);
+        return store.write(session,key,"PRODUCT_SAVE",p.barcode(),confirmed,tx->{
             role(tx.actor(),"MANAGER","ADMIN");
             if(p.version()==0) {
                 require(Sql.one(tx.c(),"SELECT BARCODE FROM PRODUCT WHERE BARCODE=?",p.barcode()).isEmpty(),"Barcode already exists","条码已存在");
@@ -109,6 +145,14 @@ public final class Inventory {
                 int changed=Sql.update(tx.c(),"UPDATE PRODUCT SET CONFIG_VERSION=CONFIG_VERSION+1,NAME=?,UNIT=?,SELLING_PRICE=?,ZERO_PRICE_NOTE=? WHERE BARCODE=? AND CONFIG_VERSION=?",
                         p.name(),p.unit(),p.price(),p.zeroNote(),p.barcode(),p.version());
                 require(changed==1,"Product details have changed. View the current values","商品资料已更新，请查看当前值");
+            }
+            if(categoryId!=null){
+                Sql.update(tx.c(),"DELETE FROM product_category_member WHERE barcode=?",p.barcode());
+                if(!categoryId.isEmpty()){
+                    require(!Sql.one(tx.c(),"SELECT category_id FROM product_category WHERE category_id=?",categoryId).isEmpty(),
+                            "Category unavailable","所选商品大类不可用");
+                    Sql.update(tx.c(),"INSERT INTO product_category_member(barcode,category_id) VALUES(?,?)",p.barcode(),categoryId);
+                }
             }
             if(p.hasTranslations()){
                 Sql.update(tx.c(),"DELETE FROM PRODUCT_TEXT WHERE BARCODE=?",p.barcode());

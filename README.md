@@ -2,6 +2,20 @@
 
 This Java 17 desktop application runs a single store with warehouse and shelf inventory, checkout, receiving, after-sales and authorized reversals. The Swing interface opens in English. The language selector also works before sign-in.
 
+## Start the local development version on Windows
+
+Use a full JDK 17 or later. From the project directory, choose the store you want. Each launcher prints the actual executable, SHA-256 and database directory. The window title identifies the store and the database label on the login form shows its full path on hover.
+
+| Entry | Default database | First launch |
+| --- | --- | --- |
+| `run-demo.cmd` | `data/p2-shop` | 30 products, receipt queues, return applications, payments, activities and unused customer vouchers for hands-on practice |
+| `run-grading.cmd` | `data/p2-grading` | Four grading products and the independent original cup sale |
+| `run.cmd --db "path-to-existing-store"` | Exact directory supplied | Reopens the original data, including stores created before this revision. The original no-argument entry still uses `data/p2-store` |
+
+Use an unused directory with `run-demo.cmd --db ".\data\another-shop"` to start a fresh practice copy. Use the same directory to continue after closing. Source builds use `.\mvnw.cmd -B --no-transfer-progress -DskipTests package`. The executable is `target/supermarket-management-2.0.0-jar-with-dependencies.jar`. The current development workflow and test status are documented separately from the December freeze. [Practice accounts, vouchers and upload materials](test-cases/README.md) · [Post-freeze business changes](docs/p2/Shop_Practice_Revision.md)
+
+For the revised grading exchange, clerk A reads B's voucher `SL-DEMO-01`, enters one returned cup and one travel cup, then submits the application. Sign in as the manager to review and approve it. Sign back in as A to begin the handover, collect 2.00 and confirm the exchange. The earlier cloth approval and tissue sale use the same four-product grading database.
+
 ## Start the frozen Windows version
 
 P2 development is on `p2/development`. To reproduce the Windows version frozen on 7 December 2026, clone the repository using GitHub's **Code** menu, then open PowerShell in the clone. The tag below identifies freeze record `a1c3633`.

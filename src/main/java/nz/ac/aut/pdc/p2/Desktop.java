@@ -28,6 +28,7 @@ public final class Desktop extends JFrame {
         } catch (java.io.IOException unavailable) { problem.printStackTrace(System.err); }
     }
     private final Store store;
+    private final boolean shopProfile;
     private Store.Session session;
     private Store.Actor actor;
     final Sales sales;
@@ -52,15 +53,15 @@ public final class Desktop extends JFrame {
     private final JLabel status = new JLabel(" ");
     private String noticeEn = " ", noticeZh = " ";
     private String currentPage;
-    private final java.util.Set<String> unresolved = new java.util.HashSet<>();
 
     public static void main(String[] args) {
-        Path path = Path.of("data", "p2-store");
-        if (args.length == 2 && args[0].equals("--db")) path = Path.of(args[1]);
-        else if (args.length != 0) throw new IllegalArgumentException("Usage: java -jar supermarket.jar [--db DIRECTORY]");
-        final Path chosen = path.toAbsolutePath().normalize();
+        var launch=StoreLaunch.parse(args);
+        Path chosen=launch.directory();
         try {
-            Store store = Store.open(chosen);
+            System.out.println("P2 desktop | "+StoreLaunch.executable());
+            System.out.println("Opening database: "+chosen);
+            Store store=Store.open(chosen,launch.requestedProfile());
+            System.out.println("Store purpose: "+store.purpose());
             SwingUtilities.invokeLater(() -> {
                 installTheme();
                 Desktop frame = new Desktop(store);
@@ -103,6 +104,7 @@ public final class Desktop extends JFrame {
 
     Desktop(Store store) {
         this.store = store;
+        this.shopProfile = "SHOP".equals(store.purpose());
         this.sales = new Sales(store);
         this.after = new AfterSale(store);
         this.inventory = new Inventory(store);
@@ -217,7 +219,8 @@ public final class Desktop extends JFrame {
         noticeBar.add(dismiss, BorderLayout.EAST);
         root.add(noticeBar, BorderLayout.SOUTH);
         language(() -> {
-            setTitle(t("Supermarket · Store workspace", "超市货物管理系统 · 门店工作台"));
+            setTitle(shopProfile?t("Supermarket · Shop practice","超市货物管理系统 · 门店试用库"):
+                    t("Supermarket · Grading store","超市货物管理系统 · 评分库"));
             status.setText(t(noticeEn, noticeZh));
             status.setToolTipText(status.getText());
         });
@@ -337,6 +340,12 @@ public final class Desktop extends JFrame {
         });
         DeskForm.primary(login); login.setName("login");
         g.gridy++; g.insets = new Insets(12, 16, 10, 16); sheet.add(login, g);
+        JLabel location=new JLabel();
+        location.setForeground(DeskForm.MUTED);
+        location.setFont(location.getFont().deriveFont(12f));
+        language(()->location.setText((shopProfile?t("Shop practice","门店试用库"):t("Grading store","评分库"))+" · "+store.path.getFileName()));
+        location.setToolTipText(store.path.toString());
+        g.gridy++;sheet.add(location,g);
         center.add(sheet); add(center, BorderLayout.CENTER);
         getRootPane().setDefaultButton(login);
         revalidate(); repaint(); SwingUtilities.invokeLater(user::requestFocusInWindow);
@@ -376,7 +385,7 @@ public final class Desktop extends JFrame {
         navigation.put(id, b); deck.add(panel, id);
     }
     void showPage(String id) {
-        if (!unresolved.isEmpty() && !id.equals("recovery") && !id.equals("history")) {
+        if (recoveryPage.requiresReconciliation() && !id.equals("recovery") && !id.equals("history")) {
             if (workAreas != null) workAreas.select(currentPage);
             message("Posting result awaiting confirmation. Query the original operation.", "入账结果待确认，请查询原操作结果。");
             return;
@@ -391,9 +400,6 @@ public final class Desktop extends JFrame {
         });
         if (id.equals("history")) historyPage.refresh();
         if (id.equals("checkout")) checkout.refreshStock();
-    }
-    void resolution(String target, boolean pending) {
-        if (pending) unresolved.add(target); else unresolved.remove(target);
     }
     public void showMovements(String barcode) { showPage("history"); historyPage.movements(barcode); }
     void documentAction(String id, boolean correction) {
@@ -415,7 +421,7 @@ public final class Desktop extends JFrame {
     private void logout() {
         if(inventoryPage!=null){inventoryPage.endSession();inventoryPage=null;}
         store.logout(session);
-        session = null; actor = null; checkout = null; afterPage = null; unresolved.clear();
+        session = null; actor = null; checkout = null; afterPage = null; recoveryPage = null;
         loginPage();
     }
     private void closeApplication() {
