@@ -1,26 +1,86 @@
-# Supermarket Management System
+# Supermarket Management System (P2)
 
-This Java 17 desktop application runs a single store with warehouse and shelf inventory, checkout, receiving, after-sales and authorized reversals. The Swing interface opens in English. The language selector also works before sign-in.
+A single-store desktop management application built for the PDC course project. It combines warehouse and shelf inventory control, counter checkout with dynamic promotions, versioned after-sales returns and exchanges, authorized reversals, and crash-safe financial recovery on top of an embedded relational ledger.
 
-## Start the local development version on Windows
+## Technology Stack
 
-Use a full JDK 17 or later. From the project directory, choose the store you want. Each launcher prints the actual executable, SHA-256 and database directory. The window title identifies the store and the database label on the login form shows its full path on hover.
+- **Runtime & Build:** Java 17+, Maven Wrapper (`mvnw.cmd` / `mvnw`), fat JAR packaging (`target/supermarket-management-2.0.0-jar-with-dependencies.jar`)
+- **Desktop UI:** Java Swing with FlatLaf (`FlatLightLaf`) and live English / Chinese switching (including before sign-in)
+- **Persistence:** Apache Derby Embedded (single-store ACID transactions, serializable ledger commits, and crash recovery) and Jackson JSON snapshots
+- **Domain Foundation:** Inherits the P1 core pricing, promotion precedence, cent-level allocation, and inventory dependency rules ([P1 index](docs/p1/README.md), commit `ca0aa0a`)
 
-| Entry | Default database | First launch |
+## Project Directory Structure
+
+```text
+Project/
+├── pom.xml                   # Maven configuration, dependencies (Derby, Jackson, FlatLaf), and fat-JAR build
+├── mvnw / mvnw.cmd           # Maven Wrapper scripts for reproducible builds
+├── run.cmd                   # Windows launcher (prints JAR SHA-256, DB path, and store purpose)
+├── run.command / run.sh      # macOS and Linux launcher scripts (native desktop verification pending)
+├── README.md                 # Repository overview, quick start, and documentation index (this file)
+├── FEATURES.md               # Detailed English functional specification and role permission matrix
+├── src/
+│   ├── main/                 # Java 17 domain, service, Derby persistence, and Swing UI source code
+│   └── test/                 # JUnit 4 test suites and automated Swing GUI verification drivers
+├── test-cases/               # Technical test manual (README.md), 26-item catalog.tsv, and sample PNG images
+├── data/                     # Local Derby Embedded store directories (e.g., p2-shop, p2-grading)
+├── docs/
+│   ├── p1/                   # Inherited P1 console baseline, logs, and interface contracts
+│   └── p2/                   # Approved English design specs (Spec, PRD, ERD, Shared Boundaries) & Delivery.md
+└── scripts/                  # PowerShell and Python verification helpers (verify-p2.ps1, etc.)
+```
+
+## Core Features Overview
+
+For full workflow details, business rules, and the complete role permission matrix, see **[FEATURES.md](FEATURES.md)**.
+
+| Workspace | Primary Capabilities | Visible To |
 | --- | --- | --- |
-| `run-demo.cmd` | `data/p2-shop` | 30 products, receipt queues, return applications, payments, activities and unused customer vouchers for hands-on practice |
-| `run-grading.cmd` | `data/p2-grading` | Four grading products and the independent original cup sale |
-| `run.cmd --db "path-to-existing-store"` | Exact directory supplied | Reopens the original data, including stores created before this revision. The original no-argument entry still uses `data/p2-store` |
+| **Checkout** | Real-time search (EN/ZH, barcode, pinyin, initials), live basket preview, automatic best-offer promotion selection | Clerk, Manager |
+| **After-sales** | Traced voucher lookup, versioned return/exchange submission with photos, manager review, counter handover & entitlement tracking | Clerk, Manager, Admin |
+| **Inventory** | Goods receipts (multi-image & correction roundtrip), shelf transfer/opening stock, product & category catalog, stock loss/disposition, whole-document reversal | Clerk (receipts/transfer), Manager, Admin |
+| **Promotions** | Time-bounded percent/fixed offers with explicit barcode, category, or whole-store dynamic scopes | Manager, Admin |
+| **History** | Personal or storewide document audit trail and product stock movements (latest 50 rows by default or exact-barcode trace) | Clerk (personal docs), Manager, Admin |
+| **Check payments** | Personal payment/refund history lookup and interrupted financial-operation reconciliation (duplicate-posting guard) | Clerk, Manager, Admin |
 
-Use an unused directory with `run-demo.cmd --db ".\data\another-shop"` to start a fresh practice copy. Use the same directory to continue after closing. Source builds use `.\mvnw.cmd -B --no-transfer-progress -DskipTests package`. The executable is `target/supermarket-management-2.0.0-jar-with-dependencies.jar`. The current development workflow and test status are documented separately from the December freeze. [Practice accounts, vouchers and upload materials](test-cases/README.md) · [Post-freeze business changes](docs/p2/Shop_Practice_Revision.md)
+**Role Summary:** **Clerk** operates checkout, counter after-sales submission/handover, shelf transfers, and returned receipt corrections. **Manager** additionally approves goods receipts and after-sales applications, registers opening stock/loss, manages products/categories/promotions, and views storewide history and movements. **Administrator** oversees storewide documents, product/category configuration, promotions, loss registration corrections, and authorized whole-document reversals without operating the checkout counter.
 
-For the revised grading exchange, clerk A reads B's voucher `SL-DEMO-01`, enters one returned cup and one travel cup, then submits the application. Sign in as the manager to review and approve it. Sign back in as A to begin the handover, collect 2.00 and confirm the exchange. The earlier cloth approval and tissue sale use the same four-product grading database.
+## Start the Local Development Version on Windows
 
-## Start the frozen Windows version
+Double-click [run.cmd](run.cmd) to open the 30-product shop practice store. A full JDK 17 or later is required. For grading or an isolated database, run the same launcher from PowerShell in `Project/`. It prints the executable path, SHA-256 digest, and database directory (also shown on hover over the login form's database label).
 
-P2 development is on `p2/development`. To reproduce the Windows version frozen on 7 December 2026, clone the repository using GitHub's **Code** menu, then open PowerShell in the clone. The tag below identifies freeze record `a1c3633`.
+| Entry Command | Default Database | Initial Profile |
+| --- | --- | --- |
+| `.\run.cmd` | `data/p2-shop` | **SHOP** — 30 products, 6 receipt queues, 4 after-sales states + 2 unused vouchers, 3 promotions, and manager sample sale |
+| `.\run.cmd --grading` | `data/p2-grading` | **GRADING** — 4 grading products, pending cloth receipt (`RCV-DEMO-01`), and historical cup sale (`SALE-DEMO-01`) |
+| `.\run.cmd --db "path-to-store"` | Exact directory supplied | Reopens an existing store with its saved data (e.g., `.\run.cmd --db ".\data\p2-store"`) |
+| `.\run.cmd --demo --db ".\data\test-run-1"` | New isolated directory | Creates a clean **SHOP** practice copy without touching `data/p2-shop` |
 
-Use the `p2/development` branch to read the development records published after the freeze.
+Source builds use:
+
+```powershell
+.\mvnw.cmd -B --no-transfer-progress -DskipTests package
+```
+
+The packaged executable is `target/supermarket-management-2.0.0-jar-with-dependencies.jar`.
+
+## Built-in Seeded Test Accounts
+
+The system ships with five built-in seeded test accounts (`clerk.trial` is seeded in the **SHOP** profile; the other four exist in both **SHOP** and **GRADING**):
+
+| Username | Password | Role | Quick Starting Point |
+| --- | --- | --- | --- |
+| `manager.demo` | `DemoManager26` | Manager | Goods receipt approval, after-sales review, **Check payments** (`3.00`), **History → Product movements** |
+| `clerk.a` | `DemoClerkA26` | Clerk | Checkout, **After-sales** (`SL-SHOP-05`/`06` or `SL-DEMO-01`), **My corrections**, personal payments |
+| `clerk.b` | `DemoClerkB26` | Clerk | Personal payments including historical cup sale `SALE-DEMO-01` (`16.00`) |
+| `clerk.trial` | `DemoTrial26` | Clerk | Initially empty personal payments in **SHOP** (boundary-guard testing) |
+| `admin.demo` | `DemoAdmin26` | Administrator | Storewide history, product/category configuration, loss correction, authorized reversals |
+
+For the complete technical test manual—including step-by-step checklists, barcodes, voucher IDs, and sample images—see **[test-cases/README.md](test-cases/README.md)**.
+
+## Start the Frozen Windows Version
+
+P2 development continues on `p2/development`. To reproduce the Windows freeze from 7 December 2026 (freeze record `a1c3633`), run in PowerShell:
 
 ```powershell
 git fetch origin --tags
@@ -28,24 +88,14 @@ git switch --detach p2/windows-freeze-20261207
 .\run.cmd
 ```
 
-A full JDK 17 or later is required. On the first launch in a fresh clone, the Maven Wrapper downloads the build dependencies and builds the executable JAR. The JAR includes Derby Embedded, Jackson and the FlatLaf Swing theme. For subsequent launches, double-click **run.cmd**. The repository also includes **run.command** for macOS and `sh run.sh` for Linux. Native desktop verification on those platforms is pending.
+On first launch in a fresh clone, the Maven Wrapper downloads dependencies and builds the fat JAR. In the frozen checkout, the default database is `data/p2-store`; pass `.\run.cmd --db ".\data\another-store"` for a clean copy, or run `java -jar target/supermarket-management-2.0.0-jar-with-dependencies.jar`.
 
-The first launch creates a demonstration database at `data/p2-store`. Close the window normally and reopen from the same directory to continue with the original documents, stock and payments. For a fresh example, run `.\run.cmd --db ".\data\another-store"` with an unused path. The packaged entry is `java -jar target/supermarket-management-2.0.0-jar-with-dependencies.jar`.
+## Verification and Documentation Index
 
-## Grading accounts
-
-| Username | Demo password | Role and first task |
-| --- | --- | --- |
-| manager.demo | DemoManager26 | Manager. In **Inventory → Goods receipts**, open the pending delivery of four pieces of Qinghe cotton cloth and approve it. |
-| clerk.a | DemoClerkA26 | Clerk A. In **Checkout**, sell two packs of Qinghe tissues using barcode `82000001`. |
-| clerk.b | DemoClerkB26 | Clerk B. In personal history, find the seeded sale of two Qingwan drinking cups for CNY 16.00. |
-| admin.demo | DemoAdmin26 | Administrator. Inspect storewide documents, loss corrections and authorized reversals. |
-
-For the continuous grading route, use one database. After the manager approves the cloth, Clerk A sells the tissues, notes the sale number, closes the application and reopens it to find the CNY 8.00 payment in personal history. Still signed in as A, use the customer's voucher for Clerk B's cup sale (`SALE-DEMO-01`) to exchange one drinking cup for a travel cup. The additional payment is CNY 2.00. The seeded cup sale is dated the day before database creation in Asia/Shanghai, and its eligibility follows the real calendar. [Step-by-step grading route and starting stock](docs/p2/Project_PRD.md#23-three-step-grading-route-in-the-same-database)
-
-## Verification and project history
-
-- **Repeat the freeze checks.** The freeze record gives the Windows commands for the receiving desk and original-image viewer, the tested JAR digest and the two passing stage logs. It identifies the earlier executable used for the full JUnit and business-route runs. [Freeze record and reproduction steps](docs/p2/Delivery.md)
-- **Run the broader suite.** From the repository root in PowerShell on Windows, run `.\scripts\verify-p2.ps1` to build, run JUnit and exercise a packaged close and reopen. Add `-Gui` to run the Swing acceptance routes in an interactive desktop session. Pass `-Offline` once the Wrapper and dependencies are cached.
-- **Review the design and development evidence.** The P2 index registers the four approved English design documents and their SHA-256 values. The delivery record connects human review to the implementation commits and observed results. [Design index](docs/p2/README.md) · [Development decisions and evidence](docs/p2/Delivery.md#development-decisions-and-evidence)
-- The P1 console, historical JSON work and original demonstration remain available through the [P1 index](docs/p1/README.md). Its delivery commit is `ca0aa0a`.
+- **[FEATURES.md](FEATURES.md)** — Detailed module-by-module functional specification, role permission matrix, and SHOP vs. GRADING comparison.
+- **[test-cases/README.md](test-cases/README.md)** — Technical QA checklist covering all 6 workspaces, grading route, seeded vouchers, and bundled test assets.
+- **[docs/p2/README.md](docs/p2/README.md)** — Official P2 design index (Spec v1.1, PRD v1.1, ERD v1.0, Shared Boundaries v1.0 and SHA-256 digests).
+- **[docs/p2/Shop_Practice_Revision.md](docs/p2/Shop_Practice_Revision.md)** — Post-freeze business and schema changes (schemas 5–6).
+- **[docs/p2/Delivery.md](docs/p2/Delivery.md)** — Verification status, independent Windows audit results, freeze evidence, and reproduction commands.
+- **[docs/p2/Project_PRD.md](docs/p2/Project_PRD.md#23-three-step-grading-route-in-the-same-database)** — Continuous three-step grading route and starting balances.
+- **Automated Verification Suite:** Run `.\scripts\verify-p2.ps1` in PowerShell to build, run JUnit, and exercise a packaged close/reopen cycle (add `-Gui` for interactive Swing routes; add `-Offline` when dependencies are cached).
