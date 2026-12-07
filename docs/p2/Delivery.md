@@ -1,6 +1,6 @@
 # Running and verifying P2
 
-Current local development has a separate [shop practice and counter handover record](Shop_Practice_Revision.md).
+The Windows counter revision has a local [verification report and review evidence](evidence/counter-revision/README.md). Its business rules are recorded in the [shop practice and counter handover revision](Shop_Practice_Revision.md).
 
 ## Frozen Windows candidate · 2026-12-07
 
