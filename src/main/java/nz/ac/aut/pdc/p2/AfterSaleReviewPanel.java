@@ -7,7 +7,7 @@ import javax.swing.*;
 
 /** A manager can review a submitted version; only its clerk can reach the counter action. */
 final class AfterSaleReviewPanel extends DeskForm {
-    private enum Stage {
+    enum Stage {
         IN_REVIEW("Awaiting review","待审核"), APPROVED("Approved · awaiting counter","已批准待柜台办理"),
         DECLINED("Declined","未获批准"), HANDOFF("Counter handover","柜台接办中"), CONFIRMED("Completed","已完成"),
         VOIDED("Reversed","已冲销");
@@ -43,7 +43,7 @@ final class AfterSaleReviewPanel extends DeskForm {
         });
         find.add(entry("Status","状态",filter));
         find.add(action("after.application.refresh","Refresh list","刷新列表",this::refresh));
-        choices.setPrototypeDisplayValue("After-sales-20261207-1000");find.add(entry("Applications","申请单",choices));
+        choices.setPrototypeDisplayValue("AS-20261207-000001");find.add(entry("Applications","申请单",choices));
         find.add(action("after.application.select","Open selection","打开所选申请",()->{
             if(choices.getSelectedItem()!=null)open((String)choices.getSelectedItem());
         }));
@@ -172,7 +172,7 @@ final class AfterSaleReviewPanel extends DeskForm {
                 .append(ui.t("Version ","申请版本 ")).append(app.version()).append('\n');
         text.append(ui.t("Submitted by ","申请人 ")).append(app.submittedBy()).append(" · ").append(app.submittedAt()).append('\n');
         if(app.reviewedBy()!=null)text.append(ui.t("Reviewed by ","审核人 ")).append(app.reviewedBy()).append(" · ").append(app.reviewedAt())
-                .append("  ").append(app.reason()).append('\n');
+                .append("  ").append(ui.practiceNotes.review(app.id(),app.version(),app.reason(),ui.isChinese())).append('\n');
         var quote=app.quote();
         for(var row:quote.allocations()){
             var original=row.original();var line=row.line();
@@ -181,7 +181,8 @@ final class AfterSaleReviewPanel extends DeskForm {
                     .append(ui.t(" · Paid ¥"," · 原行实付 ¥")).append(money(original.paid())).append('\n')
                     .append(line.kind().equals("REFUND")?ui.t("Return ","退货 "):ui.t("Exchange ","换货 "))
                     .append(line.quantity()).append(ui.t(" · Value ¥"," · 核销 ¥")).append(money(row.amount())).append(" · ")
-                    .append(line.reason()).append(" · ").append(line.disposition()).append('\n');
+                    .append(ui.practiceNotes.reason(app.id(),line.lineId(),line.reason(),ui.isChinese())).append(" · ")
+                    .append(ui.practiceNotes.disposition(app.id(),line.lineId(),line.disposition(),ui.isChinese())).append('\n');
         }
         for(var issue:quote.issues())text.append(ui.t("Replacement ","换出 ")).append(issue.displayName(ui.isChinese()))
                 .append(" × ").append(issue.line().quantity()).append(" · ¥").append(money(issue.amount())).append('\n');

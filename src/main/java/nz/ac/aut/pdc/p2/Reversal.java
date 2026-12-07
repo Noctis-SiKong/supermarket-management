@@ -16,6 +16,7 @@ public final class Reversal {
             String source=document==null?"":number.apply(document);
             String location="W".equals(position)?(chinese?"在仓":"warehouse"):(chinese?"在架":"shelf");
             return switch(type){
+                case "COUNTER_HANDOFF" -> (chinese?"售后柜台已接办，原销售额度正在使用中：":"Sale entitlement is held by the counter for after-sale ")+source;
                 case "AFTERSALE" -> (chinese?"原销售单仍有关联售后 ":"Related after-sale is still effective: ")+source;
                 case "CORRECTION" -> (chinese?"报损修正仍有效 ":"Related loss correction is still effective: ")+source;
                 case "OUTFLOW" -> chinese?barcode+" 的"+location+"库存随后减少 "+quantity+" 件，来源 "+source:barcode+" had a later "+location+" outflow of "+quantity+" units on "+source;
@@ -34,7 +35,7 @@ public final class Reversal {
         var rev=Sql.one(c,"SELECT R.* FROM REVERSAL R JOIN DOCUMENT O ON O.DOCUMENT_ID=R.TARGET_DOCUMENT_ID JOIN DOCUMENT D ON D.DOCUMENT_ID=R.DOCUMENT_ID JOIN ACCOUNT A ON A.ACCOUNT_ID=R.AUTHORIZED_BY WHERE (R.TARGET_DOCUMENT_ID=? OR R.DOCUMENT_ID=?) AND O.STATUS='VOIDED' AND D.STATUS='CONFIRMED' AND A.ROLE IN ('MANAGER','ADMIN')",candidate,candidate);
         if(rev.isEmpty())return false;
         String orig=str(rev,"TARGET_DOCUMENT_ID"),reverse=str(rev,"DOCUMENT_ID");
-        if(SalesLedger.blockSale(c,orig)!=null)return false;
+        if(SalesLedger.hasEffectiveAfterSale(c,orig))return false;
         var oldStock=moves(c,orig);var revStock=moves(c,reverse);
         if(oldStock.size()!=revStock.size())return false;
         for(var old:oldStock) if(revStock.stream().filter(r->Objects.equals(r.get("REVERSE_OF_ID"),old.get("STOCK_ENTRY_ID"))
@@ -59,6 +60,8 @@ public final class Reversal {
                 "Choose an effective original document","请选择已生效的原单");
         var lines=Sql.rows(c,"SELECT * FROM DOC_LINE WHERE DOCUMENT_ID=? ORDER BY LINE_ID",id);
         var stock=moves(c,id);var blockers=new LinkedHashSet<Obstacle>();
+        for(String handoff:SalesLedger.activeHandoffs(c,id))
+            blockers.add(new Obstacle("COUNTER_HANDOFF",handoff,null,null,0));
         var claims=Sql.rows(c,"SELECT DISTINCT R.AFTERSALE_ID FROM REDEMPTION R JOIN DOC_LINE L ON L.LINE_ID=R.ORIGINAL_SALE_LINE_ID WHERE L.DOCUMENT_ID=? AND R.EFFECT='CONSUME'",id);
         for(var claim:claims){
             String aftersale=str(claim,"AFTERSALE_ID");

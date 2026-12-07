@@ -29,7 +29,7 @@ The project keeps the executable demonstration under `target/oil-ui-demo/oil-pre
 
 ## Replay or return to the reviewed checkout
 
-Double-click the ordinary project launcher to use layout A. Double-click [preview.cmd](preview.cmd) to open layout B alongside it. The demo launcher uses the packaged candidate under `target/oil-ui-demo` and the dedicated `target/oil-ui-demo/play-store` database. When the package is missing, the launcher points back to these rebuild instructions. The equivalent project-root command is below.
+Double-click the ordinary project launcher to use layout A. To replay the historical layout B, run the following command from the project root. It opens the archived candidate with its own database. If the candidate JAR is missing, use the rebuild instructions below.
 
 ```powershell
 java -jar .\target\oil-ui-demo\oil-preview.jar --db .\target\oil-ui-demo\play-store

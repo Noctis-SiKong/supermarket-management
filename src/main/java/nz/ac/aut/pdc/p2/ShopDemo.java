@@ -9,8 +9,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import nz.ac.aut.pdc.supermarket.promotion.Promotion;
 
-/** Populates only the unpublished manual-practice store using the same business services as the desk. */
+/** Populates the manual-practice store using the same business services as the desk. */
 final class ShopDemo {
+    private static final String MANAGER_SALE_KEY=DemoData.seedKey("SHOP-MANAGER-CHECKOUT-1");
     private final Store store;
     private final Store.Session manager, clerk;
     private final Inventory inventory;
@@ -39,6 +40,36 @@ final class ShopDemo {
                 new Promotion.DynamicScope(Promotion.ScopeKind.STORE,null));
         demo.offer("PAST-SNACK80",80,day.minusDays(15),day.minusDays(2),
                 new Promotion.DynamicScope(Promotion.ScopeKind.CATEGORY,"SNACKS"));
+    }
+
+    /** Called under the startup lock on one serializable transaction, for new and earlier shop stores. */
+    static void addManagerPayment(Store store,Connection c) throws Exception {
+        if(Sql.count(c,"SELECT COUNT(*) FROM op_result WHERE request_key=?",MANAGER_SALE_KEY)!=0)return;
+        var manager=store.login("manager.demo","DemoManager26");
+        var inventory=new Inventory(store);
+        // A later shelf sale could block reversal of an earlier document for the same product.
+        // Use an untouched shelf, then add and sell one unit together to preserve the current balance.
+        var product=Sql.one(c,"""
+                SELECT p.barcode FROM product p WHERE p.selling_price>0 AND NOT EXISTS
+                  (SELECT 1 FROM doc_line l JOIN stock_entry s ON s.source_line_id=l.line_id
+                   WHERE l.barcode=p.barcode AND s.position='S')
+                ORDER BY CASE WHEN p.barcode='00183021' THEN 0 ELSE 1 END,p.barcode
+                FETCH FIRST ROW ONLY
+                """);
+        String barcode=(String)product.get("BARCODE");
+        if(barcode==null) {
+            long code=99183021L;
+            while(Sql.count(c,"SELECT COUNT(*) FROM product WHERE barcode=?",Long.toString(code))!=0)code++;
+            barcode=Long.toString(code);
+            inventory.saveProduct(manager,Store.key(),new Inventory.ProductEdit(barcode,"试用气泡水","罐",
+                    new BigDecimal("3.00"),null,0,"Practice sparkling water","can","试用气泡水","罐"));
+        }
+        String opening=store.number("OPEN");
+        inventory.opening(manager,Store.key(),opening,new Inventory.StockForm(barcode,"S",1,"Shop checkout sample"));
+        Startup.checkpoint.accept("SHOP_MANAGER_OPENING");
+        var sales=new Sales(store);
+        var basket=List.of(new Sales.Item(store.number("SL"),barcode,1));
+        sales.confirm(manager,store.number("SALE"),basket,sales.quote(manager,basket),true,MANAGER_SALE_KEY);
     }
 
     private static InputStream resource(String name) throws IOException {
@@ -128,18 +159,18 @@ final class ShopDemo {
             var basket=List.of(new Sales.Item(stable,"00183023",2));
             sales.confirm(clerk,receipt,basket,sales.quote(clerk,basket),true,Store.key());
             if(n>4)continue;
-            String application="AS-"+date+"-"+(6300+n);
+            String application=ShopAfterSaleNotes.applicationId(date,n);
             service.readOriginal(clerk,application,stable,List.of(),Store.key());
             long version=service.draft(clerk,application).version();
             boolean exchange=n%2==0;
-            var returned=new AfterSale.Surrender("RET-SHOP-"+n,stable,exchange?"EXCHANGE":"REFUND",1,false,false,
-                    "Unused cup in original packaging / 未使用，包装完整","Returns inspection bin / 退货待检箱");
+            var returned=new AfterSale.Surrender(ShopAfterSaleNotes.returnLineId(n),stable,exchange?"EXCHANGE":"REFUND",1,false,false,
+                    ShopAfterSaleNotes.RETURN_REASON.stored(),ShopAfterSaleNotes.DISPOSITION.stored());
             var outgoing=exchange?List.of(new AfterSale.Outgoing("OUT-SHOP-"+n,"00183024",1,null)):List.<AfterSale.Outgoing>of();
             var input=new AfterSale.Input(List.of(returned),outgoing);
             var quote=service.preview(clerk,application,version,input);
             service.submit(clerk,application,version,input,quote,List.of(image("after-sales/"+evidence.get(n-1)+".png")),Store.key());
             if(n==1)continue;
-            service.review(manager,application,++version,true,"Packaging checked / 包装已核对",Store.key());
+            service.review(manager,application,++version,true,ShopAfterSaleNotes.REVIEW.stored(),Store.key());
             if(n==2)continue;
             String payment=Store.key();
             service.beginHandoff(clerk,application,version,payment,Store.key());

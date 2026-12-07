@@ -11,7 +11,7 @@ import java.util.List;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
-/** Three separate JVMs open the same shop. Each financial assertion uses an independent Derby connection. */
+/** Cross-process photo persistence and concurrent save lookups, checked through independent JDBC connections. */
 public final class GuiDraftPhotoSet {
     private static final String LINE="SL-SHOP-05", INITIAL="Unused ceramic cup", REVISED="Handle inspected at the counter";
     private final GuiDriver g;
@@ -21,14 +21,16 @@ public final class GuiDraftPhotoSet {
 
     public static void main(String[] args) throws Exception {
         if(args.length!=3)throw new IllegalArgumentException("STAGE SHOP_DATABASE EVIDENCE_DIRECTORY");
-        if(args[0].equals("draft-photos-create")){
+        boolean interleaved=args[0].equals("draft-photos-peer-save") || args[0].equals("draft-photos-peer-submit");
+        if(args[0].equals("draft-photos-create") || interleaved){
             if(Files.exists(Path.of(args[1])))throw new IllegalArgumentException("Create requires a new store");
             try(var store=Store.open(Path.of(args[1]),"SHOP")){ /* Normal store initialization. */ }
         }
         GuiDriver.launch(args,(g,stage)->{
             var route=new GuiDraftPhotoSet(g);
             g.login("clerk.a");g.click("nav.after");
-            if(stage.equals("draft-photos-create"))route.create();
+            if(interleaved)route.peerChangesDraft(stage.equals("draft-photos-peer-submit"));
+            else if(stage.equals("draft-photos-create"))route.create();
             else{
                 route.id=Files.readString(g.output.resolve("draft-id.txt")).strip();
                 route.open();
@@ -58,12 +60,16 @@ public final class GuiDraftPhotoSet {
         g.combo("after.kind","REFUND");g.type("after.qty","1");g.type("after.reason",text);
         g.type("after.disposition","Returns inspection bin");g.click("after.add");
     }
-    private void create()throws Exception{
+    private void startReturn()throws Exception{
         prepareFile("A","refund-new");prepareFile("B","swap-new");prepareFile("C","refund-pending");
         g.type("after.voucher",LINE);g.click("after.read");
         g.check(g.table("after.scope").getRowCount()==1,"Only stable voucher line "+LINE+" is disclosed");
-        id=g.sourceId(g.read("after.id"));Files.writeString(g.output.resolve("draft-id.txt"),id);
+        id=g.sourceId(g.read("after.id"));
         g.click("after.process");enterReason(INITIAL);g.click("after.save");
+    }
+    private void create()throws Exception{
+        startReturn();
+        Files.writeString(g.output.resolve("draft-id.txt"),id);
         long base=audit("Saved details without photos",INITIAL);
         open();
         g.check(g.edt(()->((JComboBox<?>)g.component("after.photos")).getItemCount()==0),"Existing draft with no image rows reopens empty");
@@ -97,15 +103,82 @@ public final class GuiDraftPhotoSet {
         g.shot("05-rolled-back");open();
         g.check(audit("After mid-save rollback and reopen",INITIAL,"B")==baseline+1,"Previous description and whole set survived rollback");
         g.row("after.items",0);g.click("after.remove");enterReason(REVISED);add("C");
+        loseSaveFeedback();
+        g.shot("06-awaiting-query");g.click("after.checkSave");
+        g.check(g.read("status").contains("Original save found"),"Recovered same save receipt on original draft");
+        g.click("after.save");g.check(audit("After lookup and repeated save",REVISED,"B","C")==baseline+2,"No duplicate save after unknown result");g.shot("07-checked");
+    }
+    private void loseSaveFeedback()throws Exception{
         var faults=new ArrayList<String>();
         g.ui.store().faults(p->{if(p.equals("AFTER_COMMIT") || p.equals("AFTERSALE_DRAFT_SAVE_LOOKUP")){
             faults.add(p);throw new IllegalStateException("Injected "+p);}});
         try{g.click("after.save");}finally{g.ui.store().faults(null);}
         g.check(faults.equals(List.of("AFTER_COMMIT","AFTERSALE_DRAFT_SAVE_LOOKUP")),"Injected lost save response and failed lookup: "+faults);
         g.check(g.read("status").contains("verification"),"Result unknown, original lookup available");
-        g.shot("06-awaiting-query");g.click("after.checkSave");
-        g.check(g.read("status").contains("Original save found"),"Recovered same save receipt on original draft");
-        g.click("after.save");g.check(audit("After lookup and repeated save",REVISED,"B","C")==baseline+2,"No duplicate save after unknown result");g.shot("07-checked");
+    }
+    private void peerChangesDraft(boolean submitted)throws Exception{
+        startReturn();
+        add("B");add("C");loseSaveFeedback();
+        long savedVersion=audit("First window saved while its lookup is pending",INITIAL,"B","C");
+        Map<String,Object> originalReceipt;
+        try(var c=Startup.connect(g.db,false)){
+            originalReceipt=Sql.one(c,"select r.request_key,r.commit_ordinal,r.receipt_snapshot from op_result r "+
+                    "join op_intent i on i.request_key=r.request_key where i.target_id=? and i.kind='AFTERSALE_SAVE' "+
+                    "order by r.commit_ordinal desc fetch first row only",id);
+            var snapshot=Store.JSON.readTree((String)originalReceipt.get("RECEIPT_SNAPSHOT"));
+            g.check(snapshot.required("version").asLong()==savedVersion && snapshot.required("target").asText().equals(id),
+                    "First window's original receipt records its own saved version: "+originalReceipt);
+        }
+        Desktop first=g.ui;
+        var peerStore=Store.open(g.db);
+        Desktop peer=g.edt(()->{var window=new Desktop(peerStore);window.setVisible(true);return window;});
+        try{
+            g.ui=peer;g.login("clerk.a");g.click("nav.after");open();
+            g.combo("after.photos","C.png");g.click("after.photo.remove");add("A");g.click("after.save");
+            long currentVersion=audit("Second window saved revised photo set",INITIAL,"B","A");
+            g.check(currentVersion==savedVersion+1,"Second save has a later version");
+            if(submitted){
+                g.click("after.preview");g.click("after.submit");currentVersion++;
+                checkSubmission(currentVersion,"B","A");
+            }
+            long ordinal;
+            try(var c=Startup.connect(g.db,false)){ordinal=Sql.count(c,"select last_ordinal from commit_counter");}
+            g.ui=first;g.click("after.checkSave");
+            String notice=g.read("status");
+            g.check(notice.contains("Original save found") && notice.contains("v"+savedVersion),
+                    "Lookup confirms the first window's original saved version: "+notice);
+            g.check(g.edt(()->GuiDriver.find(first,"after.checkSave")==null && ((JTabbedPane)g.component("after.tabs")).isEnabledAt(0)),
+                    "Successful original lookup clears the pending state");
+            if(submitted){
+                g.check(notice.contains("Current v"+currentVersion) && notice.contains("Awaiting review"),
+                        "Lookup distinguishes the submitted version and state: "+notice);
+                g.check(g.edt(()->((JTabbedPane)g.component("after.tabs")).getSelectedIndex()==2)
+                                && g.read("after.application.facts").contains(g.visibleId(id)),
+                        "First window opened the same submitted application");
+                checkSubmission(currentVersion,"B","A");
+            }else{
+                g.check(notice.contains("Showing current draft v"+currentVersion),
+                        "Lookup labels the later editable draft: "+notice);
+                g.check(g.edt(()->{
+                    var box=(JComboBox<?>)g.component("after.photos");
+                    return box.getItemCount()==2 && "B.png".equals(box.getItemAt(0)) && "A.png".equals(box.getItemAt(1));
+                }),"Later editable version shows B/A rather than the old B/C");
+            }
+            g.shot(submitted?"found-original-after-submission":"found-original-after-peer-save");
+            if(!submitted)g.click("after.save");
+            try(var c=Startup.connect(g.db,false)){
+                var receipt=Sql.one(c,"select request_key,commit_ordinal,receipt_snapshot from op_result where request_key=?",
+                        originalReceipt.get("REQUEST_KEY"));
+                g.check(originalReceipt.equals(receipt) && Sql.count(c,"select last_ordinal from commit_counter")==ordinal,
+                        "Original receipt is unchanged and reconciliation did not advance the business ordinal");
+                g.check(Sql.count(c,"select version from document where document_id=?",id)==currentVersion,
+                        "Lookup did not overwrite or resubmit the later version");
+                noSettlement(c);
+            }
+        }finally{
+            g.ui=first;
+            g.edt(()->{peer.dispatchEvent(new WindowEvent(peer,WindowEvent.WINDOW_CLOSING));return null;});
+        }
     }
     private void review()throws Exception{
         long version=audit("Opened for submission",REVISED,"B","C");

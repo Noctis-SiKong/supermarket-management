@@ -28,7 +28,7 @@ public final class Desktop extends JFrame {
         } catch (java.io.IOException unavailable) { problem.printStackTrace(System.err); }
     }
     private final Store store;
-    private final boolean shopProfile;
+    final ShopAfterSaleNotes practiceNotes;
     private final int counterNumber;
     private Store.Session session;
     private Store.Actor actor;
@@ -115,7 +115,7 @@ public final class Desktop extends JFrame {
     private Desktop(Store store,int counterNumber) {
         this.counterNumber=counterNumber;
         this.store = store;
-        this.shopProfile = "SHOP".equals(store.purpose());
+        this.practiceNotes = ShopAfterSaleNotes.forStore(store);
         this.sales = new Sales(store);
         this.after = new AfterSale(store);
         this.inventory = new Inventory(store);
@@ -134,7 +134,7 @@ public final class Desktop extends JFrame {
     }
     public boolean isChinese() { return chinese; }
     public Store store() { return store; }
-    String number(String id) { return store.publicNumber(id,chinese); }
+    String number(String id) { return store.publicNumber(id); }
     public Store.Session session() { return session; }
     public Store.Actor actor() { return actor; }
     public String t(String en, String zh) { return chinese ? zh : en; }
@@ -164,10 +164,10 @@ public final class Desktop extends JFrame {
         noticeBar.setVisible(!status.getText().isBlank());
     }
     void numberedMessage(String en, String zh, String displayNumber) {
-        message(en + DocumentNumbers.localized(displayNumber, false), zh + DocumentNumbers.localized(displayNumber, true));
+        message(en + displayNumber, zh + displayNumber);
     }
     void numberedSuccess(String en, String zh, String displayNumber) {
-        success(en + DocumentNumbers.localized(displayNumber, false), zh + DocumentNumbers.localized(displayNumber, true));
+        success(en + displayNumber, zh + displayNumber);
     }
     void success(String en, String zh) {
         message(en, zh);
@@ -230,7 +230,7 @@ public final class Desktop extends JFrame {
         noticeBar.add(dismiss, BorderLayout.EAST);
         root.add(noticeBar, BorderLayout.SOUTH);
         language(() -> {
-            String title=shopProfile?t("Supermarket · Shop practice","超市货物管理系统 · 门店试用库"):
+            String title=practiceNotes.isShop()?t("Supermarket · Shop practice","超市货物管理系统 · 门店试用库"):
                     t("Supermarket · Grading store","超市货物管理系统 · 评分库");
             setTitle(counterNumber==0?title:title+t(" · Counter "," · 柜台 ")+counterNumber);
             status.setText(t(noticeEn, noticeZh));
@@ -355,7 +355,7 @@ public final class Desktop extends JFrame {
         JLabel location=new JLabel();
         location.setForeground(DeskForm.MUTED);
         location.setFont(location.getFont().deriveFont(12f));
-        language(()->location.setText((shopProfile?t("Shop practice","门店试用库"):t("Grading store","评分库"))+" · "+store.path.getFileName()));
+        language(()->location.setText((practiceNotes.isShop()?t("Shop practice","门店试用库"):t("Grading store","评分库"))+" · "+store.path.getFileName()));
         location.setToolTipText(store.path.toString());
         g.gridy++;sheet.add(location,g);
         center.add(sheet); add(center, BorderLayout.CENTER);
@@ -384,17 +384,24 @@ public final class Desktop extends JFrame {
             page("offers", "Promotions", "促销活动", new PromotionPage(this));
         page("history", "History", "历史", historyPage);
         page("recovery", "Check payments", "查询收退款", recoveryPage);
-        workAreas = new WorkspaceNavigation(this, navigation, this::showPage);
+        workAreas = new WorkspaceNavigation(this, navigation, this::navigate);
         head.add(workAreas, BorderLayout.CENTER);
         showPage(actor.role().equals("CLERK") ? "checkout" : "inventory");
         recoveryPage.scan(true);
         revalidate(); repaint();
     }
     private void page(String id, String en, String zh, JComponent panel) {
-        JButton b = DeskForm.named(button(en, zh, () -> showPage(id)), "nav." + id);
+        JButton b = DeskForm.named(button(en, zh, () -> navigate(id)), "nav." + id);
         b.setMargin(new Insets(4,8,4,8));
         b.putClientProperty("FlatLaf.style","arc: 16; borderWidth: 0; focusWidth: 1; hoverBackground: #eaf4ee");
         navigation.put(id, b); deck.add(panel, id);
+    }
+    private void navigate(String id) {
+        boolean enteringPayments = id.equals("recovery") && !id.equals(currentPage);
+        if ("recovery".equals(currentPage) && !id.equals(currentPage) && !recoveryPage.requiresReconciliation())
+            message("", "");
+        showPage(id);
+        if (enteringPayments) recoveryPage.scan(false);
     }
     void showPage(String id) {
         if (recoveryPage.requiresReconciliation() && !id.equals("recovery") && !id.equals("history")) {

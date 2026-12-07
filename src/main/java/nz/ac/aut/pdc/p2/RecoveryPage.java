@@ -136,6 +136,7 @@ final class RecoveryPage extends DeskForm {
                 }
             }
             list=List.copyOf(refreshed);scanUnavailable=false;
+            if(!automatic)ui.message("","");
             renderList();
             var focus=list.stream().filter(c->c.state().equals("PENDING")).findFirst()
                     .or(()->list.stream().filter(c->c.state().equals("UNPOSTED")).findFirst())
@@ -144,8 +145,10 @@ final class RecoveryPage extends DeskForm {
             if(focus==null){current=null;render();}
             else{
                 select(focus);
-                if(!automatic || !List.of("POSTED","CANCELLED","SUPERSEDED","REAPPLICATION").contains(focus.state()))ui.showPage("recovery");
-                else if(focus.state().equals("POSTED"))ui.numberedMessage("Payment checked · ","收退款已核对 · ",ui.number(focus.target()));
+                if(automatic){
+                    if(!List.of("POSTED","CANCELLED","SUPERSEDED","REAPPLICATION").contains(focus.state()))ui.showPage("recovery");
+                    else if(focus.state().equals("POSTED"))ui.numberedMessage("Payment checked · ","收退款已核对 · ",ui.number(focus.target()));
+                }
             }
         }catch(RuntimeException unavailable){
             scanUnavailable=true;current=null;
@@ -256,7 +259,9 @@ final class RecoveryPage extends DeskForm {
         buttons();amount.setText("");amount.setVisible(false);notes.setText("");
         if(current==null){
             state.setForeground(MUTED);
-            state.setText(scanUnavailable?name("PENDING"):ui.t("Select a payment to check","选择要核对的收退款"));
+            if(scanUnavailable)state.setText(name("PENDING"));
+            else if(list.isEmpty())state.setText(ui.t("No payments or refunds handled by this account yet.","暂无本人经办的收退款记录。"));
+            else state.setText(ui.t("Select a payment to check","选择要核对的收退款"));
             receipt.setText("");return;
         }
         receipt.setText(ui.number(current.target())+"    ·    "+ui.actor().id());
@@ -310,7 +315,8 @@ final class RecoveryPage extends DeskForm {
             for(var line:request.input().surrenders()){
                 String kind="REFUND".equals(line.kind())?ui.t("Refund","退款"):ui.t("Exchange","换货");
                 details.add(kind+"   ·   "+ui.number(line.originalLineId())+"   × "+line.quantity()
-                        +"\n"+line.reason()+"   ·   "+line.disposition());
+                        +"\n"+ui.practiceNotes.reason(request.target(),line.lineId(),line.reason(),ui.isChinese())+"   ·   "
+                        +ui.practiceNotes.disposition(request.target(),line.lineId(),line.disposition(),ui.isChinese()));
             }
             for(var item:request.input().outgoing())details.add(ui.t("Replacement · ","替代品 · ")+item.barcode()+"   × "+item.quantity());
             var quote=afterQuote(current,request);

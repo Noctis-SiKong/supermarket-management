@@ -172,7 +172,7 @@ final class AfterSalePage extends DeskForm {
     }
     void closePostedTarget(String target){ if(!completed && target.equals(id)) fresh(); }
     void resume(String target,String previous){
-        if(pendingSave!=null){checkSave();if(pendingSave!=null)return;}
+        if(pendingSave!=null){checkSave();return;}
         AfterSale.Draft saved;
         List<AfterSale.Outgoing> issues;
         String savedRead;
@@ -303,26 +303,52 @@ final class AfterSalePage extends DeskForm {
     }
     private void checkSave(){
         if(pendingSave==null)return;
+        AfterSale.DraftSaveReceipt receipt;
         try{
-            switch(ui.after.draftSaveOutcome(ui.session(),id,pendingSave)){
-                case SAVED -> {
-                    var current=ui.after.draft(ui.session(),id);
-                    pendingSave=null;version=current.version();persisted=current.input();
-                    surrenders.clear();surrenders.addAll(persisted.surrenders());
-                    outgoing.clear();outgoing.addAll(persisted.outgoing());
-                    photos.clear();photos.addAll(current.images());savedPhotos=AfterSaleReview.manifest(photos);
-                    refreshPhotos();resetQuote();
-                    ui.numberedMessage("Original save found · ","已查回原草稿保存结果 · ",ui.number(id));return;
-                }
-                case NOT_SAVED -> {
-                    pendingSave=null;update();
-                    ui.numberedMessage("Draft save failed. Reopen to read the last saved version · ",
-                            "草稿保存失败，重开可读取上次成功版本 · ",ui.number(id));return;
-                }
-                case CHECK_AGAIN -> { }
+            var original=ui.after.draftSaveReceipt(ui.session(),id,pendingSave);
+            if(original.isEmpty()){
+                pendingSave=null;update();
+                ui.numberedMessage("Draft save failed. Reopen to read the last saved version · ",
+                        "草稿保存失败，重开可读取上次成功版本 · ",ui.number(id));return;
             }
-        }catch(RuntimeException unavailable){ /* The saved set is unknown until its original request can be checked. */ }
-        update();ui.numberedMessage("Draft save awaiting verification · ","草稿保存结果待核对 · ",ui.number(id));
+            receipt=original.get();
+        }catch(RuntimeException unavailable){
+            update();ui.numberedMessage("Draft save awaiting verification · ","草稿保存结果待核对 · ",ui.number(id));return;
+        }
+        pendingSave=null;
+        String en="Original save found · v"+receipt.savedVersion();
+        String zh="已查回原草稿保存结果 · 第 "+receipt.savedVersion()+" 版";
+        var current=receipt.currentDraft();
+        if(current!=null){
+            version=current.version();persisted=current.input();
+            surrenders.clear();surrenders.addAll(persisted.surrenders());
+            outgoing.clear();outgoing.addAll(persisted.outgoing());
+            photos.clear();photos.addAll(current.images());savedPhotos=AfterSaleReview.manifest(photos);
+            refreshPhotos();resetQuote();
+            if(version!=receipt.savedVersion()){
+                en+=". Showing current draft v"+version;
+                zh+="。当前显示最新草稿，第 "+version+" 版";
+            }
+        }else{
+            resetForm(id);completed=true;update();
+            if("DELETED".equals(receipt.currentStatus())){
+                en+=". Draft subsequently deleted";zh+="。草稿后来已删除";
+            }else if("CANCELLED".equals(receipt.currentStatus())){
+                en+=". Current v"+receipt.currentVersion()+" · Cancelled";
+                zh+="。当前第 "+receipt.currentVersion()+" 版，已取消";
+            }else{
+                var stage=AfterSaleReviewPanel.Stage.valueOf(receipt.currentStatus());
+                en+=". Current v"+receipt.currentVersion()+" · "+stage.en;
+                zh+="。当前第 "+receipt.currentVersion()+" 版，"+stage.zh;
+                try{
+                    applications.open(id);tabs.setSelectedIndex(2);
+                }catch(RuntimeException unavailable){
+                    en+=". Reopen the application to view its current details";
+                    zh+="。请重新打开申请查看当前明细";
+                }
+            }
+        }
+        ui.numberedMessage(en+" · ",zh+" · ",ui.number(id));
     }
     private void preview(){
         if(completed)return;
@@ -356,9 +382,10 @@ final class AfterSalePage extends DeskForm {
             }
             String condition=(s.opened()?ui.t("Opened","已开封"):ui.t("Unopened","未开封"))+" · "
                     +(s.quality()?ui.t("Quality issue","质量问题"):ui.t("No quality issue","无质量问题"));
-            String reasonText=s.reason()==null || s.reason().isBlank()?condition:condition+" · "+s.reason();
+            String note=ui.practiceNotes.reason(id,s.lineId(),s.reason(),ui.isChinese());
+            String reasonText=note==null || note.isBlank()?condition:condition+" · "+note;
             data.add(new Object[]{s.kind().equals("EXCHANGE")?ui.t("Exchange","换货"):ui.t("Return","退货"),
-                    original,s.quantity(),reasonText,s.disposition(),amount,left});
+                    original,s.quantity(),reasonText,ui.practiceNotes.disposition(id,s.lineId(),s.disposition(),ui.isChinese()),amount,left});
         }
         for(var o:outgoing){
             String amount="", product=o.barcode();if(quote!=null)for(var i:quote.issues())if(i.line().lineId().equals(o.lineId())){amount=money(i.amount());product=i.displayName(ui.isChinese())+" · "+product;}
@@ -374,7 +401,7 @@ final class AfterSalePage extends DeskForm {
                 (completed?"    "+ui.number(id):""));
         boolean reviewing=quote!=null;
         boolean waiting=pendingSave!=null;
-        fields.setVisible(!reviewing && !waiting);editActions.setVisible(!reviewing || waiting);
+        fields.setVisible(!completed && !reviewing && !waiting);editActions.setVisible(!completed && (!reviewing || waiting));
         checkSaved.setVisible(waiting);saveDraft.setVisible(!waiting);previewDraft.setVisible(!waiting);
         boolean photoChanges=!savedPhotos.equals(AfterSaleReview.manifest(photos));
         photoState.setVisible(!photos.isEmpty() || photoChanges);

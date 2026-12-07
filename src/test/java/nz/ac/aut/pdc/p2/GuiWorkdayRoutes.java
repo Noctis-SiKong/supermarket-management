@@ -77,18 +77,18 @@ public final class GuiWorkdayRoutes {
         d.check(remembered("date").equals(read(c->one(c,"select created_at from document where document_id='SALE-DEMO-01'").get("CREATED_AT").toString())),
                 "Initial business date retained for SALE-DEMO-01");
         d.click("history.back");d.type("history.query",remembered("salePublic"));d.click("history.find");d.click("history.open");
-        d.check(history.equals(d.read("history.detail")),"Copied Chinese sale number and original number reopen the same receipt in English");
+        d.check(history.equals(d.read("history.detail")),"Sale number copied in Chinese reopens the same receipt in English");
         d.shot("checkout-reopened-history");d.click("nav.checkout");d.type("sale.search","82000001");d.click("sale.find");
         long before=ordinal();d.type("sale.qty","4");
         d.check(d.read("sale.validation").contains("Only 3")&&ws("82000001").equals("10/3")&&before==ordinal(),"Rejected four packs · "+d.read("sale.validation")+" · ordinal "+before);
         d.shot("checkout-shortage");d.confirm("sale.cancel");
         String id=exchange(true,true);d.click("after.confirm");d.shot("grading-exchange-complete");
         d.check(d.read("after.application.facts").contains("Completed"),"Exchange completed · "+id);
-        String postedEn=d.read("status");
-        d.check(postedEn.equals("Completed · "+d.visibleId(id))&&d.visibleId(id).startsWith("Aftersales-"),
+        String postedEn=d.read("status"),reference=d.visibleId(id);
+        d.check(postedEn.equals("Completed · "+reference)&&reference.matches("AS-[0-9]{8}-[0-9]{4,}"),
                 "English settlement notice identifies the posted exchange: "+postedEn);
         d.click("language.zh");
-        d.check(d.read("status").equals("已完成 · "+d.visibleId(id))&&d.visibleId(id).startsWith("售后-"),
+        d.check(d.read("status").equals("已完成 · "+reference)&&d.visibleId(id).equals(reference),
                 "Chinese settlement notice identifies the same posted exchange: "+d.read("status"));
         d.click("language.en");
         d.check(d.read("status").equals(postedEn),"English settlement notice and reference restored");

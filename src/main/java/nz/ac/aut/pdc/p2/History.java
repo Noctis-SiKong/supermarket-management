@@ -131,13 +131,29 @@ public final class History {
 
     public List<Map<String,Object>> movements(Store.Session session,String barcode) {return movements(session,barcode,null);}
     public List<Map<String,Object>> movements(Store.Session session,String barcode,String position) {
+        String order=" ORDER BY s.commit_ordinal,s.event_key";
+        return position==null
+                ? movementRows(session," WHERE l.barcode=?"+order,barcode)
+                : movementRows(session," WHERE l.barcode=? AND s.position=?"+order,barcode,position);
+    }
+
+    static final int RECENT_MOVEMENT_LIMIT=50;
+    public List<Map<String,Object>> recentMovements(Store.Session session) {
+        return movementRows(session," ORDER BY s.commit_ordinal DESC,s.event_key FETCH FIRST "+RECENT_MOVEMENT_LIMIT+" ROWS ONLY");
+    }
+
+    private List<Map<String,Object>> movementRows(Store.Session session,String filterAndOrder,Object... args) {
         return store.read(session,(c,a)->{
-            if(a.role().equals("CLERK")) throw new SecurityException("Management access required / 需要管理权限");
-            String q="SELECT l.document_id,l.line_id,l.barcode,s.stock_entry_id,s.position,s.quantity_delta,s.commit_ordinal,"
-                    +"i.actor_id,r.completed_at,s.reverse_of_id FROM stock_entry s JOIN doc_line l ON l.line_id=s.source_line_id "
-                    +"JOIN op_result r ON r.commit_ordinal=s.commit_ordinal JOIN op_intent i ON i.request_key=r.request_key WHERE l.barcode=?";
-            return Sql.rows(c,q+(position==null?"":" AND s.position=?")+" ORDER BY s.commit_ordinal,s.event_key",
-                    position==null?new Object[]{barcode}:new Object[]{barcode,position});
+            InventoryDao.role(a,"MANAGER","ADMIN");
+            return Sql.rows(c,"""
+                    SELECT l.document_id,l.line_id,l.barcode,s.stock_entry_id,s.position,s.quantity_delta,s.commit_ordinal,
+                           i.actor_id,r.completed_at,s.reverse_of_id,p.name,en.name AS en_name,zh.name AS zh_name
+                    FROM stock_entry s JOIN doc_line l ON l.line_id=s.source_line_id
+                    JOIN op_result r ON r.commit_ordinal=s.commit_ordinal JOIN op_intent i ON i.request_key=r.request_key
+                    JOIN product p ON p.barcode=l.barcode
+                    LEFT JOIN product_text en ON en.barcode=p.barcode AND en.locale_code='EN'
+                    LEFT JOIN product_text zh ON zh.barcode=p.barcode AND zh.locale_code='ZH'
+                    """+filterAndOrder,args);
         });
     }
 }

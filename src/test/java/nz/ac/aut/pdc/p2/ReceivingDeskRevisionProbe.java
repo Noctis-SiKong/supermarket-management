@@ -311,11 +311,11 @@ public final class ReceivingDeskRevisionProbe {
         g.click("receipt.refresh");f.open(CorrectionEditFixture.MISSING);String missing=g.read("status");
         f.open(forbidden);g.check(missing.equals(g.read("status")),"Nonexistent and unauthorized receipt have identical visible responses");
         g.click("receipt.open");
-        String zhStatus=g.read("status");
-        g.check(zhStatus.equals("已核对，仍在办理收货单 "+g.read("receipt.id")),"Chinese correction notice names the current Chinese receipt: "+zhStatus);
+        String zhStatus=g.read("status"),reference=g.read("receipt.id");
+        g.check(zhStatus.equals("已核对，仍在办理收货单 "+reference)&&reference.matches("RCV-[0-9]{8}-[0-9]{4,}"),"Chinese correction notice names the current receipt: "+zhStatus);
         g.click("language.en");window(g,740,690);
-        g.check(g.read("status").equals("Correction checked. Still editing receipt "+g.read("receipt.id"))
-                        &&g.read("receipt.id").startsWith("Receiving-"),"English correction notice uses the English receipt number: "+g.read("status"));
+        g.check(g.read("status").equals("Correction checked. Still editing receipt "+reference)
+                        &&g.read("receipt.id").equals(reference),"English correction notice and input show the same receipt number: "+g.read("status"));
         var p=page(g);g.shot("unsaved-narrow-lines-en");g.tab("receipt.narrow",1);
         g.check(g.read("receipt.manifest").equals("Selected · awaiting save")&&p.images.getSelectedIndex()==0,
                 "Narrow English ticket shows the same pending original slot");

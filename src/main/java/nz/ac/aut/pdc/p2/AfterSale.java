@@ -64,22 +64,37 @@ public final class AfterSale extends AfterSaleReview {
             return detail(Map.of("target",id,"version",expected+1));
         });
     }
-    enum SaveOutcome { SAVED, NOT_SAVED, CHECK_AGAIN }
+    record DraftSaveReceipt(long savedVersion,long currentVersion,String currentStatus,Draft currentDraft) {}
 
-    SaveOutcome draftSaveOutcome(Store.Session session,String id,String key) {
+    Optional<DraftSaveReceipt> draftSaveReceipt(Store.Session session,String id,String key) {
         var guard=store.reserve(id);
         try {
-            if(!store.exclusive(guard) || !guard.lock.tryLock())return SaveOutcome.CHECK_AGAIN;
+            if(!store.exclusive(guard) || !guard.lock.tryLock())
+                throw new IllegalStateException("Draft save in progress / 正在办理草稿保存");
             try {
                 return store.read(session,(c,actor)->{
                     role(actor,"CLERK");store.hit("AFTERSALE_DRAFT_SAVE_LOOKUP");
                     var request=Sql.one(c,"select i.target_id,i.actor_id,i.kind,r.document_id,r.receipt_snapshot "
                             +"from op_intent i left join op_result r on r.request_key=i.request_key where i.request_key=?",key);
-                    if(request.isEmpty())return SaveOutcome.NOT_SAVED;
+                    if(request.isEmpty())return Optional.empty();
                     require(id.equals(request.get("TARGET_ID")) && actor.id().equals(request.get("ACTOR_ID"))
                             && "AFTERSALE_SAVE".equals(request.get("KIND")),"Draft save unavailable / 无权核对本次保存");
-                    if(request.get("RECEIPT_SNAPSHOT")==null)return SaveOutcome.NOT_SAVED;
-                    return id.equals(request.get("DOCUMENT_ID"))?SaveOutcome.SAVED:SaveOutcome.CHECK_AGAIN;
+                    if(request.get("RECEIPT_SNAPSHOT")==null)return Optional.empty();
+                    var receipt=JsonCodec.tree(str(request,"RECEIPT_SNAPSHOT"));
+                    var edition=receipt.required("version");
+                    require(id.equals(receipt.required("target").textValue()) && edition.isIntegralNumber() &&
+                            edition.canConvertToLong() && edition.longValue()>0,"Invalid draft save receipt / 草稿保存回执有误");
+                    long saved=edition.longValue();
+                    // Cancelling a draft without any voucher reads removes its header and clears receipt pointers.
+                    if(request.get("DOCUMENT_ID")==null)
+                        return Optional.of(new DraftSaveReceipt(saved,0,"DELETED",null));
+                    require(id.equals(request.get("DOCUMENT_ID")),"Draft save receipt mismatch / 草稿保存回执与原单不符");
+                    var header=documentFor(c,actor,id,false);
+                    var status=str(header,"STATUS");
+                    long current=version(header);
+                    require(current>=saved,"Draft version precedes the save receipt / 当前版本早于保存回执");
+                    Draft draft="DRAFT".equals(status)?savedDraft(c,id,header):null;
+                    return Optional.of(new DraftSaveReceipt(saved,current,status,draft));
                 });
             } finally { guard.lock.unlock(); }
         } finally {store.release(id,guard);}
@@ -123,10 +138,10 @@ public final class AfterSale extends AfterSaleReview {
         });
     }
     public Draft draft(Store.Session s,String id) {
-        return store.read(s,(c,a)->{
-            var row=SalesDao.draft(c,a,id);
-            return new Draft(id,version(row),JsonCodec.read(str(row,"DRAFT_INPUT"),Input.class),AfterSaleDraftImages.read(c,id));
-        });
+        return store.read(s,(c,a)->savedDraft(c,id,SalesDao.draft(c,a,id)));
+    }
+    private static Draft savedDraft(Connection c,String id,Map<String,Object> header) throws Exception {
+        return new Draft(id,version(header),JsonCodec.read(str(header,"DRAFT_INPUT"),Input.class),AfterSaleDraftImages.read(c,id));
     }
     public String cancelDraft(Store.Session s,String id,long expected,String key) {
         return store.write(s,key,"AFTERSALE_CANCEL",id,Map.of("version",expected),tx->{

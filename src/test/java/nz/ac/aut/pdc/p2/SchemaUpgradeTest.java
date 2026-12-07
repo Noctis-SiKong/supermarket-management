@@ -51,7 +51,7 @@ public class SchemaUpgradeTest {
             var tissue=inventory.products(a,"82000001").get(0);
             assertEquals("Qinghe tissues",tissue.displayName(false));assertEquals("青禾纸巾",tissue.displayName(true));
             assertEquals("pack",tissue.displayUnit(false));assertEquals(3,tissue.shelf());
-            label=store.publicNumber(oldSale);assertTrue(label,label.matches("Sale-[0-9]{8}-[0-9]{4,}"));assertEquals(oldSale,store.internalNumber(label));
+            label=store.publicNumber(oldSale);assertTrue(label,label.matches("SALE-[0-9]{8}-[0-9]{4,}"));assertEquals(oldSale,store.internalNumber(label));
             assertEquals(oldSale,store.internalNumber(store.originalNumber(oldSale)));
             assertEquals(oldLine,store.internalNumber(store.publicNumber(oldLine)));
             var detail=new History(store).detail(a,label);

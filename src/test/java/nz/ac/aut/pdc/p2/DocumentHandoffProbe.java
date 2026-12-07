@@ -67,7 +67,7 @@ public final class DocumentHandoffProbe {
         g.check(expected.equals(page().view)&&copied.equals(g.read("receipt.id")),"Operator selected the cup delivery and copied its complete displayed number: "+copied);
         g.shot("receiving-number-zh-740");
         if(baseline)return;
-        g.check(copied.matches("收货-[0-9]{8}-[0-9]{4,}")&&!copied.equals(g.visibleId(other)),"Spoken type, date and unique suffix distinguish the two deliveries");
+        g.check(copied.matches("RCV-[0-9]{8}-[0-9]{4,}")&&!copied.equals(g.visibleId(other)),"Receipt prefix, date and sequence distinguish the two deliveries");
         g.click("logout");g.login("admin.demo");g.click("nav.inventory");exact(copied);
         g.check(page().view.equals(expected),"Second operator opened the same original, registrar, version and line from the copied number");
         g.shot("receiving-number-handoff");g.click("receipt.approve");
@@ -87,15 +87,17 @@ public final class DocumentHandoffProbe {
         var original=Files.readAllLines(state());
         g.check(!original.get(3).equals(Long.toString(ProcessHandle.current().pid())),"Independent JVM reopened the same store");
         g.login("manager.demo");narrow();g.click("nav.inventory");exact(original.get(0));
-        String translated=g.read("receipt.id");
-        g.check(translated.startsWith("Receiving-")&&g.sourceId(translated).equals(original.get(1)),"Chinese handoff opens the English receipt: "+translated);
-        for(String ref:List.of(translated,original.get(1))){
+        String displayed=g.read("receipt.id");
+        g.check(displayed.equals(original.get(0))&&g.sourceId(displayed).equals(original.get(1)),"Receipt number copied in Chinese is displayed unchanged in English: "+displayed);
+        String suffix=displayed.substring("RCV".length());
+        for(String ref:List.of("收货"+suffix,"Receiving"+suffix)){
             exact(ref);var view=page().view;
-            g.check(original.get(1).equals(view.id())&&original.get(2).equals(view.form().lines().get(0).id())&&view.status().equals("APPROVED"),
-                    "Exact input "+ref+" returns the original approved line "+original.get(2));
+            g.check(g.read("receipt.id").equals(displayed)&&original.get(1).equals(view.id())
+                            &&original.get(2).equals(view.form().lines().get(0).id())&&view.status().equals("APPROVED"),
+                    "Earlier number "+ref+" opens "+displayed+" with the original approved line "+original.get(2));
         }
         g.shot("receiving-number-en-reopened");
-        g.click("logout");g.login("clerk.b");g.click("nav.history");g.type("history.query",translated);g.click("history.find");
+        g.click("logout");g.login("clerk.b");g.click("nav.history");g.type("history.query",displayed);g.click("history.find");
         g.check(g.table("history.list").getRowCount()==0,"Clerk lookup by the known public number discloses no foreign receipt");
     }
 }

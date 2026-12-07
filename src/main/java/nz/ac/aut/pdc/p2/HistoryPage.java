@@ -9,6 +9,7 @@ import javax.swing.*;
 final class HistoryPage extends DeskForm {
     private final JTextField query=field("history.query",22), product=field("history.barcode",13);
     private final JTable documents,movements;
+    private final JLabel emptyMovements;
     private final JTextArea facts=named(new JTextArea(),"history.detail");
     private final JPanel detail=card(new BorderLayout(6,6)), lists=card(new BorderLayout(6,6));
     private final CardLayout mode=new CardLayout();
@@ -26,20 +27,35 @@ final class HistoryPage extends DeskForm {
         queryBar.add(entry("Document number, type or date","单号、类型或日期",query));
         queryBar.add(action("history.find","Search","查询",this::refresh));
         queryBar.add(action("history.open","Open document","查看单据",()->{
-            int row=documents.getSelectedRow();open(row>=0?value(docs.get(row),"DOCUMENT_ID"):query.getText().trim());
+            int row=documents.getSelectedRow();
+            open(row>=0?value(docs.get(documents.convertRowIndexToModel(row)),"DOCUMENT_ID"):query.getText().trim());
         }));
         JPanel records=card(new BorderLayout(6,6));records.add(queryBar,BorderLayout.NORTH);records.add(new JScrollPane(documents),BorderLayout.CENTER);
         tabs.addTab("",records);
-        moves=List.of();movements=documentTable("history.movements",new String[]{"Document number","Handled by","Location","Change","Time"},
-                new String[]{"来源单号","经办人","库存位置","变动","时间"});
+        movements=documentTable("history.movements",new String[]{"Source document","Product","Barcode","Handled by","Location","Change","Time"},
+                new String[]{"来源单号","商品","条码","经办人","库存位置","变动","时间"});
+        movements.getColumnModel().getColumn(0).setPreferredWidth(170);
+        movements.getColumnModel().getColumn(1).setPreferredWidth(160);
+        movements.getColumnModel().getColumn(2).setPreferredWidth(122);
+        movements.getColumnModel().getColumn(6).setPreferredWidth(145);
+        emptyMovements=ui.label("No matching stock movements.","未查到库存流水。");
         if(!ui.actor().role().equals("CLERK")){
             JPanel movementList=card(new BorderLayout());JPanel search=strip();
-            search.add(entry("Product barcode","商品条码",product));
+            int limit=History.RECENT_MOVEMENT_LIMIT;
+            search.add(entry("Product barcode (blank: latest "+limit+")","商品条码（留空查看最近 "+limit+" 条）",product));
             search.add(action("history.trace","Trace movements","查询流水",this::trace));
-            search.add(action("history.source","Open source","查看来源",()->{
-                int row=movements.getSelectedRow();if(row>=0)open(value(moves.get(row),"DOCUMENT_ID"));
-            }));movementList.add(search,BorderLayout.NORTH);movementList.add(new JScrollPane(movements),BorderLayout.CENTER);
+            JButton source=action("history.source","Open source","查看来源",()->{
+                int row=movements.getSelectedRow();
+                if(row>=0)open(value(moves.get(movements.convertRowIndexToModel(row)),"DOCUMENT_ID"));
+            });
+            source.setEnabled(false);
+            movements.getSelectionModel().addListSelectionListener(e->source.setEnabled(movements.getSelectedRow()>=0));
+            search.add(source);
+            product.addActionListener(e->trace());
+            movementList.add(search,BorderLayout.NORTH);movementList.add(new JScrollPane(movements),BorderLayout.CENTER);
+            movementList.add(emptyMovements,BorderLayout.SOUTH);
             tabs.addTab("",movementList);
+            tabs.addChangeListener(e->{if(tabs.getSelectedIndex()==1)trace();});
         }
         lists.add(tabs,BorderLayout.CENTER);body.add(lists,"list");
         JPanel bar=strip();bar.add(action("history.back","Back to list","返回列表",()->mode.show(body,"list")));
@@ -54,7 +70,7 @@ final class HistoryPage extends DeskForm {
         query.addActionListener(e->refresh());
         watch(query,documents::clearSelection);
         documents.addMouseListener(new java.awt.event.MouseAdapter(){@Override public void mouseClicked(java.awt.event.MouseEvent e){
-            if(e.getClickCount()==2&&documents.getSelectedRow()>=0)open(value(docs.get(documents.getSelectedRow()),"DOCUMENT_ID"));
+            if(e.getClickCount()==2&&documents.getSelectedRow()>=0)open(value(docs.get(documents.convertRowIndexToModel(documents.getSelectedRow())),"DOCUMENT_ID"));
         }});
         ui.language(()->{
             tabs.setTitleAt(0,ui.actor().role().equals("CLERK")?ui.t("My documents","本人单据"):ui.t("All store documents","全店单据"));
@@ -68,6 +84,7 @@ final class HistoryPage extends DeskForm {
     void refresh(){
         docs=ui.history.list(ui.session(),query.getText());
         renderDocs();mode.show(body,"list");
+        if(tabs.getSelectedIndex()==1)trace();
     }
     private void renderDocs(){
         var data=new ArrayList<Object[]>();
@@ -75,15 +92,26 @@ final class HistoryPage extends DeskForm {
                 value(d,"CONFIRMED_BY","CREATED_BY"),time(d,"CONFIRMED_AT","CREATED_AT")});
         rows(documents,data);
     }
-    void movements(String barcode){product.setText(barcode);tabs.setSelectedIndex(1);trace();}
+    void movements(String barcode){
+        product.setText(barcode);
+        if(tabs.getSelectedIndex()==1)trace();else tabs.setSelectedIndex(1);
+    }
     private void trace(){
-        moves=ui.history.movements(ui.session(),product.getText().trim());renderMoves();
+        String barcode=product.getText().trim();
+        try{
+            moves=barcode.isEmpty()?ui.history.recentMovements(ui.session()):ui.history.movements(ui.session(),barcode);
+        }catch(RuntimeException error){
+            moves=List.of();ui.error(error);
+        }
+        renderMoves();
     }
     private void renderMoves(){
         var data=new ArrayList<Object[]>();
         for(var m:moves)data.add(new Object[]{number(value(m,"DOCUMENT_ID")),
+                Inventory.displayName(value(m,"BARCODE"),value(m,"NAME"),value(m,ui.isChinese()?"ZH_NAME":"EN_NAME"),ui.isChinese()),value(m,"BARCODE"),
                 value(m,"ACTOR_ID","CONFIRMED_BY","CREATED_BY"),place(value(m,"POSITION")),value(m,"QUANTITY_DELTA"),time(m,"COMPLETED_AT")});
         rows(movements,data);
+        emptyMovements.setVisible(data.isEmpty());
     }
     private void open(String id){
         selected=null;facts.setText("");
@@ -150,7 +178,8 @@ final class HistoryPage extends DeskForm {
             line(b,ui.t("Manager review","店长审核"),value(h,"REVIEWER")+" · "+time(h,"REVIEWED_AT")+" · "+
                     ui.t("Version ","版本 ")+value(h,"APPLICATION_VERSION")+" · "+
                     ("APPROVED".equals(h.get("DECISION"))?ui.t("Approved","批准"):ui.t("Declined","未获批准")));
-            if(h.get("REVIEW_REASON")!=null)line(b,ui.t("Review note","审核意见"),value(h,"REVIEW_REASON"));
+            if(h.get("REVIEW_REASON")!=null)line(b,ui.t("Review note","审核意见"),
+                    ui.practiceNotes.review(internal,((Number)h.get("APPLICATION_VERSION")).longValue(),value(h,"REVIEW_REASON"),ui.isChinese()));
         }
         String original=ui.store().originalNumber(internal);
         line(b,ui.t("Original reference","原单号"),original);
@@ -214,7 +243,8 @@ final class HistoryPage extends DeskForm {
         if(item.get("CLOSING_AMOUNT") instanceof java.math.BigDecimal amount)
             line(b,ui.t("Remaining when this case closed","该单办结时剩余"),
                     value(item,"CLOSING_UNITS")+" "+unit+"   /   ¥ "+money(amount));
-        line(b,ui.t("Where returned goods went","交回品去向"),value(item,"ACTUAL_DISPOSITION","DISPOSITION"));
+        line(b,ui.t("Where returned goods went","交回品去向"),ui.practiceNotes.disposition(
+                value(selected.header(),"DOCUMENT_ID"),value(item,"LINE_ID"),value(item,"ACTUAL_DISPOSITION","DISPOSITION"),ui.isChinese()));
     }
     private String offer(String snapshot){
         if(snapshot.isBlank())return "";

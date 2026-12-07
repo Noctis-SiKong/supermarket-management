@@ -3,6 +3,7 @@ package nz.ac.aut.pdc.p2;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.*;
 import nz.ac.aut.pdc.shared.JsonCodec;
 import static nz.ac.aut.pdc.p2.SalesDao.*;
@@ -11,10 +12,15 @@ import static nz.ac.aut.pdc.p2.SalesDao.*;
 final class SalesLedger {
     private SalesLedger() {}
 
-    static String blockSale(Connection c,String sale) throws Exception {
-        var held=Sql.one(c,"select h.document_id from aftersale_counter_quota h join doc_line l on l.line_id=h.original_line_id "
-                +"where l.document_id=? fetch first row only",sale);
-        if(!held.isEmpty())return "Active after-sale / 有效售后 "+held.get("DOCUMENT_ID");
+    static List<String> activeHandoffs(Connection c,String sale) throws SQLException {
+        return Sql.rows(c,"""
+                select distinct h.document_id from aftersale_counter_quota h
+                join doc_line l on l.line_id=h.original_line_id where l.document_id=? order by h.document_id
+                """,sale).stream().map(row->str(row,"DOCUMENT_ID")).toList();
+    }
+
+    static boolean hasEffectiveAfterSale(Connection c,String sale) throws Exception {
+        if(!activeHandoffs(c,sale).isEmpty())return true;
         var open=Sql.rows(c,"""
                 select r.redemption_id,r.aftersale_id from redemption r join doc_line orig on orig.line_id=r.original_sale_line_id
                 join doc_line consumed on consumed.line_id=r.source_line_id where orig.document_id=? and r.effect='CONSUME' and not exists
@@ -24,7 +30,7 @@ final class SalesLedger {
                  and rel.original_sale_line_id=r.original_sale_line_id and rel.aftersale_id=r.aftersale_id
                  and reversal_line.quantity=consumed.quantity and v.target_document_id=r.aftersale_id)
                 """,sale);
-        return open.isEmpty()?null:"Active after-sale / 有效售后 "+open.get(0).get("AFTERSALE_ID");
+        return !open.isEmpty();
     }
     static void reverseAllocations(Store.Tx tx,String original,String reversal,Map<String,String> reverseLines) throws Exception {
         for(var r:Sql.rows(tx.c(),"select * from redemption where aftersale_id=? and effect='CONSUME'",original)) {

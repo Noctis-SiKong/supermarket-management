@@ -49,7 +49,15 @@ public final class Store implements AutoCloseable {
     private volatile boolean closed;
     private volatile Consumer<String> faults=point->{};
     private final Clock clock;
-    private Store(Path path, Clock clock) { this.path=path; this.clock=clock; }
+    private final Connection shopSeedTransaction;
+    private Store(Path path, Clock clock) { this(path,clock,null); }
+    private Store(Path path, Clock clock, Connection shopSeedTransaction) {
+        this.path=path; this.clock=clock; this.shopSeedTransaction=shopSeedTransaction;
+    }
+    /** The startup caller owns the transaction for the entire sample, including every ledger posting. */
+    static void addShopPaymentSample(Path path, Connection c) throws Exception {
+        ShopDemo.addManagerPayment(new Store(path,Clock.systemUTC(),c),c);
+    }
     Instant now() { return clock.instant(); }
     boolean activeSession(Session session) { return session!=null && sessions.containsKey(session.token()); }
     static synchronized Store privateSeedStore(Path path, LocalDate day) throws Exception {
@@ -83,9 +91,6 @@ public final class Store implements AutoCloseable {
                 ?DocumentNumbers.allocate(c,prefix,now().atZone(Startup.BUSINESS_ZONE).toLocalDate()):BusinessNumbers.available(c,prefix));
     }
     public String publicNumber(String internal) {
-        return publicNumber(internal,false);
-    }
-    public String publicNumber(String internal,boolean chinese) {
         if(internal==null||internal.isEmpty())return internal;
         String reference=issuedNumbers.get(internal);
         if(reference==null){
@@ -93,9 +98,13 @@ public final class Store implements AutoCloseable {
                     "SELECT reference_id FROM document_number WHERE internal_id=?",internal).get("REFERENCE_ID"));
             if(reference!=null)issuedNumbers.put(internal,reference);
         }
-        if(reference!=null)return DocumentNumbers.localized(reference,chinese);
-        if(DocumentNumbers.canonical(internal)!=null)return DocumentNumbers.localized(internal,chinese);
-        return originalNumber(internal);
+        if(reference!=null)return reference;
+        String issued=DocumentNumbers.canonical(internal);
+        return issued!=null?issued:originalNumber(internal);
+    }
+    /** Compatibility for callers passing a UI language. Public references are identical in both. */
+    public String publicNumber(String internal,boolean chinese) {
+        return publicNumber(internal);
     }
     public String originalNumber(String internal) {
         if(!BusinessNumbers.legacy(internal))return internal;
@@ -152,6 +161,11 @@ public final class Store implements AutoCloseable {
     }
     private <T> T transaction(int isolation,Jdbc<T> action,Jdbc<?> afterKnownRollback) {
         if(closed) throw new IllegalStateException("Store is closed / 数据库已关闭");
+        if(shopSeedTransaction!=null) {
+            try { return action.apply(shopSeedTransaction); }
+            catch(RuntimeException e) { throw e; }
+            catch(Exception e) { throw new IllegalStateException("Cannot initialize the shop payment sample",e); }
+        }
         try(Connection c=Startup.connect(path,false)) {
             c.setTransactionIsolation(isolation); c.setAutoCommit(false);
             boolean commitAttempted=false;

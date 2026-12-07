@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions EnableDelayedExpansion
+setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0"
 
 rem Resolve a JDK 17+ without requiring the user to set JAVA_HOME.
@@ -42,17 +42,19 @@ if not defined JAVA_EXE (
 echo [info] Using Java: %JAVA_HOME%
 
 set "JAR=target\supermarket-management-2.0.0-jar-with-dependencies.jar"
+rem Double-click opens the practice store. Explicit arguments select their own store.
+set "DEFAULT_PROFILE="
+if "%~1"=="" set "DEFAULT_PROFILE=--demo"
 set "BUILD_JAR="
 if not exist "%JAR%" set "BUILD_JAR=1"
-if not defined BUILD_JAR if /i "%~1"=="--demo" call :check_profile_entry
-if not defined BUILD_JAR if /i "%~1"=="--grading" call :check_profile_entry
+if not defined BUILD_JAR call :check_profile_entry
 if defined BUILD_JAR (
   echo [info] Building the executable jar...
   call ".\mvnw.cmd" -B --no-transfer-progress package -DskipTests
   if errorlevel 1 exit /b 1
 )
 
-"%JAVA_EXE%" -Dfile.encoding=UTF-8 -jar "%JAR%" %*
+"%JAVA_EXE%" -Dfile.encoding=UTF-8 -jar "%JAR%" %DEFAULT_PROFILE% %*
 exit /b %ERRORLEVEL%
 
 :check_profile_entry
@@ -77,9 +79,9 @@ set "VF=%TEMP%\p2-java-version-%RANDOM%-%RANDOM%.txt"
 for /f "tokens=3" %%v in ('findstr /i "version" "%VF%"') do if not defined VER set "VER=%%~v"
 del "%VF%" >nul 2>nul
 if not defined VER exit /b 0
-for /f "tokens=1 delims=." %%m in ("!VER!") do set "MAJOR=%%m"
+for /f "tokens=1 delims=." %%m in ("%VER%") do set "MAJOR=%%m"
 if not defined MAJOR exit /b 0
-if !MAJOR! LSS 17 exit /b 0
+if %MAJOR% LSS 17 exit /b 0
 set "JAVA_EXE=%~1"
 for %%H in ("%~dp1..") do set "JAVA_HOME=%%~fH"
 exit /b 0

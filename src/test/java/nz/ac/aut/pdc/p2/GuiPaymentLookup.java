@@ -14,7 +14,8 @@ final class GuiPaymentLookup {
         d.login("manager.demo");
         go(d,"recovery","recovery.target");
         var initial=ledger(d);
-        d.check(rowCount(d)==0,"The manager has no financial operations in the fresh store");
+        d.check(rowCount(d)==0 && d.read("recovery.state").equals("暂无本人经办的收退款记录。"),
+                "Fresh grading account shows the personal empty state without a placeholder payment");
         for(String language:List.of("zh","en")) {
             d.click("language."+language);
             boolean chinese=language.equals("zh");
@@ -35,8 +36,11 @@ final class GuiPaymentLookup {
             }
             d.shot("empty-"+language);
         }
+        go(d,"history","history.tabs");
+        d.check(d.edt(()->GuiDriver.find(d.ui,"status")==null),
+                "The payment lookup prompt is cleared on entering history");
         go(d,"checkout","sale.search");
-        go(d,"after","after.voucher");
+        go(d,"after","after.application.queue");
         go(d,"inventory","inventory.tabs");
         go(d,"offers","offer.new");
         go(d,"recovery","recovery.target");
@@ -60,6 +64,9 @@ final class GuiPaymentLookup {
         Map<String,Object> posted=postedReceipt(d,sale);
         d.check("8.00".equals(String.valueOf(posted.get("AMOUNT_SIGNED"))),"Own posted sale "+sale+" original request and receipt "+posted);
         go(d,"recovery","recovery.target");
+        d.check(rowCount(d)==1 && d.read("recovery.target").equals(publicNumber)
+                && d.read("recovery.evidence").contains("8.00"),
+                "Entering the payment desk after this sale loads the new personal payment automatically");
         d.combo("recovery.kind",SALE);
         lookup(d,publicNumber,true);
         d.check(d.read("recovery.state").equals("Posted") && d.read("recovery.evidence").contains("8.00")

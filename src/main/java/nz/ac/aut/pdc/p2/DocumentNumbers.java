@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** A language-independent document reference. Its spoken type may be entered in either language. */
+/** Public references use the same type code in both languages. Previously displayed names remain valid for lookup. */
 final class DocumentNumbers {
     private record Kind(String prefix,String english,String chinese) {}
     private static final Map<String,Kind> KINDS=Map.of(
@@ -38,15 +38,8 @@ final class DocumentNumbers {
     }
     private static Kind kind(String word){
         for(Kind k:KINDS.values())
-            if(k.prefix.equals(word)||k.english.equalsIgnoreCase(word)||k.chinese.equals(word))return k;
+            if(k.prefix.equalsIgnoreCase(word)||k.english.equalsIgnoreCase(word)||k.chinese.equals(word))return k;
         return null;
-    }
-    static String localized(String raw,boolean chinese){
-        if(raw==null)return null;
-        Matcher m=REFERENCE.matcher(raw);
-        if(!m.matches())return raw;
-        Kind k=kind(m.group(1));
-        return k==null?raw:(chinese?k.chinese:k.english)+"-"+m.group(2)+"-"+m.group(3);
     }
     /** A generated reference also works before any intent has been persisted. */
     static String canonical(String typed){

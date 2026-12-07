@@ -54,6 +54,69 @@ public class SalesDatabaseTest {
         var error=assertThrows(RuntimeException.class,action::run);
         assertTrue(error.toString(),error.getMessage().contains(reason));
     }
+    private static final String CUP_SALE="SALE-COUNTER-CUP", CUP_LINE="SL-COUNTER-CUP", REFUND="AS-COUNTER-CUP";
+
+    private AfterSale.Input approveRefundForReversal() {
+        var items=List.of(new Sales.Item(CUP_LINE,"82000003",1));
+        sales.confirm(b,CUP_SALE,items,sales.quote(b,items),true,k());
+        after.readOriginal(a,REFUND,CUP_LINE,List.of(),k());
+        var refund=new AfterSale.Input(List.of(new AfterSale.Surrender("RET-COUNTER-CUP",CUP_LINE,"REFUND",1,
+                false,false,"Unopened cup","Returns desk")),List.of());
+        AfterSaleFixture.approve(after,a,manager,REFUND,1,refund);
+        return refund;
+    }
+
+    @Test public void activeRefundBlocksSaleReversal() {
+        approveRefundForReversal();
+        String handoff=k();
+        after.beginHandoff(a,REFUND,2,handoff,k());
+        var reversals=new Reversal(db);
+        var blocked=reversals.preview(manager,CUP_SALE);
+        assertEquals(List.of(new Reversal.Obstacle("COUNTER_HANDOFF",REFUND,null,null,0)),blocked.obstacles());
+        long claimedOrdinal=ordinal();
+        refuses(()->reversals.confirm(manager,k(),"REV-BLOCKED",CUP_SALE,blocked.version(),"Check original sale"),
+                "Whole reversal blocked");
+        assertEquals(claimedOrdinal,ordinal());
+        assertEquals(0,count("select count(*) from reversal where target_document_id=?",CUP_SALE));
+        assertEquals(1,count("select count(*) from aftersale_counter_quota where original_line_id=? and units=1 and amount=8.00",CUP_LINE));
+
+        after.leaveCounter(a,REFUND,handoff);
+        after.releaseHandoff(a,REFUND,handoff,k());
+        var released=reversals.preview(manager,CUP_SALE);
+        assertTrue(released.obstacles().isEmpty());
+        long shelfBefore=shelf("82000003");
+        reversals.confirm(manager,k(),"REV-CUP",CUP_SALE,released.version(),"No goods or money handed over");
+        assertEquals(1,count("select count(*) from document where document_id=? and status='VOIDED'",CUP_SALE));
+        assertEquals(shelfBefore+1,shelf("82000003"));
+        assertEquals(1,count("select count(*) from money_entry where document_id='REV-CUP' and amount_signed=-8.00"));
+        assertEquals(0,count("select count(*) from money_entry where document_id=?",REFUND));
+    }
+
+    @Test public void handoffBlocksPreviouslyPreviewedReversal() {
+        var refund=approveRefundForReversal();
+        var reversals=new Reversal(db);
+        var earlier=reversals.preview(manager,CUP_SALE);
+        assertTrue(earlier.obstacles().isEmpty());
+
+        String handoff=k();
+        after.beginHandoff(a,REFUND,2,handoff,k());
+        long claimedOrdinal=ordinal(), shelfBefore=shelf("82000003");
+        refuses(()->reversals.confirm(manager,k(),"REV-STALE",CUP_SALE,earlier.version(),"Earlier preview"),
+                "Whole reversal blocked");
+        assertEquals(claimedOrdinal,ordinal());
+        assertEquals(1,count("select count(*) from document where document_id=? and status='CONFIRMED'",CUP_SALE));
+        assertEquals(0,count("select count(*) from reversal where target_document_id=?",CUP_SALE));
+        assertEquals(0,count("select count(*) from money_entry where document_id in ('REV-STALE',?)",REFUND));
+
+        var quote=after.counterPreview(a,REFUND);
+        String receipt=after.confirm(a,REFUND,2,refund,quote,true,handoff);
+        assertEquals(receipt,after.confirm(a,REFUND,2,refund,quote,true,handoff));
+        assertEquals(claimedOrdinal+1,ordinal());
+        assertEquals(shelfBefore,shelf("82000003"));
+        assertEquals(1,count("select count(*) from money_entry where document_id=? and amount_signed=-8.00",REFUND));
+        assertEquals(1,count("select count(*) from redemption where original_sale_line_id=? and effect='CONSUME' and amount=8.00",CUP_LINE));
+        assertEquals(List.of(new Reversal.Obstacle("AFTERSALE",REFUND,null,null,0)),reversals.preview(manager,CUP_SALE).obstacles());
+    }
     @Test public void eligibleOffersCompareBothCandidatesAndFreezeCentAllocation() {
         var basket=boxes();var scope=Set.of("82000301","82000302","82000303");
         sales.savePromotion(manager,reduction("REDUCE-10","30.00","10.00",scope),0,k());

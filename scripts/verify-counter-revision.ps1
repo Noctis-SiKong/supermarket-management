@@ -71,6 +71,7 @@ try {
     }
     if ($Suite -in 'All','DraftImages') {
         foreach ($phase in 'create','reopen','review') { Invoke-Stage GuiDraftPhotoSet "draft-photos-$phase" 'draft/photos' }
+        foreach ($phase in 'peer-save','peer-submit') { Invoke-Stage GuiDraftPhotoSet "draft-photos-$phase" "draft/$phase" }
     }
     & $java '-Xmx384m' '-Dfile.encoding=UTF-8' -cp $cp nz.ac.aut.pdc.p2.CounterRequestAudit (Join-Path $output 'databases') (Join-Path $output 'jdbc-requests.jsonl')
     if ($LASTEXITCODE -ne 0) { throw "Closed-store JDBC export failed, exit $LASTEXITCODE" }

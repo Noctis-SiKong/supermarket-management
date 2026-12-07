@@ -35,7 +35,7 @@ final class Startup {
                         if(!requestedProfile.equals(actual))
                             throw new IllegalStateException("The selected database belongs to a different store profile");
                     }
-                    validatePublished(c);
+                    openPublishedStore(c,path);
                 }
                 return path.toRealPath();
             }
@@ -85,7 +85,7 @@ final class Startup {
             publish(bootstrap,path);
             Files.delete(owner);
             if(shop)Files.deleteIfExists(preparing);
-            try(var c=connect(path,false)) {validatePublished(c);}
+            try(var c=connect(path,false)) {openPublishedStore(c,path);}
             return path.toRealPath();
         }
     }
@@ -161,6 +161,17 @@ final class Startup {
             c.commit();
         } catch(Exception e) {c.rollback();throw e;}
     }
+    private static void openPublishedStore(Connection c,Path path) throws Exception {
+        validatePublished(c);
+        try {
+            if("SHOP".equals(profile(c))) Store.addShopPaymentSample(path,c);
+            c.commit();
+        } catch(Exception | Error failure) {
+            c.rollback();
+            throw failure;
+        }
+    }
+
     private static String profile(Connection c) throws SQLException {
         return (String)Sql.one(c,"SELECT purpose FROM store_profile WHERE singleton_id=1").get("PURPOSE");
     }
