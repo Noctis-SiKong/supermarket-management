@@ -180,30 +180,35 @@ public class SalesDatabaseTest {
         assertEquals(1,shelf("82000003"));
     }
 
-    @Test public void invalidExplicitQualityPairRejectsTheWholeDocumentAtPreviewAndConfirmation(){
+    @Test public void qualityExchangeRejectsDifferentReplacementSku(){
+        rejectsInvalidQualityPair(List.of(new AfterSale.Outgoing("WRONG-SKU","82000004",1,"RETURN-Q")));
+    }
+    @Test public void qualityExchangeRejectsDifferentReplacementQuantity(){
+        rejectsInvalidQualityPair(List.of(new AfterSale.Outgoing("WRONG-COUNT","82000003",2,"RETURN-Q")));
+    }
+    @Test public void qualityExchangeRejectsDuplicateReplacementForTheSameReturn(){
+        rejectsInvalidQualityPair(List.of(new AfterSale.Outgoing("ISSUE-Q","82000003",1,"RETURN-Q"),
+                new AfterSale.Outgoing("DUPLICATE","82000003",1,"RETURN-Q")));
+    }
+    private void rejectsInvalidQualityPair(List<AfterSale.Outgoing> outgoing){
         var returned=new AfterSale.Surrender("RETURN-Q","SL-DEMO-01","EXCHANGE",1,true,true,"Cracked","Counter tray");
         var valid=new AfterSale.Outgoing("ISSUE-Q","82000003",1,returned.lineId());
         var validInput=new AfterSale.Input(List.of(returned),List.of(valid));
-        var cases=List.of(List.of(new AfterSale.Outgoing("WRONG-SKU","82000004",1,returned.lineId())),
-                List.of(new AfterSale.Outgoing("WRONG-COUNT","82000003",2,returned.lineId())),
-                List.of(valid,new AfterSale.Outgoing("DUPLICATE","82000003",1,returned.lineId())));
-        for(var outgoing:cases){
-            String id="AS-"+outgoing.get(outgoing.size()-1).lineId();
-            var input=new AfterSale.Input(List.of(returned),outgoing);
-            prepared(id,input);
-            String key=k();
-            refuses(()->after.preview(a,id,2,input),"Quality exchange must pair");
-            var counter=AfterSaleFixture.counter(after,a,manager,id,2,validInput,key);
-            long before=ordinal(),shelfBefore=shelf("82000003"),travelBefore=shelf("82000004");
-            refuses(()->after.confirm(a,id,counter.version(),input,counter.quote(),true,key),"approved handover");
-            assertEquals(before,ordinal());
-            assertEquals(0,count("select count(*) from doc_line where document_id=?",id));
-            assertEquals(0,count("select count(*) from money_entry where document_id=?",id));
-            assertEquals(0,count("select count(*) from redemption where aftersale_id=?",id));
-            assertEquals(0,count("select count(*) from op_result where request_key=?",key));
-            assertEquals(shelfBefore,shelf("82000003"));assertEquals(travelBefore,shelf("82000004"));
-            System.out.println("Rejected explicit quality pair "+id+" key="+key+" ordinal="+before+" shelf="+shelfBefore+"/"+travelBefore);
-        }
+        String id="AS-"+outgoing.get(outgoing.size()-1).lineId();
+        var input=new AfterSale.Input(List.of(returned),outgoing);
+        prepared(id,input);
+        String key=k();
+        refuses(()->after.preview(a,id,2,input),"Quality exchange must pair");
+        var counter=AfterSaleFixture.counter(after,a,manager,id,2,validInput,key);
+        long before=ordinal(),shelfBefore=shelf("82000003"),travelBefore=shelf("82000004");
+        refuses(()->after.confirm(a,id,counter.version(),input,counter.quote(),true,key),"approved handover");
+        assertEquals(before,ordinal());
+        assertEquals(0,count("select count(*) from doc_line where document_id=?",id));
+        assertEquals(0,count("select count(*) from money_entry where document_id=?",id));
+        assertEquals(0,count("select count(*) from redemption where aftersale_id=?",id));
+        assertEquals(0,count("select count(*) from op_result where request_key=?",key));
+        assertEquals(shelfBefore,shelf("82000003"));assertEquals(travelBefore,shelf("82000004"));
+        System.out.println("Rejected explicit quality pair "+id+" key="+key+" ordinal="+before+" shelf="+shelfBefore+"/"+travelBefore);
     }
 
     @Test public void ordinaryExchangeCombinesTwoSalesAndOnlyCoveredLinesCanBeSettled() {

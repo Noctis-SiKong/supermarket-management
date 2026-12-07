@@ -49,7 +49,7 @@ public class FinancialRecoveryTest {
         assertNull(check.key());
     }
 
-    @Test public void disputedCounterHandoffBecomesQueryOnlyIfReplacementStockIsExhausted(){
+    @Test public void unpostedHandoffRemainsVerifiableWhenOtherSaleTakesAllUnreservedStock(){
         String key=Store.key();
         var claimed=counter(form("Counter"),key);
         at("PARTIAL");
@@ -59,13 +59,37 @@ public class FinancialRecoveryTest {
         assertEquals("UNPOSTED",finance.reconcile(otherA,kind,target,key).state());
         var checkout=new Sales(second);
         var order=List.of(new Sales.Item("OTHER-OUT","82000004",3));
-        checkout.confirm(b,"SALE-OTHER",order,checkout.quote(b,order),true,Store.key());
+        assertThrows(IllegalArgumentException.class,()->checkout.quote(b,order));
+        var available=List.of(new Sales.Item("OTHER-OUT","82000004",2));
+        checkout.confirm(b,"SALE-OTHER",available,checkout.quote(b,available),true,Store.key());
+        assertEquals(1L,(long)second.read(b,(c,actor)->Sql.balance(c,"82000004","S")));
+        assertEquals(0L,(long)second.read(b,(c,actor)->CounterProtection.availableShelf(c,"82000004")));
         long previous=second.read(otherA,(c,actor)->Sql.count(c,"select last_ordinal from commit_counter"));
         var check=finance.reconcile(otherA,kind,target,key);
-        assertEquals("PENDING",check.state());
-        assertTrue(check.input().isEmpty());
+        assertEquals("UNPOSTED",check.state());
+        assertEquals(key,check.handoffKey());
+        assertFalse(check.input().isEmpty());
         assertEquals(0L,(long)second.read(otherA,(c,actor)->Sql.count(c,"select count(*) from money_entry where document_id=?",target)));
         assertEquals(previous,(long)second.read(otherA,(c,actor)->Sql.count(c,"select last_ordinal from commit_counter")));
+    }
+
+    @Test public void conflictingStoredHandoffEvidenceAllowsOnlyAnotherCheck() throws Exception {
+        String key=Store.key();
+        var claimed=counter(form("Counter"),key);
+        at("PARTIAL");
+        assertThrows(IllegalStateException.class,claimed::confirm);
+        first.faults(null);
+        try(var c=Startup.connect(temp.getRoot().toPath().resolve("db"),false)){
+            assertEquals(1,Sql.update(c,"update aftersale_counter_stock set units=2 where document_id=?",target));
+            long before=Sql.count(c,"select last_ordinal from commit_counter");
+            var check=new Finance(second).reconcile(otherA,kind,target,key);
+            assertEquals("PENDING",check.state());
+            assertTrue(check.input().isEmpty());
+            assertThrows(RuntimeException.class,()->new AfterSale(second).reviseUnposted(otherA,target,key,Store.key()));
+            assertEquals(1L,Sql.count(c,"select count(*) from aftersale_counter_claim where document_id=?",target));
+            assertEquals(0L,Sql.count(c,"select count(*) from money_entry where document_id=?",target));
+            assertEquals(before,Sql.count(c,"select last_ordinal from commit_counter"));
+        }
     }
 
     @Test public void anotherClerkCannotReserveSomebodyElsesDraftWithAnIntent() {

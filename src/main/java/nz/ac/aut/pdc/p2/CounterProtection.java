@@ -32,28 +32,57 @@ final class CounterProtection {
                     units int not null check(units>0),primary key(document_id,barcode))
                 """);
         Sql.update(c,"create index counter_item on aftersale_counter_stock(barcode)");
-        for(var row:Sql.rows(c,"select d.document_id,d.version,x.quote_snapshot from document d join aftersale_application x "
+        for(var row:Sql.rows(c,"select d.document_id,d.version,d.created_by,d.draft_input,x.submitted_by,x.input_snapshot,x.quote_snapshot, "
+                +"x.decision,x.reviewed_by,x.reviewed_at,x.handoff_key,x.handoff_at from document d join aftersale_application x "
                 +"on x.document_id=d.document_id and x.application_version=d.version where d.status='HANDOFF'")){
             String id=str(row,"DOCUMENT_ID");long v=version(row);
             var approved=AfterSaleReview.SNAPSHOT.readValue(str(row,"QUOTE_SNAPSHOT"),AfterSale.Quote.class);
-            var receipts=Sql.rows(c,"select r.receipt_snapshot from op_intent i join op_result r on r.request_key=i.request_key "
-                    +"where i.target_id=? and i.expected_version=? and i.kind='AFTERSALE_HANDOFF' order by r.commit_ordinal desc fetch first row only",id,v);
-            var receipt=receipts.isEmpty()?null:Store.JSON.readTree(str(receipts.get(0),"RECEIPT_SNAPSHOT"));
-            boolean verified=receipt!=null && id.equals(receipt.path("target").asText()) && receipt.path("version").asLong(-1)==v
-                    && receipt.path("quote").isObject();
-            AfterSale.Quote q=approved;
-            if(verified){
-                q=AfterSaleReview.SNAPSHOT.treeToValue(receipt.required("quote"),AfterSale.Quote.class);
-                verified=AfterSaleReview.terms(q).equals(AfterSaleReview.terms(approved));
-                // Older handover receipts omitted the bilingual display fields. Recover them from the approved snapshot.
-                var issues=new ArrayList<AfterSale.Issue>();
-                for(int i=0;i<q.issues().size() && verified;i++){
-                    var issued=q.issues().get(i);
-                    issues.add(new AfterSale.Issue(issued.line(),issued.name(),issued.price(),issued.amount(),approved.issues().get(i).text()));
-                }
-                if(verified)q=new AfterSale.Quote(q.allocations(),List.copyOf(issues),q.credit(),q.refunds(),q.outgoing(),q.net(),q.basis());
+            var captured=migratedHandoff(c,row,approved);
+            reserve(c,id,v,captured==null?approved:captured,captured!=null);
+        }
+    }
+
+    /** Follow the last completed claim, including any later operator-confirmed recovery that changed its payment key. */
+    private static AfterSale.Quote migratedHandoff(Connection c,Map<String,Object> header,AfterSale.Quote approved) throws SQLException {
+        String id=str(header,"DOCUMENT_ID"),actor=str(header,"CREATED_BY");long version=version(header);
+        if(!"APPROVED".equals(header.get("DECISION")) || !actor.equals(header.get("SUBMITTED_BY"))
+                || header.get("REVIEWED_BY")==null || header.get("REVIEWED_AT")==null || header.get("HANDOFF_AT")==null
+                || !Objects.equals(header.get("DRAFT_INPUT"),header.get("INPUT_SNAPSHOT")))return null;
+        var chain=Sql.rows(c,"select i.kind,i.actor_id,i.canonical_input,i.content_hash,r.document_id,r.receipt_snapshot "
+                +"from op_intent i join op_result r on r.request_key=i.request_key where i.target_id=? and i.expected_version=? "
+                +"and i.kind in ('AFTERSALE_HANDOFF','AFTERSALE_RECOVER') order by r.commit_ordinal desc",id,version);
+        int claim=0;
+        while(claim<chain.size() && !"AFTERSALE_HANDOFF".equals(chain.get(claim).get("KIND")))claim++;
+        if(claim==chain.size())return null;
+        String key=null;
+        AfterSale.Quote captured=null;
+        try {
+            for(int i=claim;i>=0;i--){
+                var op=chain.get(i);String raw=str(op,"CANONICAL_INPUT"),result=str(op,"RECEIPT_SNAPSHOT");
+                if(!actor.equals(op.get("ACTOR_ID")) || !id.equals(op.get("DOCUMENT_ID")) || !Store.digest(raw).equals(op.get("CONTENT_HASH")))return null;
+                var envelope=Store.JSON.readTree(raw);var input=envelope.required("input");var receipt=Store.JSON.readTree(result);
+                if(!id.equals(envelope.required("target").asText()) || input.required("version").asLong(-1)!=version
+                        || !id.equals(receipt.required("target").asText()) || receipt.required("version").asLong(-1)!=version)return null;
+                if(input.has("handoffKey") && !Objects.equals(key,input.get("handoffKey").asText()))return null;
+                key=UUID.fromString(input.required("paymentKey").asText()).toString();
+                if(i!=claim)continue;
+                if(!"HANDOFF".equals(receipt.required("status").asText()))return null;
+                // Read the original decimal tokens directly. A generic JSON tree rounds away trailing cent precision.
+                captured=AfterSaleReview.SNAPSHOT.readerFor(AfterSale.Quote.class).at("/quote").readValue(result);
+                if(!AfterSaleReview.terms(captured).equals(AfterSaleReview.terms(approved))
+                        || captured.net().compareTo(receipt.required("amount").decimalValue())!=0)return null;
             }
-            reserve(c,id,v,verified?q:approved,verified);
+            if(!Objects.equals(key,header.get("HANDOFF_KEY")))return null;
+            // The old receipt omitted translated item labels. Its lines have just been matched against the approved copy.
+            var issues=new ArrayList<AfterSale.Issue>();
+            for(int i=0;i<captured.issues().size();i++){
+                var item=captured.issues().get(i);
+                issues.add(new AfterSale.Issue(item.line(),item.name(),item.price(),item.amount(),approved.issues().get(i).text()));
+            }
+            return new AfterSale.Quote(captured.allocations(),List.copyOf(issues),captured.credit(),captured.refunds(),captured.outgoing(),captured.net(),captured.basis());
+        } catch (java.io.IOException | IllegalArgumentException | NullPointerException e) {
+            // Unreadable or contradictory evidence retains the approved quantities as a protected, query-only handover.
+            return null;
         }
     }
     static long availableShelf(Connection c,String barcode) throws SQLException {

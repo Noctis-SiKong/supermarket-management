@@ -32,6 +32,7 @@ $cp=$Jar+[IO.Path]::PathSeparator+$TestClasses
 function Invoke-Stage([string]$driver,[string]$stage,[string]$fixture) {
     $db=Join-Path $output "databases/$fixture/store"
     $evidence=Join-Path $output "evidence/$fixture"
+    if ($fixture -eq 'competition/reopen') { $evidence=Join-Path $evidence $stage }
     [void][IO.Directory]::CreateDirectory((Split-Path -Parent $db))
     [void][IO.Directory]::CreateDirectory($evidence)
     Write-Host "$stage | $fixture"
@@ -71,4 +72,6 @@ try {
     if ($Suite -in 'All','DraftImages') {
         foreach ($phase in 'create','reopen','review') { Invoke-Stage GuiDraftPhotoSet "draft-photos-$phase" 'draft/photos' }
     }
+    & $java '-Xmx384m' '-Dfile.encoding=UTF-8' -cp $cp nz.ac.aut.pdc.p2.CounterRequestAudit (Join-Path $output 'databases') (Join-Path $output 'jdbc-requests.jsonl')
+    if ($LASTEXITCODE -ne 0) { throw "Closed-store JDBC export failed, exit $LASTEXITCODE" }
 } finally { Pop-Location }
