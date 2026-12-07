@@ -77,9 +77,18 @@ final class CounterProtection {
             var issues=new ArrayList<AfterSale.Issue>();
             for(int i=0;i<captured.issues().size();i++){
                 var item=captured.issues().get(i);
-                issues.add(new AfterSale.Issue(item.line(),item.name(),item.price(),item.amount(),approved.issues().get(i).text()));
+                var text=approved.issues().get(i).text();
+                issues.add(new AfterSale.Issue(item.line(),item.name(),item.price(),item.amount(),text));
             }
-            return new AfterSale.Quote(captured.allocations(),List.copyOf(issues),captured.credit(),captured.refunds(),captured.outgoing(),captured.net(),captured.basis());
+            var allocations=new ArrayList<AfterSale.Allocation>();
+            for(int i=0;i<captured.allocations().size();i++){
+                var a=captured.allocations().get(i);var old=a.original();
+                var text=approved.allocations().get(i).original().text();
+                var localized=new AfterSale.Original(old.saleId(),old.lineId(),old.barcode(),old.name(),old.soldAt(),old.quantity(),
+                        old.unitPrice(),old.discount(),old.paid(),old.remaining(),old.remainingAmount(),old.promotion(),text);
+                allocations.add(new AfterSale.Allocation(a.line(),localized,a.amount(),a.beforeQuantity(),a.beforeMoney(),a.remaining(),a.remainingAmount()));
+            }
+            return new AfterSale.Quote(List.copyOf(allocations),List.copyOf(issues),captured.credit(),captured.refunds(),captured.outgoing(),captured.net(),captured.basis());
         } catch (java.io.IOException | IllegalArgumentException | NullPointerException e) {
             // Unreadable or contradictory evidence retains the approved quantities as a protected, query-only handover.
             return null;

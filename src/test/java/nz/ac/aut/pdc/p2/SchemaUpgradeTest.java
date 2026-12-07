@@ -82,4 +82,55 @@ public class SchemaUpgradeTest {
         assertTrue(ex.getMessage(),ex.getMessage().contains(path.toString()));
         assertTrue(java.nio.file.Files.isRegularFile(path.resolve("service.properties")));
     }
+
+    @Test public void upgradingVersionFiveRetainsTheOriginalCounterQuoteAndBilingualCupLabels() throws Exception {
+        Path path=temp.getRoot().toPath().resolve("v5-counter");
+        String id="AS-UPGRADE-CUPS",paymentKey=Store.key();
+        long lastOrdinal;
+        try(var store=Store.open(path)){
+            var clerk=store.login("clerk.a","DemoClerkA26");
+            var manager=store.login("manager.demo","DemoManager26");
+            var after=new AfterSale(store);
+            after.readOriginal(clerk,id,"SL-DEMO-01",List.of(),Store.key());
+            var input=new AfterSale.Input(List.of(new AfterSale.Surrender("UPGRADE-RETURN","SL-DEMO-01","EXCHANGE",1,
+                    false,false,"Change to a travel cup","Returns counter")),
+                    List.of(new AfterSale.Outgoing("UPGRADE-ISSUE","82000004",1,null)));
+            after.saveDraft(clerk,id,1,input,Store.key());
+            AfterSaleFixture.counter(after,clerk,manager,id,2,input,paymentKey);
+            var inventory=new Inventory(store);
+            var cup=inventory.products(manager,"82000004").get(0);
+            inventory.saveProduct(manager,Store.key(),new Inventory.ProductEdit(cup.barcode(),"新版随行杯","盒",
+                    new BigDecimal("11.00"),null,cup.version(),"Revised travel cup","box","新版随行杯","盒"));
+            lastOrdinal=store.read(clerk,(c,a)->Sql.count(c,"select last_ordinal from commit_counter"));
+            // Keep the real v3 approval, original handoff receipt and its monetary JSON tokens.
+            store.transaction(Connection.TRANSACTION_SERIALIZABLE,c->{
+                for(String table:List.of("aftersale_counter_stock","aftersale_counter_quota","aftersale_counter_claim","aftersale_draft_image"))
+                    Sql.update(c,"drop table "+table);
+                Sql.update(c,"update seed_state set schema_version=5 where singleton_id=1");
+                return null;
+            });
+        }
+        try(var store=Store.open(path)){
+            var clerk=store.login("clerk.a","DemoClerkA26");
+            var check=new Finance(store).reconcile(clerk,"AFTERSALE_CONFIRM",id,paymentKey);
+            assertEquals("NO_INTENT",check.state());assertEquals(paymentKey,check.handoffKey());
+            var quote=new AfterSale(store).counterPreview(clerk,id);
+            assertEquals(new BigDecimal("2.00"),quote.net());
+            var returned=quote.allocations().get(0).original();
+            assertEquals("Qingwan drinking cup",returned.displayName(false));assertEquals("晴湾水杯",returned.displayName(true));
+            assertEquals("piece",returned.displayUnit(false));assertEquals("件",returned.displayUnit(true));
+            var issued=quote.issues().get(0);
+            assertEquals("Qingwan travel cup",issued.displayName(false));assertEquals("晴湾随行杯",issued.displayName(true));
+            assertEquals("piece",issued.displayUnit(false));assertEquals("件",issued.displayUnit(true));
+            store.read(clerk,(c,a)->{
+                assertEquals(1,Sql.count(c,"select count(*) from aftersale_application where document_id=? and application_version=3 and submitted_by='clerk.a' and decision='APPROVED' and handoff_key=?",id,paymentKey));
+                assertEquals(1,Sql.count(c,"select count(*) from aftersale_counter_claim where document_id=? and application_version=3 and verified=1",id));
+                assertEquals(3,Sql.balance(c,"82000004","S"));assertEquals(2,CounterProtection.availableShelf(c,"82000004"));
+                assertEquals(0,Sql.count(c,"select count(*) from money_entry where document_id=?",id));
+                assertEquals(0,Sql.count(c,"select count(*) from op_intent where request_key=?",paymentKey));
+                assertEquals(0,Sql.count(c,"select count(*) from redemption where aftersale_id=?",id));
+                assertEquals(lastOrdinal,Sql.count(c,"select last_ordinal from commit_counter"));return null;
+            });
+        }
+    }
 }

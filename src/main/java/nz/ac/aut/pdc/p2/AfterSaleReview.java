@@ -13,9 +13,12 @@ import static nz.ac.aut.pdc.p2.SalesDao.*;
 abstract class AfterSaleReview {
     // The original financial basis intentionally excludes display translations. The submitted
     // document additionally freezes the names and units a reviewer can read in either language.
-    private interface Localized {
+    private abstract static class Localized {
+        // Jackson inspects the record field when binding the constructor and its accessor when writing.
         @com.fasterxml.jackson.annotation.JsonIgnore(false)
-        @com.fasterxml.jackson.annotation.JsonProperty("text") Sales.ProductText text();
+        @com.fasterxml.jackson.annotation.JsonProperty("text") private Sales.ProductText text;
+        @com.fasterxml.jackson.annotation.JsonIgnore(false)
+        @com.fasterxml.jackson.annotation.JsonProperty("text") abstract Sales.ProductText text();
     }
     static final com.fasterxml.jackson.databind.ObjectMapper SNAPSHOT=Store.JSON.copy()
             .addMixIn(AfterSale.Original.class,Localized.class).addMixIn(AfterSale.Issue.class,Localized.class);
