@@ -119,6 +119,10 @@ public final class GuiCounterContention {
                 String instructions=d.read("after.application.facts");
                 d.log("COUNTER "+desk.owner()+" "+desk.id()+" submitted version 2; original "+desk.line()+
                         "; final="+visible(d,desk,"after.confirm")+"; notice="+feedback+"; shown="+instructions.replace('\n',' '));
+                d.check(d.read("after.current").equals("Review and counter") && d.edt(()->GuiDriver.find(d.ui,"after.id")==null),
+                        "Review stays on the opened application without a separate draft number");
+                if(visible(d,desk,"after.confirm"))d.check(feedback.contains(d.visibleId(desk.id())),
+                        "The active handover notice names this clerk's application");
                 d.shot("after-claim-"+desk.owner());
             }
             if(!disjoint){

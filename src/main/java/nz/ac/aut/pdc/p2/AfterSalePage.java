@@ -122,7 +122,12 @@ final class AfterSalePage extends DeskForm {
             resume(target,null);tabs.setSelectedIndex(1);
         });
         tabs.addTab("",applications);
-        tabs.addChangeListener(e->{if(tabs.getSelectedIndex()==2)applications.refresh();});
+        tabs.addChangeListener(e->{
+            boolean review=tabs.getSelectedIndex()==2;
+            top.setVisible(!review && ui.actor().role().equals("CLERK"));
+            showCurrent();
+            if(review)applications.refresh();
+        });
 
         ui.language(()->{
             kind.setRenderer(new DefaultListCellRenderer(){
@@ -146,6 +151,10 @@ final class AfterSalePage extends DeskForm {
     private AfterSale.Input input() {return new AfterSale.Input(List.copyOf(surrenders),List.copyOf(outgoing));}
     private void fresh(){resetForm(ui.store().number("AS"));}
     private void showCurrent(){
+        if(tabs.getSelectedIndex()==2){
+            pageTitle.setText(ui.t("Review and counter","审核与柜台交付"));
+            return;
+        }
         if(id!=null){
             String previous=activeNumber;
             activeNumber=ui.number(id);

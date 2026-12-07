@@ -92,6 +92,7 @@ final class AfterSaleReviewPanel extends DeskForm {
         photoVersions.setModel(new DefaultComboBoxModel<>(versions.toArray(AfterSaleReview.PhotoVersion[]::new)));
         shown=application;number.setText(ui.number(shown.id()));reason.setText("");
         if(!"HANDOFF".equals(shown.state())){counterKey=null;counterQuote=null;}
+        ui.message(" "," ");
         render();
     }
     private void decide(boolean yes){
@@ -112,7 +113,10 @@ final class AfterSaleReviewPanel extends DeskForm {
                 if(!login.equals(ui.session()) || !isDisplayable()){
                     ui.after.leaveCounter(login,original.id(),key);return;
                 }
-                try{counterQuote=get();counterKey=key;open(original.id());}
+                try{
+                    counterQuote=get();counterKey=key;open(original.id());
+                    ui.numberedMessage("Ready for physical handover · ","已接办，待实际交接 · ",ui.number(original.id()));
+                }
                 catch(Exception failure){
                     ui.after.leaveCounter(login,original.id(),key);counterKey=null;counterQuote=null;
                     Throwable cause=failure instanceof java.util.concurrent.ExecutionException?failure.getCause():failure;
