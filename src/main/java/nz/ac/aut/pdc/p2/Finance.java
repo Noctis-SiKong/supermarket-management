@@ -5,7 +5,12 @@ import java.util.*;
 
 /** Determines which actions the original operator can take using one protected, consistent Derby view. */
 public final class Finance {
-    public record Check(String state,String target,String key,String kind,String summary,String input,String replacement) {}
+    public record Check(String state,String target,String key,String kind,String summary,String input,String replacement,
+                        String handoffKey,boolean delivered) {
+        Check(String state,String target,String key,String kind,String summary,String input,String replacement) {
+            this(state,target,key,kind,summary,input,replacement,null,false);
+        }
+    }
     private final Store store;
     public Finance(Store store){this.store=store;}
 
@@ -62,17 +67,7 @@ public final class Finance {
             try {
                 return store.read(session,(c,a)->{
                     store.hit("RECONCILE_READ");
-                    var check=inspect(c,a,kind,target,key);
-                    if(!"HANDOFF".equals(check.summary()) || !List.of("NO_INTENT","UNPOSTED").contains(check.state()))return check;
-                    var order=Sql.one(c,"SELECT version,draft_input FROM document WHERE document_id=?",target);
-                    var items=Store.JSON.readValue((String)order.get("DRAFT_INPUT"),AfterSale.Input.class);
-                    try{
-                        var quote=new AfterSale(store).approvedQuote(c,a,target,((Number)order.get("VERSION")).longValue(),items,store.now());
-                        if("UNPOSTED".equals(check.state()) && !quote.basis().equals(
-                                Store.JSON.readTree(check.input()).required("input").required("basis").asText()))
-                            return state("PENDING",kind,target,check.key());
-                    }catch(IllegalArgumentException changed){return state("PENDING",kind,target,check.key());}
-                    return check;
+                    return inspect(c,a,kind,target,key);
                 });
             } finally {guard.lock.unlock();}
         } catch(SecurityException e){throw e;}
@@ -124,8 +119,6 @@ public final class Finance {
                         || Sql.count(c,"SELECT COUNT(*) FROM money_entry WHERE request_key=?",key)!=0)return state("PENDING",kind,target,key);
                 return state("REAPPLICATION",kind,target,key);
             }
-            if("HANDOFF".equals(h.get("STATUS")) && !consistentHandoff(c,target,a.id(),h,intent))
-                return state("PENDING",kind,target,key);
             if(!result.isEmpty()) {
                 String snapshot=(String)result.get("RECEIPT_SNAPSHOT");
                 if(!cancellations.isEmpty() || !target.equals(result.get("DOCUMENT_ID")) || !a.id().equals(h.get("CONFIRMED_BY"))
@@ -164,28 +157,48 @@ public final class Finance {
                     "SELECT COUNT(*) FROM op_intent i WHERE i.target_id=? AND i.kind=? AND i.superseded_by IS NULL "+
                     "AND NOT EXISTS (SELECT 1 FROM aftersale_retired_request x WHERE x.request_key=i.request_key)",target,kind)!=0)
                 return state("PENDING",kind,target,key);
-            if("HANDOFF".equals(status) && !consistentHandoff(c,target,a.id(),h,intent))
-                return state("PENDING",kind,target,key);
+            if("HANDOFF".equals(status))return handoff(c,target,a.id(),h,intent,kind,key);
             // Only a claimed counter handoff can enter financial recovery without a durable payment intent.
             return new Check("NO_INTENT",target,key,kind,status,"","");
         }
         if(!h.isEmpty() && !List.of("DRAFT","HANDOFF").contains(status))return state("PENDING",kind,target,key);
+        if("HANDOFF".equals(status))return handoff(c,target,a.id(),h,intent,kind,key);
         return new Check("UNPOSTED",target,key,kind,Objects.toString(status,""),(String)intent.get("CANONICAL_INPUT"),"");
     }
 
-    private static boolean consistentHandoff(Connection c,String target,String actor,Map<String,Object> header,
-                                            Map<String,Object> intent) throws Exception {
+    private static Check handoff(Connection c,String target,String actor,Map<String,Object> header,
+                                 Map<String,Object> intent,String kind,String key) throws Exception {
+        Check pending=state("PENDING",kind,target,key);
         var approved=Sql.one(c,"SELECT submitted_by,reviewed_by,reviewed_at,handoff_at,handoff_key,input_snapshot "+
                 "FROM aftersale_application WHERE document_id=? AND application_version=? AND decision='APPROVED'",
                 target,header.get("VERSION"));
         if(!actor.equals(approved.get("SUBMITTED_BY")) || approved.get("REVIEWED_BY")==null
                 || approved.get("REVIEWED_AT")==null || approved.get("HANDOFF_AT")==null || approved.get("HANDOFF_KEY")==null
-                || !Objects.equals(approved.get("INPUT_SNAPSHOT"),header.get("DRAFT_INPUT")))return false;
-        if(intent.isEmpty())return true;
-        var details=Store.JSON.readTree((String)intent.get("CANONICAL_INPUT")).required("input");
-        return actor.equals(intent.get("ACTOR_ID")) && approved.get("HANDOFF_KEY").equals(intent.get("REQUEST_KEY"))
-                && details.path("version").asLong(-1)==((Number)header.get("VERSION")).longValue()
-                && details.required("input").equals(Store.JSON.readTree((String)approved.get("INPUT_SNAPSHOT")));
+                || !Objects.equals(approved.get("INPUT_SNAPSHOT"),header.get("DRAFT_INPUT")))return pending;
+        long version=((Number)header.get("VERSION")).longValue();
+        String claim=(String)approved.get("HANDOFF_KEY");
+        var authorized=CounterProtection.verify(c,target,version);
+        String original=(String)intent.get("CANONICAL_INPUT");
+        if(!intent.isEmpty()){
+            var details=Store.JSON.readTree(original).required("input");
+            if(!actor.equals(intent.get("ACTOR_ID")) || !claim.equals(intent.get("REQUEST_KEY"))
+                    || details.path("version").asLong(-1)!=version
+                    || !authorized.basis().equals(details.path("basis").asText())
+                    || !details.required("input").equals(Store.JSON.readTree((String)approved.get("INPUT_SNAPSHOT"))))return pending;
+        }else if(key!=null && !claim.equals(key))return pending;
+        boolean delivered=false;
+        for(var row:Sql.rows(c,"select i.canonical_input,i.content_hash,r.document_id from op_intent i join op_result r "+
+                "on r.request_key=i.request_key where i.target_id=? and i.actor_id=? and i.kind in ('AFTERSALE_RECOVER','AFTERSALE_DELIVERED') "+
+                "and r.commit_ordinal<=(select last_ordinal from commit_counter where singleton_id=1)",target,actor)){
+            String saved=(String)row.get("CANONICAL_INPUT");
+            if(!target.equals(row.get("DOCUMENT_ID"))||!Store.digest(saved).equals(row.get("CONTENT_HASH")))return pending;
+            var savedRequest=Store.JSON.readTree(saved);
+            if(!target.equals(savedRequest.required("target").asText()))return pending;
+            var facts=savedRequest.required("input");
+            if(claim.equals(facts.required("paymentKey").asText()) && version==facts.required("version").asLong())delivered=true;
+        }
+        return new Check(intent.isEmpty()?"NO_INTENT":"UNPOSTED",target,key,kind,"HANDOFF",
+                Objects.toString(original,""),"",claim,delivered);
     }
 
     private static boolean cancellationRecorded(Connection c,Store.Actor actor,String target,String key,

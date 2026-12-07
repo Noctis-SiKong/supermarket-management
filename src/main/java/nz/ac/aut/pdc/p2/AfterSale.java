@@ -20,7 +20,7 @@ public final class AfterSale extends AfterSaleReview {
         public Input { surrenders=List.copyOf(surrenders);outgoing=List.copyOf(outgoing); }
         public static Input empty() { return new Input(List.of(),List.of()); }
     }
-    public record Draft(String id,long version,Input input) {}
+    public record Draft(String id,long version,Input input,List<ReceiptImage> images) {}
     public record Original(String saleId,String lineId,String barcode,String name,String soldAt,int quantity,BigDecimal unitPrice,
                            BigDecimal discount,BigDecimal paid,int remaining,BigDecimal remainingAmount,String promotion,
                            @JsonIgnore Sales.ProductText text) {
@@ -43,8 +43,15 @@ public final class AfterSale extends AfterSaleReview {
         Sql.update(tx.c(),"insert into aftersale values(?)",tx.target());
     }
     public String saveDraft(Store.Session s,String id,long expected,Input input,String key) {
+        return saveDraft(s,id,expected,input,null,key);
+    }
+    public String saveDraft(Store.Session s,String id,long expected,Input input,List<ReceiptImage> selected,String key) {
         id(id);
-        return store.write(s,key,"AFTERSALE_SAVE",id,Map.of("version",expected,"input",input),tx->{
+        var images=selected==null?null:List.copyOf(selected);
+        // The old service method edits details only and retains the original request envelope on replay.
+        var request=images==null?Map.of("version",expected,"input",input)
+                :Map.of("version",expected,"input",input,"images",manifest(images));
+        return store.write(s,key,"AFTERSALE_SAVE",id,request,tx->{
             role(tx.actor(),"CLERK");
             if(expected==0) create(tx,input);
             else {
@@ -52,9 +59,30 @@ public final class AfterSale extends AfterSaleReview {
                 Sql.update(tx.c(),"update document set version=version+1,draft_input=? where document_id=? and version=?",
                         detail(input),id,expected);
             }
+            if(images!=null)AfterSaleDraftImages.replace(tx,images,store);
             event(tx,"DRAFT_SAVE",input);
             return detail(Map.of("target",id,"version",expected+1));
         });
+    }
+    enum SaveOutcome { SAVED, NOT_SAVED, CHECK_AGAIN }
+
+    SaveOutcome draftSaveOutcome(Store.Session session,String id,String key) {
+        var guard=store.reserve(id);
+        try {
+            if(!store.exclusive(guard) || !guard.lock.tryLock())return SaveOutcome.CHECK_AGAIN;
+            try {
+                return store.read(session,(c,actor)->{
+                    role(actor,"CLERK");store.hit("AFTERSALE_DRAFT_SAVE_LOOKUP");
+                    var request=Sql.one(c,"select i.target_id,i.actor_id,i.kind,r.document_id,r.receipt_snapshot "
+                            +"from op_intent i left join op_result r on r.request_key=i.request_key where i.request_key=?",key);
+                    if(request.isEmpty())return SaveOutcome.NOT_SAVED;
+                    require(id.equals(request.get("TARGET_ID")) && actor.id().equals(request.get("ACTOR_ID"))
+                            && "AFTERSALE_SAVE".equals(request.get("KIND")),"Draft save unavailable / 无权核对本次保存");
+                    if(request.get("RECEIPT_SNAPSHOT")==null)return SaveOutcome.NOT_SAVED;
+                    return id.equals(request.get("DOCUMENT_ID"))?SaveOutcome.SAVED:SaveOutcome.CHECK_AGAIN;
+                });
+            } finally { guard.lock.unlock(); }
+        } finally {store.release(id,guard);}
     }
     List<DocumentChoice> drafts(Store.Session session) {
         return store.read(session,(c,a)->{
@@ -87,10 +115,17 @@ public final class AfterSale extends AfterSaleReview {
             return List.copyOf(choices);
         });
     }
+    void checkDraftAccess(Store.Session session,String target,long expected){
+        store.read(session,(c,a)->{
+            role(a,"CLERK");
+            if(expected!=0)match(version(SalesDao.draft(c,a,target)),expected);
+            return null;
+        });
+    }
     public Draft draft(Store.Session s,String id) {
         return store.read(s,(c,a)->{
             var row=SalesDao.draft(c,a,id);
-            return new Draft(id,version(row),JsonCodec.read(str(row,"DRAFT_INPUT"),Input.class));
+            return new Draft(id,version(row),JsonCodec.read(str(row,"DRAFT_INPUT"),Input.class),AfterSaleDraftImages.read(c,id));
         });
     }
     public String cancelDraft(Store.Session s,String id,long expected,String key) {
@@ -235,10 +270,16 @@ public final class AfterSale extends AfterSaleReview {
             var prev=remaining.get(o.lineId());
             int before=prev==null?o.remaining():prev.remaining();
             var beforeAmount=prev==null?o.remainingAmount():prev.remainingAmount();
+            var held=CounterProtection.held(c,o.lineId());
+            int free=before-held.units();
+            BigDecimal freeAmount=beforeAmount.subtract(held.amount());
+            if(held.units()>0)require(l.quantity()<=free && freeAmount.signum()>=0,
+                    "Another counter is handling "+held.units()+" units of this receipt line. Available: "+free+" / 原行有 "+
+                            held.units()+" 件已由其他柜台接办，可办理 "+free+" 件／¥"+freeAmount+"。请勿交接钱货");
             require(l.quantity()<=before,"Insufficient original entitlement: "+l.quantity()+" requested, "+before+
                     " available (¥"+beforeAmount+") / 原行剩余额度不足，申请 "+l.quantity()+" 件，剩余 "+before+" 件／¥"+beforeAmount);
-            var view=new QuotaView(o.lineId(),o.quantity(),o.paid(),0,ZERO,0,ZERO,before,beforeAmount);
-            var amount=new QuotaCalculator().allocate(l.quantity(),view,new SettlementContext(l.quantity()==before));
+            var view=new QuotaView(o.lineId(),o.quantity(),o.paid(),0,ZERO,0,ZERO,free,freeAmount);
+            var amount=new QuotaCalculator().allocate(l.quantity(),view,new SettlementContext(l.quantity()==free));
             var allocation=new Allocation(l,o,amount,before,beforeAmount,before-l.quantity(),beforeAmount.subtract(amount));
             allocations.add(allocation);remaining.put(o.lineId(),allocation);
             if(l.kind().equals("EXCHANGE")) {credit=credit.add(amount);exchanges.put(l.lineId(),allocation);}
@@ -339,6 +380,7 @@ public final class AfterSale extends AfterSaleReview {
                 shelfBalances.put(l.barcode(),Sql.balance(c,l.barcode(),"S"));
             }
             money(tx,q.net());
+            if("HANDOFF".equals(header.get("STATUS")))CounterProtection.release(c,tx.target());
             require(Sql.update(c,"update document set confirmed_by=?,confirmed_at=?,status='CONFIRMED',version=version+1,draft_input=? where document_id=? and version=?",
                     tx.actor().id(),tx.time(),detail(input.input()),tx.target(),input.version())==1,"Draft changed / 草稿已更新");
             event(tx,"AFTERSALE_CONFIRM",Map.of("key",key,"net",q.net(),"dispositions",dispositions));

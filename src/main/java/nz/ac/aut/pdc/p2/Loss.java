@@ -16,7 +16,7 @@ public final class Loss {
     private static Difference check(Connection c,Form f) throws Exception {
         units(f.quantity());position(f.position());text(f.reason(),"Enter the reason for loss","请输入报损原因");
         text(f.disposition(),"Enter the disposition or pending status","请输入实际去向或待处置状态");
-        var p=Inventory.product(c,f.barcode());stock(f.barcode(),f.position(),f.quantity(),f.position().equals("W")?p.warehouse():p.shelf());
+        var p=Inventory.product(c,f.barcode());stock(f.barcode(),f.position(),f.quantity(),f.position().equals("W")?p.warehouse():CounterProtection.availableShelf(c,f.barcode()));
         int w=f.position().equals("W")?-f.quantity():0,s=f.position().equals("S")?-f.quantity():0;
         return new Difference(f.barcode(),p.warehouse()+w,p.shelf()+s,w,s);
     }
@@ -61,7 +61,8 @@ public final class Loss {
         var p=Inventory.product(c,f.barcode());
         int w=(f.position().equals("W")?f.quantity():0)-(edit.position().equals("W")?edit.quantity():0);
         int shelf=(f.position().equals("S")?f.quantity():0)-(edit.position().equals("S")?edit.quantity():0);
-        stock(f.barcode(),"W",-w,p.warehouse());stock(f.barcode(),"S",-shelf,p.shelf());
+        stock(f.barcode(),"W",-w,p.warehouse());
+        if(shelf<0)stock(f.barcode(),"S",-shelf,CounterProtection.availableShelf(c,f.barcode()));
         return new Difference(f.barcode(),p.warehouse()+w,p.shelf()+shelf,w,shelf);
     }
     public Difference previewCorrection(Store.Session s,Correction edit) {return store.read(s,(c,a)->{role(a,"ADMIN");return difference(c,facts(c,edit.loss()),edit);});}

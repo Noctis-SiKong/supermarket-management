@@ -17,7 +17,7 @@ abstract class AfterSaleReview {
         @com.fasterxml.jackson.annotation.JsonIgnore(false)
         @com.fasterxml.jackson.annotation.JsonProperty("text") Sales.ProductText text();
     }
-    private static final com.fasterxml.jackson.databind.ObjectMapper SNAPSHOT=Store.JSON.copy()
+    static final com.fasterxml.jackson.databind.ObjectMapper SNAPSHOT=Store.JSON.copy()
             .addMixIn(AfterSale.Original.class,Localized.class).addMixIn(AfterSale.Issue.class,Localized.class);
     final Store store;
     AfterSaleReview(Store store) { this.store=store; }
@@ -69,6 +69,16 @@ abstract class AfterSaleReview {
         return row;
     }
 
+    static List<Attachment> manifest(List<ReceiptImage> originals) {
+        List<Attachment> manifest=new ArrayList<>();
+        for(int slot=0;slot<originals.size();slot++){
+            var image=originals.get(slot);
+            require(image.name().length()<=256,"Image name is too long / 图片名称过长");
+            manifest.add(new Attachment(slot+1,image.name(),image.digest(),image.length()));
+        }
+        return List.copyOf(manifest);
+    }
+
     public String submit(Store.Session s,String id,long expected,AfterSale.Input input,AfterSale.Quote quote,
                          List<ReceiptImage> images,String key) {
         return submit(s,id,expected,input,quote,images,key,null);
@@ -76,12 +86,7 @@ abstract class AfterSaleReview {
     public String submit(Store.Session s,String id,long expected,AfterSale.Input input,AfterSale.Quote quote,
                          List<ReceiptImage> images,String key,String oldFinancialKey) {
         var originals=List.copyOf(images);
-        List<Attachment> manifest=new ArrayList<>();
-        for(int slot=0;slot<originals.size();slot++){
-            var image=originals.get(slot);
-            require(image.name().length()<=256,"Image name is too long / 图片名称过长");
-            manifest.add(new Attachment(slot+1,image.name(),image.digest(),image.length()));
-        }
+        var manifest=manifest(originals);
         return store.write(s,key,"AFTERSALE_SUBMIT",id,
                 Map.of("version",expected,"input",input,"basis",quote.basis(),"images",manifest,
                         "retireFinancialRequest",Objects.requireNonNullElse(oldFinancialKey,"")),tx->{
@@ -134,6 +139,7 @@ abstract class AfterSaleReview {
             var h=documentFor(tx.c(),tx.actor(),id,false);match(version(h),expected);
             require(Set.of("IN_REVIEW","APPROVED","DECLINED").contains(h.get("STATUS")),
                     "A new application version cannot be started here / 当前状态不能修订申请");
+            AfterSaleDraftImages.fromSubmission(tx.c(),id,expected);
             // The original review decision stays on its submitted version.
             Sql.update(tx.c(),"update aftersale_application set decision='WITHDRAWN' where document_id=? and application_version=? and decision='PENDING'",id,expected);
             Sql.update(tx.c(),"update document set status='DRAFT',version=version+1 where document_id=?",id);
@@ -182,6 +188,16 @@ abstract class AfterSaleReview {
             return rows.stream().map(r->str(r,"DOCUMENT_ID")).toList();
         });
     }
+    record PhotoVersion(long version,int count) {}
+    List<PhotoVersion> submittedPhotoVersions(Store.Session session,String id) {
+        return store.read(session,(c,actor)->{
+            documentFor(c,actor,id,true);
+            return Sql.rows(c,"select application_version,count(*) as pictures from aftersale_application_image "
+                    +"where document_id=? group by application_version order by application_version desc",id)
+                    .stream().map(r->new PhotoVersion(((Number)r.get("APPLICATION_VERSION")).longValue(),((Number)r.get("PICTURES")).intValue())).toList();
+        });
+    }
+
     ReceiptImage applicationImage(Store.Session s,String id,long version,int slot) {
         return store.read(s,(c,a)->{
             documentFor(c,a,id,true);
@@ -193,7 +209,7 @@ abstract class AfterSaleReview {
         });
     }
 
-    private static List<?> terms(AfterSale.Quote q) {
+    static List<?> terms(AfterSale.Quote q) {
         return List.of(q.allocations().stream().map(a->List.of(a.line(),a.amount())).toList(),
                 q.issues().stream().map(i->List.of(i.line(),i.price(),i.amount())).toList(),q.net());
     }
@@ -202,7 +218,8 @@ abstract class AfterSaleReview {
         require(!row.isEmpty() && input.equals(JsonCodec.read(str(row,"INPUT_SNAPSHOT"),AfterSale.Input.class)),
                 "The items do not match the approved version / 明细与批准版本不一致");
         var approved=SNAPSHOT.readValue(str(row,"QUOTE_SNAPSHOT"),AfterSale.Quote.class);
-        var current=calculate(c,actor,id,version,input,now);
+        var header=documentFor(c,actor,id,false);match(version(header),version);
+        var current="HANDOFF".equals(header.get("STATUS"))?CounterProtection.atSettlement(c,id,version):calculate(c,actor,id,version,input,now);
         require(terms(approved).equals(terms(current)),
                 "Settlement changed. Approved net ¥"+approved.net()+", now ¥"+current.net()+"; replacements ¥"+
                         approved.outgoing()+" → ¥"+current.outgoing()+" / 结算已变化，批准差额 ¥"+approved.net()+"，当前 ¥"+
@@ -220,18 +237,25 @@ abstract class AfterSaleReview {
         require(UUID.fromString(paymentKey).toString().equals(paymentKey) && !paymentKey.equals(key),
                 "Use separate handover and settlement requests / 接办与结算须使用各自的请求键");
         return withCounter(id,()->{
+            store.hit("BEFORE_COUNTER_CLAIM");
             require(!held(id),"Another counter is handling this application / 另一窗口正在办理本单交付");
             store.read(s,(c,a)->{
                 var h=documentFor(c,a,id,false);
                 require("APPROVED".equals(h.get("STATUS")),"Check the existing handover before exchanging money or goods / 交接前请核对原办理");
                 require(Sql.count(c,"select count(*) from op_intent where request_key=?",paymentKey)==0,
                         "Choose a new settlement request / 请使用新的结算请求");
+                for(var prior:Sql.rows(c,"select i.canonical_input from op_intent i join op_result r on r.request_key=i.request_key "
+                        +"where i.target_id=? and i.kind in ('AFTERSALE_HANDOFF','AFTERSALE_RECOVER')",id)){
+                    require(!paymentKey.equals(Store.JSON.readTree(str(prior,"CANONICAL_INPUT")).path("input").path("paymentKey").asText()),
+                            "This payment key belongs to an earlier handover / 该请求键已用于此前的柜台交接");
+                }
                 return null;
             });
             String receipt=store.write(s,key,"AFTERSALE_HANDOFF",id,Map.of("version",submitted,"paymentKey",paymentKey),tx->{
                 var h=documentFor(tx.c(),tx.actor(),id,false);match(version(h),submitted);
                 require("APPROVED".equals(h.get("STATUS")),"Only an approved application may enter handover / 仅已批准待接办的申请可交付");
                 var q=approvedQuote(tx.c(),tx.actor(),id,submitted,JsonCodec.read(str(h,"DRAFT_INPUT"),AfterSale.Input.class),tx.time().toInstant());
+                CounterProtection.reserve(tx.c(),id,submitted,q,true);
                 Sql.update(tx.c(),"update aftersale_application set handoff_key=?,handoff_at=? where document_id=? and application_version=?",
                         paymentKey,tx.time(),id,submitted);
                 Sql.update(tx.c(),"update document set status='HANDOFF' where document_id=?",id);
@@ -247,19 +271,22 @@ abstract class AfterSaleReview {
             return receipt;
         });
     }
-    public String releaseHandoff(Store.Session s,String id,String key) {
+    public String releaseHandoff(Store.Session s,String id,String observedClaim,String key) {
         return withCounter(id,()->{
+            store.read(s,(c,a)->documentFor(c,a,id,false));
             require(!held(id),"Another counter is still handling this application / 原交接窗口仍在办理");
-            return store.write(s,key,"AFTERSALE_RELEASE",id,Map.of("noPhysicalExchange",true),tx->{
+            return store.write(s,key,"AFTERSALE_RELEASE",id,Map.of("handoffKey",observedClaim,"noPhysicalExchange",true),tx->{
                 var h=documentFor(tx.c(),tx.actor(),id,false);
                 require("HANDOFF".equals(h.get("STATUS")),"Check the original handover / 请核对原交接");
                 store.hit("RECONCILE_READ");
-                require("NO_INTENT".equals(Finance.inspect(tx.c(),tx.actor(),"AFTERSALE_CONFIRM",id,null).state()),
-                        "Check the original settlement / 请核对原收退款");
-                approvedQuote(tx.c(),tx.actor(),id,version(h),JsonCodec.read(str(h,"DRAFT_INPUT"),AfterSale.Input.class),tx.time().toInstant());
-                Sql.update(tx.c(),"update aftersale_application set handoff_key=null,handoff_at=null where document_id=? and application_version=?",id,version(h));
+                var check=Finance.inspect(tx.c(),tx.actor(),"AFTERSALE_CONFIRM",id,null);
+                require("NO_INTENT".equals(check.state()) && observedClaim.equals(check.handoffKey()) && !check.delivered(),
+                        "Check this counter handover again / 请重新核对本次柜台交接");
+                CounterProtection.release(tx.c(),id);
+                require(Sql.update(tx.c(),"update aftersale_application set handoff_key=null,handoff_at=null where document_id=? and application_version=? and handoff_key=?",id,version(h),observedClaim)==1,
+                        "The handover changed / 柜台接办已变更");
                 Sql.update(tx.c(),"update document set status='APPROVED' where document_id=?",id);
-                event(tx,"HANDOFF_RELEASED",Map.of("version",version(h),"noPhysicalExchange",true));
+                event(tx,"HANDOFF_RELEASED",Map.of("version",version(h),"handoffKey",observedClaim,"noPhysicalExchange",true));
                 return detail(Map.of("target",id,"status","APPROVED"));
             });
         });
@@ -267,14 +294,17 @@ abstract class AfterSaleReview {
     /** The clerk explicitly checked that neither money nor goods changed hands. */
     public String reviseUnposted(Store.Session s,String id,String previous,String key) {
         return withCounter(id,()->{
+            store.read(s,(c,a)->documentFor(c,a,id,false));
             require(!held(id),"Another counter is still handling this application / 原交接窗口仍在办理");
             return store.write(s,key,"AFTERSALE_REVISE_UNPOSTED",id,Map.of("original",previous,"noPhysicalExchange",true),tx->{
                 var h=documentFor(tx.c(),tx.actor(),id,false);
                 require("HANDOFF".equals(h.get("STATUS")),"Check the original handover / 请核对原交接");
                 store.hit("RECONCILE_READ");
-                require("UNPOSTED".equals(Finance.inspect(tx.c(),tx.actor(),"AFTERSALE_CONFIRM",id,previous).state()),
+                var check=Finance.inspect(tx.c(),tx.actor(),"AFTERSALE_CONFIRM",id,previous);
+                require("UNPOSTED".equals(check.state()) && previous.equals(check.handoffKey()) && !check.delivered(),
                         "Verify the original unposted request / 请核实本次未入账的原请求");
-                approvedQuote(tx.c(),tx.actor(),id,version(h),JsonCodec.read(str(h,"DRAFT_INPUT"),AfterSale.Input.class),tx.time().toInstant());
+                CounterProtection.release(tx.c(),id);
+                AfterSaleDraftImages.fromSubmission(tx.c(),id,version(h));
                 Sql.update(tx.c(),"insert into aftersale_retired_request values(?,?,?)",previous,id,version(h));
                 Sql.update(tx.c(),"update document set status='DRAFT',version=version+1 where document_id=?",id);
                 event(tx,"APPLICATION_REVISE",Map.of("previousVersion",version(h),"noPhysicalExchange",true,"original",previous));
@@ -282,28 +312,53 @@ abstract class AfterSaleReview {
             });
         });
     }
-    public String recoverUnprepared(Store.Session s,String id,AfterSale.Quote quote,boolean exchanged,String freshKey) {
+    public String recoverUnprepared(Store.Session s,String id,String observedClaim,AfterSale.Quote quote,boolean exchanged,String freshKey) {
         require(exchanged,"Verify actual counter handover first / 请先核实已实际交接的钱货");
         require(UUID.fromString(freshKey).toString().equals(freshKey),"A new settlement request is required / 请使用新的结算请求");
         return withCounter(id,()->{
-            require(!held(id),"Original counter is still active / 原柜台窗口仍在办理");
             var current=application(s,id);
-            store.write(s,Store.key(),"AFTERSALE_RECOVER",id,Map.of("version",current.version(),"paymentKey",freshKey),tx->{
+            require(!held(id),"Original counter is still active / 原柜台窗口仍在办理");
+            var checked=store.read(s,(c,a)->{store.hit("RECONCILE_READ");return Finance.inspect(c,a,"AFTERSALE_CONFIRM",id,null);});
+            require("NO_INTENT".equals(checked.state()) && observedClaim.equals(checked.handoffKey()),"Handover changed. Check it again / 接办已变更，请重查");
+            String postingKey=checked.delivered()?observedClaim:freshKey;
+            if(!checked.delivered())store.write(s,Store.key(),"AFTERSALE_RECOVER",id,
+                    Map.of("version",current.version(),"handoffKey",observedClaim,"paymentKey",freshKey,"alreadyExchanged",true),tx->{
                 var h=documentFor(tx.c(),tx.actor(),id,false);match(version(h),current.version());
                 require("HANDOFF".equals(h.get("STATUS")),"Check the original handover / 请核对原交接");
                 store.hit("RECONCILE_READ");
-                require("NO_INTENT".equals(Finance.inspect(tx.c(),tx.actor(),"AFTERSALE_CONFIRM",id,null).state()),
+                var check=Finance.inspect(tx.c(),tx.actor(),"AFTERSALE_CONFIRM",id,null);
+                require("NO_INTENT".equals(check.state()) && observedClaim.equals(check.handoffKey()) && !check.delivered(),
                         "Query the original financial request / 请核对原收退款请求");
                 var q=approvedQuote(tx.c(),tx.actor(),id,current.version(),current.input(),tx.time().toInstant());
                 require(q.basis().equals(quote.basis()),"Preview the current amount again / 请重新核价");
                 require(Sql.count(tx.c(),"select count(*) from op_intent where request_key=?",freshKey)==0 &&
-                        Sql.update(tx.c(),"update aftersale_application set handoff_key=? where document_id=? and application_version=? and handoff_key<>?",
-                                freshKey,id,current.version(),freshKey)==1,"Choose a new recovery request / 补记须使用新的请求键");
-                event(tx,"COUNTER_RECONCILED",Map.of("version",current.version(),"alreadyExchanged",true));
+                        !freshKey.equals(observedClaim) && Sql.update(tx.c(),"update aftersale_application set handoff_key=? where document_id=? and application_version=? and handoff_key=?",
+                                freshKey,id,current.version(),observedClaim)==1,"Choose a new recovery request / 补记须使用新的请求键");
+                event(tx,"COUNTER_RECONCILED",Map.of("version",current.version(),"handoffKey",observedClaim,"paymentKey",freshKey,"alreadyExchanged",true));
                 return detail(Map.of("target",id,"version",current.version()));
             });
-            counters.put(counter(id),new Holder(store,s,freshKey));
-            return confirm(s,id,current.version(),current.input(),quote,true,freshKey);
+            counters.put(counter(id),new Holder(store,s,postingKey));
+            return confirm(s,id,current.version(),current.input(),quote,true,postingKey);
+        });
+    }
+
+    String recoverPrepared(Store.Session s,String id,String paymentKey) {
+        return withCounter(id,()->{
+            store.read(s,(c,a)->documentFor(c,a,id,false));
+            require(!held(id),"Original counter is still active / 原柜台窗口仍在办理");
+            var check=store.read(s,(c,a)->{store.hit("RECONCILE_READ");return Finance.inspect(c,a,"AFTERSALE_CONFIRM",id,paymentKey);});
+            require("UNPOSTED".equals(check.state()) && paymentKey.equals(check.handoffKey()),
+                    "Check the original settlement / 请核对原结算");
+            var request=JsonCodec.read(JsonCodec.tree(check.input()).required("input").toString(),AfterSale.ConfirmInput.class);
+            if(!check.delivered())store.write(s,Store.key(),"AFTERSALE_DELIVERED",id,
+                    Map.of("version",request.version(),"paymentKey",paymentKey,"alreadyExchanged",true),tx->{
+                store.hit("RECONCILE_READ");
+                var current=Finance.inspect(tx.c(),tx.actor(),"AFTERSALE_CONFIRM",id,paymentKey);
+                require("UNPOSTED".equals(current.state()) && paymentKey.equals(current.handoffKey()),"Check the original handover / 请核对原接办");
+                event(tx,"COUNTER_RECONCILED",Map.of("version",request.version(),"paymentKey",paymentKey,"alreadyExchanged",true));
+                return detail(Map.of("target",id,"version",request.version()));
+            });
+            return confirm(s,id,request.version(),request.input(),counterPreview(s,id),true,paymentKey);
         });
     }
 }

@@ -34,9 +34,9 @@ public final class GuiCheckoutSearch {
         desk.check(all.containsAll(List.of("00183001","00183002","00183003","82000001")),"Practice catalog includes both brands and pack sizes");
         focus();desk.type("sale.search","82000001");await(()->visibleOptions()!=null,"exact barcode popup");key(KeyEvent.VK_DOWN);key(KeyEvent.VK_ENTER);
         desk.check("82000001".equals(selected()),"Keyboard selected the seeded Qinghe barcode 82000001");
-        desk.type("sale.qty","1");desk.click("sale.add");
+        desk.type("sale.qty","2");desk.click("sale.add");
         var originalCart=cart();
-        desk.check(originalCart.size()==1 && originalCart.get(0).get(0).contains("纸巾"),"One original pack was explicitly added");
+        desk.check(originalCart.size()==1 && originalCart.get(0).get(0).contains("纸巾") && originalCart.get(0).get(1).startsWith("2"),"Two original Qinghe packs (82000001) explicitly added");
         desk.type("sale.qty","2");
         focus();desk.type("sale.search","纸");List<String> paper=candidates();
         desk.type("sale.search","纸巾");List<String> tissues=candidates();
@@ -49,7 +49,7 @@ public final class GuiCheckoutSearch {
         desk.shot("checkout-search-tissues-zh");
         key(KeyEvent.VK_DOWN);key(KeyEvent.VK_ESCAPE);
         await(()->visibleOptions()==null,"Escape closed suggestions");
-        desk.check(selected().isEmpty() && desk.read("sale.qty").isEmpty() && cart().equals(originalCart),
+        desk.check(selected().equals("82000001") && desk.read("sale.qty").isEmpty() && cart().equals(originalCart),
                 "Browsing and Escape leave the original row intact and detach its old quantity 2");
         // Delete a single Chinese character as a cashier would, then replace rapid successive terms.
         key(KeyEvent.VK_END);key(KeyEvent.VK_BACK_SPACE);
@@ -59,10 +59,10 @@ public final class GuiCheckoutSearch {
             return null;
         });
         await(()->candidates().containsAll(tissues),"final pinyin query");
-        desk.check(candidates().containsAll(tissues) && !candidates().contains("00183006") && selected().isEmpty(),
+        desk.check(candidates().containsAll(tissues) && !candidates().contains("00183006") && selected().equals("82000001"),
                 "Final pinyin term zhijin finds tissues and excludes the kitchen roll");
         desk.type("sale.search","no-such-product-913");await(()->candidates().isEmpty(),"empty results");
-        desk.check(visibleOptions()==null && selected().isEmpty() && cart().equals(originalCart),"No match leaves an empty choice and preserves the basket");
+        desk.check(visibleOptions()==null && selected().equals("82000001") && cart().equals(originalCart),"No match leaves zero candidates and preserves the selected barcode and basket");
         desk.type("sale.search","");await(()->candidates().equals(all),"cleared search");
         desk.check(cart().equals(originalCart),"Clearing the query restores the initial list without changing the sale");
         desk.type("sale.search","00183003");
@@ -71,7 +71,16 @@ public final class GuiCheckoutSearch {
         desk.check(selected().equals("00183003") && desk.read("sale.qty").isEmpty() && cart().equals(originalCart),
                 "Chinese mouse selection kept the leading zeroes in 00183003 and did not reuse quantity 2");
 
-        desk.click("language.en");focus();desk.type("sale.search","Cloudmill bamboo tissues");
+        desk.click("language.en");var englishCart=cart();
+        desk.check(englishCart.get(0).get(0).contains("Qinghe") && englishCart.get(0).get(1).startsWith("2"),"English basket has original Qinghe ×2");
+        for(String term:List.of("纸巾","zhijin","00183002")){
+            focus();desk.type("sale.search",term);await(()->visibleOptions()!=null,"English suggestions "+term);
+            key(KeyEvent.VK_DOWN);key(KeyEvent.VK_ESCAPE);
+            desk.check(selected().equals("00183003") && cart().equals(englishCart) && desk.read("sale.qty").isEmpty(),"English basket unchanged after "+term+" and Escape");
+        }
+        key(KeyEvent.VK_BACK_SPACE);
+        desk.check(selected().equals("00183003") && cart().equals(englishCart),"English deletion preserves the selected barcode, original row and quantity");
+        focus();desk.type("sale.search","Cloudmill bamboo tissues");
         await(()->visibleOptions()!=null && candidates().equals(List.of("00183003")),"English full name");
         clickChoice("00183003");
         desk.check(selected().equals("00183003") && desk.read("sale.qty").isEmpty() && cart().size()==1,

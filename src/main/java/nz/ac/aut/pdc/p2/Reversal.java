@@ -81,7 +81,10 @@ public final class Reversal {
         }
         for(var e:deltas.entrySet()) {
             Location loc=e.getKey();
-            if(Sql.balance(c,loc.barcode(),loc.position())+e.getValue()<0)blockers.add(new Obstacle("BALANCE",null,loc.barcode(),loc.position(),0));
+            if(e.getValue()<0){
+                long available="S".equals(loc.position())?CounterProtection.availableShelf(c,loc.barcode()):Sql.balance(c,loc.barcode(),loc.position());
+                if(available+e.getValue()<0)blockers.add(new Obstacle("BALANCE",null,loc.barcode(),loc.position(),0));
+            }
         }
         return new Plan(id,number(h,"VERSION"),lines,stock,money(c,id),allocs(c,id),List.copyOf(blockers));
     }

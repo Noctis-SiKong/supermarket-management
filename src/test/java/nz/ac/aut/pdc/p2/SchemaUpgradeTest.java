@@ -14,7 +14,7 @@ public class SchemaUpgradeTest {
 
     /** Remove only post-freeze schema from the disposable database used to model an older installation. */
     static void removePracticeSchema(Connection c) throws Exception {
-        for(String table:List.of("aftersale_retired_request","aftersale_application_image","aftersale_application","store_profile","product_category_member"))
+        for(String table:List.of("aftersale_counter_quota","aftersale_counter_stock","aftersale_counter_claim","aftersale_draft_image","aftersale_retired_request","aftersale_application_image","aftersale_application","store_profile","product_category_member"))
             Sql.update(c,"DROP TABLE "+table);
         Sql.update(c,"ALTER TABLE promotion DROP CONSTRAINT valid_offer_scope");
         Sql.update(c,"ALTER TABLE promotion DROP COLUMN category_id CASCADE");

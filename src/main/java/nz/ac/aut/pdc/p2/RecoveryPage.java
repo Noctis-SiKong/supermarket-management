@@ -244,9 +244,11 @@ final class RecoveryPage extends DeskForm {
         boolean editable=original || unprepared;
         boolean replaced=current!=null && "SUPERSEDED".equals(current.state()) && current.replacement()!=null && !current.replacement().isBlank();
         verified.setVisible(editable);
+        if(handoff)verified.setText(ui.t("I verified that the goods and money were already exchanged.","我已核实，本次钱货交接确已完成。"));
+        else verified.setText(ui.t("I checked the customer's payment or refund.","我已核实顾客实际交款或收款情况。"));
         retry.setVisible(editable);retry.setEnabled(editable && verified.isSelected());
         resume.setVisible(original && !handoff);resume.setEnabled(original && !handoff && verified.isSelected());
-        release.setVisible(unprepared || handoff && original);
+        release.setVisible((unprepared || handoff && original) && !current.delivered() && !verified.isSelected());
         successor.setVisible(replaced);controls.setVisible(editable || replaced);
     }
     private void render() {
@@ -325,12 +327,12 @@ final class RecoveryPage extends DeskForm {
         if(requiresReconciliation()||old==null||!verified.isSelected())return;
         if(old.state().equals("NO_INTENT") && "HANDOFF".equals(old.summary())){
             check(old.kind(),old.target(),null);
-            if(requiresReconciliation()||!"NO_INTENT".equals(current.state())||!"HANDOFF".equals(current.summary()))return;
+            if(requiresReconciliation()||!"NO_INTENT".equals(current.state())||!java.util.Objects.equals(current.handoffKey(),old.handoffKey()))return;
             var quote=ui.after.counterPreview(ui.session(),old.target());
             String net=quote.net().signum()>0?"+"+money(quote.net()):money(quote.net());
             if(!ui.confirm("Post the completed counter handoff for "+net+" CNY? Confirm that the goods and money were already exchanged.",
                     "补记已完成的柜台交付，净收退额 "+net+" 元？请确认钱货已实际交接。"))return;
-            try{ui.after.recoverUnprepared(ui.session(),old.target(),quote,true,Store.key());}
+            try{ui.after.recoverUnprepared(ui.session(),old.target(),old.handoffKey(),quote,true,Store.key());}
             finally{check(old.kind(),old.target(),null);}
             return;
         }
@@ -339,12 +341,13 @@ final class RecoveryPage extends DeskForm {
         if(requiresReconciliation()||!current.state().equals("UNPOSTED"))return;
         try{
             if(old.kind().equals("SALE_CONFIRM"))ui.sales.retry(ui.session(),current.input(),current.key());
+            else if("HANDOFF".equals(current.summary()))ui.after.recoverPrepared(ui.session(),current.target(),current.key());
             else ui.after.retry(ui.session(),current.input(),current.key());
         }finally{check(old.kind(),old.target(),old.key());}
     }
     private void releaseHandoff(){
         Finance.Check old=current;
-        if(requiresReconciliation()||old==null||!"HANDOFF".equals(old.summary()))return;
+        if(requiresReconciliation()||old==null||!"HANDOFF".equals(old.summary())||old.delivered()||verified.isSelected())return;
         if("UNPOSTED".equals(old.state())){
             if(!ui.confirm("Return the items to a draft for a new review? Confirm that no goods or money changed hands.",
                     "将本单退回草稿重新送审？请确认尚未向顾客交付货物或钱款。"))return;
@@ -356,7 +359,7 @@ final class RecoveryPage extends DeskForm {
         if(!"NO_INTENT".equals(old.state()))return;
         if(!ui.confirm("Return this application to the counter queue? Confirm that no goods or money changed hands.",
                 "将申请退回待柜台办理？请确认顾客和柜台之间尚未交接货物或钱款。"))return;
-        try{ui.after.releaseHandoff(ui.session(),old.target(),Store.key());}
+        try{ui.after.releaseHandoff(ui.session(),old.target(),old.handoffKey(),Store.key());}
         finally{check(old.kind(),old.target(),null);}
     }
     private void resume(){

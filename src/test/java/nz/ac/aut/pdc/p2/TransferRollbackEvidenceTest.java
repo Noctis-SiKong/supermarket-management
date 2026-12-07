@@ -81,7 +81,7 @@ public class TransferRollbackEvidenceTest {
         }
         try(var db=Store.open(dir)){
             var user=clerk(db);var transfers=new Transfers(db);
-            assertEquals(5L,(long)db.read(user,(c,a)->Sql.count(c,"SELECT schema_version FROM seed_state")));
+            assertEquals(6L,(long)db.read(user,(c,a)->Sql.count(c,"SELECT schema_version FROM seed_state")));
             assertEquals(postedInput,intent(db,user,posted.key()));assertEquals(preparedInput,intent(db,user,interrupted.key()));
             assertEquals(Transfers.State.UNKNOWN,transfers.lookup(user,interrupted.target(),null).state());
             assertEquals(Transfers.State.POSTED,transfers.lookup(user,posted.target(),null).state());

@@ -20,6 +20,14 @@ Earlier completed transactions remain historical as posted. Earlier traced draft
 
 The grading exchange now includes A's submission, the manager's approval and A's counter handover. The expected single additional payment is 2.00, original entitlement 1 unit and 8.00, travel cup shelf balance 2. The expected independent daily route remains W/S 3/1 with five stock entries and one 8.00 payment. [Current launch and grading instructions](../../README.md) · [Shop cases, stable lines and pictures](../../test-cases/README.md)
 
+## Counter reservations, reconciliation and editable photos (schema 6)
+
+Taking an approved case reserves its original-line units and monetary entitlement and all outgoing shelf units in one business transaction. Only the counter that obtained the case gives physical handover instructions. Closing a desk retains the reservation. Other sales, stock issues and competing claims use the unreserved shelf balance. A successful settlement posts the original agreed terms and releases its reservation together.
+
+The original clerk can check the financial request even after the product price changes. With reliable evidence of no posting, explicitly confirming that neither cash nor goods changed hands releases that particular claim. If a financial key already exists, the release records its retirement. A revised application uses a new quote and requires a new approval. An acknowledged physical handover follows the original financial recovery path. Uncertain evidence leaves the claim in place.
+
+The cashier can search again on the open checkout page as another session stocks or sells an item. Searching updates candidates, preserves the last explicit choice and basket, and clears the provisional quantity. An original clerk's explicit draft save replaces the ordered set of after-sales photos together with the draft details. Opening the saved draft reads the bytes from the store. Each submitted version keeps its own ordered originals.
+
 ## Evidence ownership and next checks
 
 The post-freeze empty-lookup work was already present at handover in the local worktree. Its earlier executable was `5202B0209259B15929F09E14F6678E87007AFA40454DDFE0339BBCF392BDCDFB`. Its empty lookup and pending-guard runs used separate databases. In a separate investigation on that executable, clerk B's personal list omitted SALE-DEMO-01 and its exact reference reported PENDING. The seed receipt has original key `9f3242fe-af26-30b1-ad92-71c6e033d4e7`, ordinal 2, and payment +16.00. Querying left three documents, three intents, three receipts, six stock entries, one payment and global ordinal 3. Those observations precede this implementation.

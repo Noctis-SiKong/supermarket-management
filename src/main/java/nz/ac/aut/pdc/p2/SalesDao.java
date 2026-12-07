@@ -39,8 +39,9 @@ final class SalesDao {
         return row;
     }
     static void shelf(Connection c,String barcode,int requested) throws Exception {
-        long available=Sql.balance(c,barcode,"S");
-        require(requested<=available,barcode+" · Shelf shortage / 在架不足 · Requested / 申请 "+requested+" · Available / 可用 "+available);
+        long available=CounterProtection.availableShelf(c,barcode);
+        require(requested<=available,barcode+" · Shelf shortage: "+requested+" requested, "+available+
+                " available for handover / "+barcode+" 在架可交付数量不足，需 "+requested+" 件，当前可交付 "+available+" 件");
     }
     static List<Sales.Offer> offers(Connection c,String where,Object... args) throws Exception {
         var result=new ArrayList<Sales.Offer>();

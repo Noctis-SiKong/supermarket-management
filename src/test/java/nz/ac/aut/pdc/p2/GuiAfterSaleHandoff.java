@@ -16,7 +16,16 @@ final class GuiAfterSaleHandoff {
         check(d,id,"APPROVED",before);
         openAs(d,id,"clerk.a");
         d.click("after.application.begin");
+        awaitClaim(d);
         check(d,id,"HANDOFF",before);
+    }
+    static void awaitClaim(GuiDriver d) throws Exception {
+        long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(20);
+        while(System.nanoTime()<deadline){
+            if(d.edt(()->GuiDriver.find(d.ui,"after.confirm")!=null))return;
+            Thread.sleep(25);
+        }
+        throw new AssertionError("Counter handover unavailable: "+d.read("status"));
     }
 
     private static void openAs(GuiDriver d,String id,String actor) throws Exception {

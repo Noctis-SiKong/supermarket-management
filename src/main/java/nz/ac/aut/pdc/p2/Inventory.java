@@ -103,14 +103,32 @@ public final class Inventory {
 
     public List<Product> products(Store.Session session,String query) {
         String search=query==null?"":query.trim();
-        return store.read(session,(c,a)->{
+        return store.read(session,(c,a)->findProducts(c,search));
+    }
+    record CheckoutCatalog(List<Product> products,Map<String,Long> onHold) {
+        long available(Product p) {return Math.max(0,p.shelf()-onHold.getOrDefault(p.barcode(),0L));}
+    }
+    CheckoutCatalog checkoutCatalog(Store.Session session,String text,String selected) {
+        String code=text.strip();
+        boolean exact=code.matches("[0-9]{8,14}") && (selected==null || selected.equals(code));
+        return store.read(session,(connection,actor)->{
+            role(actor,"CLERK","MANAGER");
+            // Read the catalog and physical holds in the same serializable snapshot.
+            var held=new java.util.HashMap<String,Long>();
+            String group="SELECT barcode,SUM(CAST(units AS BIGINT)) AS held FROM aftersale_counter_stock ";
+            var rows=exact?Sql.rows(connection,group+"WHERE barcode=? GROUP BY barcode",code):
+                    Sql.rows(connection,group+"GROUP BY barcode");
+            for(var row:rows)held.put(str(row,"BARCODE"),number(row,"HELD"));
+            return new CheckoutCatalog(findProducts(connection,exact?code:""),Map.copyOf(held));
+        });
+    }
+    private static List<Product> findProducts(Connection c,String search)throws Exception {
             var rows=search.matches("[0-9]{8,14}")
                     ?Sql.rows(c,"SELECT BARCODE FROM PRODUCT WHERE BARCODE=?",search)
                     :Sql.rows(c,"SELECT P.BARCODE FROM PRODUCT P WHERE LOCATE(?,P.BARCODE)>0 OR LOCATE(LOWER(?),LOWER(P.NAME))>0 OR EXISTS (SELECT 1 FROM PRODUCT_TEXT T WHERE T.BARCODE=P.BARCODE AND LOCATE(LOWER(?),LOWER(T.NAME))>0) OR CAST(? AS VARCHAR(256))='' ORDER BY P.BARCODE",search,search,search,search);
             List<String> codes=rows.stream().map(r->str(r,"BARCODE")).toList();
             var batch=InventoryDao.productsByBarcode(c,codes);
             return codes.stream().map(batch::get).toList();
-        });
     }
     static Product product(Connection c,String barcode) throws Exception {
         require(barcode!=null,"Choose a product","请选择商品");

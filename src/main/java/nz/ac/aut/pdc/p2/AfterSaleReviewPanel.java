@@ -1,9 +1,8 @@
 package nz.ac.aut.pdc.p2;
 
 import java.awt.*;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import javax.swing.*;
 
 /** A manager can review a submitted version; only its clerk can reach the counter action. */
@@ -18,16 +17,19 @@ final class AfterSaleReviewPanel extends DeskForm {
     private final JComboBox<Stage> filter=named(new JComboBox<>(Stage.values()),"after.application.filter");
     private final JComboBox<String> choices=named(new JComboBox<>(),"after.application.queue");
     private final JTextField number=field("after.application.number",18), reason=field("after.application.reason",24);
+    private final JComboBox<AfterSaleReview.PhotoVersion> photoVersions=named(new JComboBox<>(),"after.application.photoVersion");
+    private final JPanel photoHistory;
     private final JTextArea facts=named(new JTextArea(),"after.application.facts");
     private final JButton approve,decline,claim,finish,check,revise,openImage;
     private final JPanel decision=strip(),actions=strip();
-    private final BiConsumer<String,List<ReceiptImage>> openRevision;
+    private final Consumer<String> openRevision;
     private final boolean manager;
     private AfterSaleReview.Application shown;
     private AfterSale.Quote counterQuote;
     private String counterKey;
+    private boolean claiming;
 
-    AfterSaleReviewPanel(Desktop ui,BiConsumer<String,List<ReceiptImage>> openRevision) {
+    AfterSaleReviewPanel(Desktop ui,Consumer<String> openRevision) {
         super(ui,"Applications and handover","申请审核与柜台交付");
         this.openRevision=openRevision;manager=ui.actor().role().equals("MANAGER");
         remove(pageTitle);setBorder(BorderFactory.createEmptyBorder(6,2,6,2));
@@ -47,6 +49,15 @@ final class AfterSaleReviewPanel extends DeskForm {
         }));
         byNumber.add(entry("After-sales number","售后单号",number));
         byNumber.add(action("after.application.open","Open application","打开申请",()->open(number.getText().strip())));
+        photoVersions.setRenderer(new DefaultListCellRenderer(){
+            @Override public Component getListCellRendererComponent(JList<?> list,Object item,int index,boolean selected,boolean focus){
+                super.getListCellRendererComponent(list,item,index,selected,focus);
+                if(item instanceof AfterSaleReview.PhotoVersion v)setText(String.valueOf(v.version()));
+                return this;
+            }
+        });
+        photoHistory=entry("Submitted photo version","送审图片版本",photoVersions);
+        byNumber.add(photoHistory);
         tools.add(find);tools.add(byNumber);add(tools,BorderLayout.NORTH);
         facts.setLineWrap(true);facts.setWrapStyleWord(true);facts.setEditable(false);facts.setMargin(new Insets(10,12,10,12));
         add(new JScrollPane(facts),BorderLayout.CENTER);
@@ -72,9 +83,13 @@ final class AfterSaleReviewPanel extends DeskForm {
     }
     void open(String target){
         String internal=ui.store().internalNumber(target);
+        if(claiming && shown!=null && !shown.id().equals(internal))
+            throw new IllegalStateException("Wait for this counter request / 请等待本柜台的核价结果");
         if(counterKey!=null && shown!=null && !shown.id().equals(internal))
             throw new IllegalStateException("Finish or check the active handover first / 请先完成或核对当前柜台交接");
         var application=ui.after.application(ui.session(),internal);
+        var versions=ui.after.submittedPhotoVersions(ui.session(),internal);
+        photoVersions.setModel(new DefaultComboBoxModel<>(versions.toArray(AfterSaleReview.PhotoVersion[]::new)));
         shown=application;number.setText(ui.number(shown.id()));reason.setText("");
         if(!"HANDOFF".equals(shown.state())){counterKey=null;counterQuote=null;}
         render();
@@ -84,15 +99,28 @@ final class AfterSaleReviewPanel extends DeskForm {
         open(shown.id());refresh();
     }
     private void begin(){
-        String key=Store.key();
-        try{
-            String claim=ui.after.beginHandoff(ui.session(),shown.id(),shown.version(),key,Store.key());
-            counterQuote=nz.ac.aut.pdc.shared.JsonCodec.read(nz.ac.aut.pdc.shared.JsonCodec.tree(claim).required("quote").toString(),AfterSale.Quote.class);
-        }catch(RuntimeException uncertain){
-            ui.after.leaveCounter(ui.session(),shown.id(),key);
-            open(shown.id());throw uncertain;
-        }
-        counterKey=key;open(shown.id());
+        if(claiming || counterKey!=null)return;
+        String key=Store.key();var original=shown;var login=ui.session();
+        claiming=true;render();
+        new SwingWorker<AfterSale.Quote,Void>(){
+            @Override protected AfterSale.Quote doInBackground(){
+                String receipt=ui.after.beginHandoff(login,original.id(),original.version(),key,Store.key());
+                return nz.ac.aut.pdc.shared.JsonCodec.read(nz.ac.aut.pdc.shared.JsonCodec.tree(receipt).required("quote").toString(),AfterSale.Quote.class);
+            }
+            @Override protected void done(){
+                claiming=false;
+                if(!login.equals(ui.session()) || !isDisplayable()){
+                    ui.after.leaveCounter(login,original.id(),key);return;
+                }
+                try{counterQuote=get();counterKey=key;open(original.id());}
+                catch(Exception failure){
+                    ui.after.leaveCounter(login,original.id(),key);counterKey=null;counterQuote=null;
+                    Throwable cause=failure instanceof java.util.concurrent.ExecutionException?failure.getCause():failure;
+                    try{open(original.id());}catch(RuntimeException unavailable){shown=null;render();}
+                    ui.error(cause instanceof RuntimeException problem?problem:new IllegalStateException(cause));
+                }
+            }
+        }.execute();
     }
     private void finish(){
         if(counterKey==null || counterQuote==null)return;
@@ -111,25 +139,27 @@ final class AfterSaleReviewPanel extends DeskForm {
     }
     private void images(){
         var app=shown;
-        ReceiptImageViewer.showOriginal(this,app.images().size(),0,
-                page->ui.after.applicationImage(ui.session(),app.id(),app.version(),page+1).bytes());
+        var edition=(AfterSaleReview.PhotoVersion)photoVersions.getSelectedItem();
+        if(edition!=null)ReceiptImageViewer.showOriginal(this,edition.count(),0,
+                page->ui.after.applicationImage(ui.session(),app.id(),edition.version(),page+1).bytes());
     }
     private void revise(){
         var app=shown;
         if(!ui.confirm("Return this application to a draft? The revised version will need approval.",
                 "将本申请改回草稿？修改后须重新送审。"))return;
-        var files=new ArrayList<ReceiptImage>();
-        for(int slot=1;slot<=app.images().size();slot++)files.add(ui.after.applicationImage(ui.session(),app.id(),app.version(),slot));
         ui.after.reviseApplication(ui.session(),app.id(),app.version(),Store.key());
-        shown=null;render();refresh();openRevision.accept(app.id(),files);
+        shown=null;render();refresh();openRevision.accept(app.id());
     }
     private void render(){
         if(finish==null)return;
         var app=shown;String state=app==null?"":app.state();boolean clerk=ui.actor().role().equals("CLERK");
         decision.setVisible(manager && state.equals("IN_REVIEW"));
-        openImage.setVisible(app!=null && !app.images().isEmpty());
+        openImage.setVisible(app!=null && photoVersions.getItemCount()>0);
+        photoHistory.setVisible(app!=null && (photoVersions.getItemCount()>1 || (photoVersions.getItemCount()==1
+                && photoVersions.getItemAt(0).version()!=app.version())));
         revise.setVisible(clerk && List.of("IN_REVIEW","APPROVED","DECLINED").contains(state));
         claim.setVisible(clerk && state.equals("APPROVED"));
+        claim.setEnabled(!claiming);revise.setEnabled(!claiming);
         finish.setVisible(clerk && state.equals("HANDOFF") && counterKey!=null);
         check.setVisible(clerk && state.equals("HANDOFF"));
         if(app==null){facts.setText(ui.t("Choose a status and open an application.","选择状态并打开申请。"));return;}
@@ -161,8 +191,12 @@ final class AfterSaleReviewPanel extends DeskForm {
                     .append(original.remaining()).append(" / ¥").append(money(original.remainingAmount())).append('\n');
         }
         if(counterKey!=null){
-            text.append('\n').append(ui.t("This counter has checked the approved items and amount. Confirm once the money and goods have been exchanged.",
-                    "本窗口已核对批准版的商品、额度和差额。请在实际完成钱货交接后确认。"));
+            text.append('\n').append(ui.t("This counter may hand over the approved items now. ","本柜台已取得交付资格。"))
+                    .append(counterQuote.net().signum()<0?ui.t("Refund ¥","应退 ¥"):ui.t("Collect ¥","应收 ¥"))
+                    .append(money(counterQuote.net().abs())).append(ui.t(". Confirm only after the exchange.", "，实际交接完成后再确认。"));
+        }else if("APPROVED".equals(state)){
+            text.append('\n').append(ui.t("This is an estimate. Take the case before exchanging any money or goods.",
+                    "以上为预计金额。请先核价并接办，尚不可收退款或交货。"));
         }
         boolean exchange=!quote.issues().isEmpty();
         finish.setText(exchange?ui.t("Confirm completed exchange","确认已完成换货"):ui.t("Confirm refund paid","确认已退款"));

@@ -152,7 +152,7 @@ public class SalesDatabaseTest {
         String use=durable?key:k();
         if(!posted) assertEquals(input,after.application(a,target).input());
         String result=durable?after.retry(a,db.read(a,(c,actor)->(String)Sql.one(c,"select canonical_input from op_intent where request_key=?",key).get("CANONICAL_INPUT")),use)
-                :after.recoverUnprepared(a,target,after.counterPreview(a,target),true,use);
+                :after.recoverUnprepared(a,target,key,after.counterPreview(a,target),true,use);
         assertEquals(prev+2+(durable?0:1),ordinal());
         assertEquals(2,shelf("82000004"));assertEquals(1,count("select count(*) from money_entry where document_id=? and amount_signed=2",target));
         assertTrue(db.read(a,(c,actor)->SalesLedger.verify(c,"AFTERSALE_CONFIRM",target,use,result)));
@@ -243,6 +243,7 @@ public class SalesDatabaseTest {
     private void contest(boolean quota,boolean firstRollsBack) throws Exception {
         try(Store second=Store.open(path)){
             var peer=second.login("clerk.a","DemoClerkA26");Post first,other;
+            Post completeWinner=()->{};
             if(quota){
                 var previous=cup("AS-PREVIOUS",1,true);prepared("AS-PREVIOUS",previous);
                 String previousKey=k();
@@ -256,10 +257,13 @@ public class SalesDatabaseTest {
                     assertEquals(1,q.allocations().get(0).beforeQuantity());assertEquals(d("8.00"),q.allocations().get(0).beforeMoney());
                     assertEquals(d("-8.00"),q.net());
                 }
-                var leftCounter=AfterSaleFixture.counter(after,a,manager,"AS-L",2,left,k());
+                AfterSaleFixture.approve(after,a,manager,"AS-L",2,left);
                 var peerManager=second.login("manager.demo","DemoManager26");
-                var rightCounter=AfterSaleFixture.counter(alt,peer,peerManager,"AS-R",2,right,k());
-                first=leftCounter::confirm;other=rightCounter::confirm;
+                AfterSaleFixture.approve(alt,peer,peerManager,"AS-R",2,right);
+                String leftKey=k(),rightKey=k();
+                first=()->after.beginHandoff(a,"AS-L",3,leftKey,k());other=()->alt.beginHandoff(peer,"AS-R",3,rightKey,k());
+                completeWinner=firstRollsBack?()->alt.confirm(peer,"AS-R",3,right,alt.counterPreview(peer,"AS-R"),true,rightKey):
+                        ()->after.confirm(a,"AS-L",3,left,after.counterPreview(a,"AS-L"),true,leftKey);
             }else{
                 product("82000601","1.00",1);var l=List.of(new Sales.Item("SL-L","82000601",1));var r=List.of(new Sales.Item("SL-R","82000601",1));
                 var alt=new Sales(second);var q1=sales.quote(a,l);var q2=alt.quote(peer,r);
@@ -269,7 +273,7 @@ public class SalesDatabaseTest {
             db.faults(point->{if(point.equals("BEFORE_BUSINESS_COMMIT")){held.countDown();try{
                 if(!release.await(15,TimeUnit.SECONDS))throw new IllegalStateException("Release timeout");
             }catch(InterruptedException ex){throw new IllegalStateException(ex);}if(firstRollsBack)throw new IllegalStateException("Deliberate holder rollback");}});
-            second.faults(point->{if(point.equals("BEFORE_INTENT_COMMIT"))peerPreparing.countDown();});
+            second.faults(point->{if(point.equals(quota?"BEFORE_COUNTER_CLAIM":"BEFORE_INTENT_COMMIT"))peerPreparing.countDown();});
             ExecutorService pool=Executors.newFixedThreadPool(2);long seq=ordinal();
             try{
                 Future<Boolean> f=pool.submit(()->outcome(first));assertTrue(held.await(12,TimeUnit.SECONDS));
@@ -286,6 +290,9 @@ public class SalesDatabaseTest {
             }finally{release.countDown();pool.shutdownNow();db.faults(null);second.faults(null);}
             assertEquals(seq+1,ordinal());
             if(quota) {
+                assertEquals(0,count("select count(*) from redemption where aftersale_id in ('AS-L','AS-R')"));
+                assertEquals(1,count("select count(*) from aftersale_counter_quota where document_id in ('AS-L','AS-R')"));
+                completeWinner.run();assertEquals(seq+2,ordinal());
                 String winner=firstRollsBack?"AS-R":"AS-L",loser=firstRollsBack?"AS-L":"AS-R";
                 assertEquals(1,count("select count(*) from redemption where aftersale_id='AS-PREVIOUS' and original_sale_line_id='SL-DEMO-01' and amount=8"));
                 assertEquals(1,count("select count(*) from money_entry where document_id='AS-PREVIOUS' and amount_signed=-8"));

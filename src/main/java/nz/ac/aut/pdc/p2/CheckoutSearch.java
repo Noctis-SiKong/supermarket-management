@@ -18,6 +18,7 @@ final class CheckoutSearch {
     private final JScrollPane pane=new JScrollPane(options);
     private final Consumer<Inventory.Product> accept;
     private List<Entry> catalog=List.of();
+    private final java.util.Map<String,String> romanizedNames=new java.util.HashMap<>();
     private Popup popup;
 
     static final class Field extends JTextField {
@@ -81,7 +82,7 @@ final class CheckoutSearch {
         catalog=products.stream().map(product->{
             String zh=product.displayName(true);
             String words=(product.displayName(false)+" "+zh+" "+product.name()+" "+product.displayUnit(false)+" "+product.displayUnit(true)).toLowerCase(Locale.ROOT);
-            String roman=PINYIN.get().transliterate(zh);
+            String roman=romanizedNames.computeIfAbsent(zh,name->PINYIN.get().transliterate(name));
             var full=new StringBuilder();var initials=new StringBuilder();
             for(String part:roman.split("[^a-z0-9]+"))if(!part.isEmpty()){full.append(part);initials.append(part.charAt(0));}
             return new Entry(product,words,full.toString(),initials.toString());
@@ -114,6 +115,10 @@ final class CheckoutSearch {
         int y=at.y+field.getHeight()+height<=bounds.y+bounds.height?at.y+field.getHeight():at.y-height;
         popup=PopupFactory.getSharedInstance().getPopup(field,pane,Math.min(at.x,bounds.x+bounds.width-width),y);
         popup.show();
+    }
+    String highlightedBarcode() {
+        var highlighted=options.getSelectedValue();
+        return highlighted==null?null:highlighted.barcode();
     }
     void chooseHighlighted() { choose(Math.max(0,options.getSelectedIndex())); }
     private void choose(int i) {

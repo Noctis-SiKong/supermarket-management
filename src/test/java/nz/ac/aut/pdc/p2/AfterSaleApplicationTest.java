@@ -99,14 +99,14 @@ public class AfterSaleApplicationTest {
         var otherService=new AfterSale(other);
         service.beginHandoff(clerk,id,2,payment,Store.key());
         assertThrows(RuntimeException.class,()->otherService.beginHandoff(peer,id,2,Store.key(),Store.key()));
-        assertThrows(RuntimeException.class,()->otherService.releaseHandoff(peer,id,Store.key()));
-        assertThrows(RuntimeException.class,()->otherService.recoverUnprepared(peer,id,q,true,Store.key()));
+        assertThrows(RuntimeException.class,()->otherService.releaseHandoff(peer,id,payment,Store.key()));
+        assertThrows(RuntimeException.class,()->otherService.recoverUnprepared(peer,id,payment,q,true,Store.key()));
         assertThrows(RuntimeException.class,()->otherService.confirm(peer,id,2,form,q,true,payment));
         assertEquals(0,ledger("82000004").receipts());
         db.logout(clerk);
         assertEquals("NO_INTENT",new Finance(other).reconcile(peer,"AFTERSALE_CONFIRM",id,null).state());
         var checked=otherService.counterPreview(peer,id);
-        otherService.recoverUnprepared(peer,id,checked,true,Store.key());
+        otherService.recoverUnprepared(peer,id,payment,checked,true,Store.key());
         assertEquals(1,ledger("82000004").receipts());assertEquals(2,ledger("82000004").shelf());
     }
     @Test public void rejectedAndSupersededVersionsCannotBeHandedOver(){
@@ -143,15 +143,16 @@ public class AfterSaleApplicationTest {
         assertEquals("APPROVED",service.application(manager,id).state());
         assertEquals(0,ledger("82000004").shelf());assertEquals(0,ledger("82000004").receipts());
     }
-    @Test public void confirmedPhysicalHandoverWithContradictoryFactsAllowsOnlyAnotherCheck(){
+    @Test public void protectedCounterKeepsItsQuantityAndOriginalDifferenceAfterPriceChange(){
         var q=submit("82000004",false);approved();service.beginHandoff(clerk,id,2,payment,Store.key());
-        sellRemainingMugs();
-        assertThrows(RuntimeException.class,()->service.confirm(clerk,id,2,form,q,true,payment));
-        assertEquals("PENDING",new Finance(other).reconcile(peer,"AFTERSALE_CONFIRM",id,payment).state());
-        var side=new AfterSale(other);
-        assertThrows(RuntimeException.class,()->side.releaseHandoff(peer,id,Store.key()));
-        assertThrows(RuntimeException.class,()->side.reviseUnposted(peer,id,payment,Store.key()));
-        assertEquals(0,ledger("82000004").receipts());assertEquals(2,ledger("82000004").units());
+        assertThrows(RuntimeException.class,this::sellRemainingMugs);
+        var inv=new Inventory(db);var item=inv.products(manager,"82000004").get(0);
+        inv.saveProduct(manager,Store.key(),new Inventory.ProductEdit(item.barcode(),item.name(),item.unit(),new BigDecimal("11.00"),"",item.version()));
+        db.faults(point->{if("PARTIAL".equals(point))throw new IllegalStateException("Injected business rollback");});
+        assertThrows(RuntimeException.class,()->service.confirm(clerk,id,2,form,q,true,payment));db.faults(null);
+        var result=new Finance(other).reconcile(peer,"AFTERSALE_CONFIRM",id,payment);assertEquals("UNPOSTED",result.state());
+        new AfterSale(other).retry(peer,result.input(),payment);
+        assertEquals(new BigDecimal("2.00"),ledger("82000004").net());assertEquals(2,ledger("82000004").shelf());
     }
     @Test public void consumedOriginalAllowanceStopsApprovedRefundAtTheCounter(){
         submit(null,false);approved();

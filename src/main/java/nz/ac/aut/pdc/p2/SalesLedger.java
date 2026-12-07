@@ -12,6 +12,9 @@ final class SalesLedger {
     private SalesLedger() {}
 
     static String blockSale(Connection c,String sale) throws Exception {
+        var held=Sql.one(c,"select h.document_id from aftersale_counter_quota h join doc_line l on l.line_id=h.original_line_id "
+                +"where l.document_id=? fetch first row only",sale);
+        if(!held.isEmpty())return "Active after-sale / 有效售后 "+held.get("DOCUMENT_ID");
         var open=Sql.rows(c,"""
                 select r.redemption_id,r.aftersale_id from redemption r join doc_line orig on orig.line_id=r.original_sale_line_id
                 join doc_line consumed on consumed.line_id=r.source_line_id where orig.document_id=? and r.effect='CONSUME' and not exists

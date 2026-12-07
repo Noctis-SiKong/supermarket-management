@@ -121,7 +121,7 @@ final class Startup {
         try {
             var stage=Sql.one(c,"SELECT * FROM seed_state WHERE singleton_id=1");
             int schema=stage.get("SCHEMA_VERSION") instanceof Number n?n.intValue():0;
-            if((schema<1 || schema>5) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
+            if((schema<1 || schema>6) || !Integer.valueOf(1).equals(stage.get("DATASET_VERSION"))
                     || !"READY".equals(stage.get("STAGE"))) throw new IllegalStateException("Incompatible or incomplete database");
             Set<String> tables=new HashSet<>();
             try(var rs=c.getMetaData().getTables(null,"APP","%",new String[]{"TABLE"})) {
@@ -149,6 +149,12 @@ final class Startup {
                 Sql.update(c,"CREATE TABLE store_profile(singleton_id INT PRIMARY KEY CHECK(singleton_id=1), purpose VARCHAR(12) NOT NULL)");
                 Sql.update(c,"INSERT INTO store_profile VALUES(1,'GRADING')");
                 Sql.update(c,"UPDATE seed_state SET schema_version=5 WHERE singleton_id=1 AND schema_version=4");
+            }
+            if(schema<6) {
+                CounterProtection.upgrade(c);
+                AfterSaleDraftImages.create(c);
+                if(Sql.update(c,"UPDATE seed_state SET schema_version=6 WHERE singleton_id=1 AND schema_version=5")!=1)
+                    throw new IllegalStateException("Unexpected counter and draft schema version");
             }
             if(Sql.count(c,"SELECT COUNT(*) FROM document d WHERE NOT EXISTS (SELECT 1 FROM document_number n WHERE n.internal_id=d.document_id)")!=0)
                 throw new IllegalStateException("Published document number is missing");

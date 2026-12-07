@@ -12,8 +12,9 @@ final class CheckoutPage extends DeskForm {
     private final CheckoutSearch.Field search=named(new CheckoutSearch.Field(),"sale.search");
     private final JTextField qty=field("sale.qty",4);
     private final CheckoutSearch suggestions;
+    private Inventory.CheckoutCatalog catalog=new Inventory.CheckoutCatalog(List.of(),Map.of());
     private final JComboBox<Inventory.Product> products = named(new JComboBox<>(), "sale.product");
-    private final JLabel stock = new JLabel(" "), validation = named(new JLabel(" "), "sale.validation");
+    private final JLabel stock = named(new JLabel(" "),"sale.stock"), validation = named(new JLabel(" "), "sale.validation");
     private final JLabel state = new StatePill(), amount = named(new JLabel(), "sale.amount");
     private final JTextField doc = named(new JTextField(), "sale.document");
     private final JLabel offers = new JLabel(" ");
@@ -47,17 +48,14 @@ final class CheckoutPage extends DeskForm {
                 if(value instanceof Inventory.Product p){
                     boolean zh=CheckoutPage.this.ui.isChinese();
                     label.setText(p.displayName(zh)+"  ·  "+p.barcode()+"  ·  ¥"+money(p.price())+"/"+p.displayUnit(zh)
-                            +"  ·  "+(zh?"在架 ":"On shelf ")+p.shelf());
+                            +"  ·  "+(zh?"在架 ":"On shelf ")+p.shelf()+heldText(p));
                 }
                 return label;
             }
         });
-        suggestions=new CheckoutSearch(search,products.getRenderer(),p->{
-            updating=true;qty.setText("");products.setSelectedItem(p);updating=false;
-            recalculate();qty.requestFocusInWindow();
-        });
+        suggestions=new CheckoutSearch(search,products.getRenderer(),p->selectFresh(p.barcode()));
         add=action("sale.add","Add to basket","加入购物篮",this::addItem);
-        JButton find=action("sale.find","Find","查找",suggestions::chooseHighlighted);
+        JButton find=action("sale.find","Find","查找",this::findCurrent);
         for(JComponent c:List.of(search,products,qty,find,add)){
             int width=c==find||c==add?135:c==qty?74:c==products?206:172;
             c.setPreferredSize(new Dimension(width,38));
@@ -143,11 +141,10 @@ final class CheckoutPage extends DeskForm {
         addComponentListener(new java.awt.event.ComponentAdapter(){@Override public void componentResized(java.awt.event.ComponentEvent e){arrange();}});
         products.addActionListener(e->{
             if(updating||posted)return;
-            updating=true; qty.setText(""); updating=false;
-            suggestions.hide();recalculate();
+            if(selected()!=null)selectFresh(selected().barcode());
         });
         watch(qty,()->{if(!updating&&!posted)recalculate();});
-        watch(search,()->{if(!updating&&!posted)filterProducts(true,null);});
+        watch(search,()->{if(!updating&&!posted)filterProducts(true,selected()==null?null:selected().barcode());});
         ui.language(this::render);reset(null,null);
     }
 
@@ -209,7 +206,7 @@ final class CheckoutPage extends DeskForm {
     private void reset(String docId, String previous) {
         target = docId == null ? ui.store().number("SALE") : docId; key = Store.key(); replaces = previous;
         posted = false; quoted = List.of(); quote = null; basket.clear(); stableLines.clear();
-        updating = true; qty.setText(""); search.setText(""); updating = false;
+        updating = true; products.setSelectedIndex(-1); qty.setText(""); search.setText(""); updating = false;
         controls.setVisible(true); commit.setVisible(true); remove.setVisible(true);
         loadProducts();
     }
@@ -217,18 +214,49 @@ final class CheckoutPage extends DeskForm {
     void refreshStock() { if (!posted) loadProducts(); }
     private void loadProducts() {
         String selectedCode=selected()==null?null:selected().barcode();
-        suggestions.catalog(ui.inventory.products(ui.session(),""));
         filterProducts(false,selectedCode);
     }
     private void filterProducts(boolean edited,String retainedCode) {
+        try {
+            catalog=ui.inventory.checkoutCatalog(ui.session(),search.getText(),retainedCode);
+        } catch(RuntimeException unavailable) {
+            // A failed read must not leave a stale candidate or its quote actionable.
+            catalog=new Inventory.CheckoutCatalog(List.of(),Map.of());
+            suggestions.catalog(List.of());
+            updating=true;
+            try {products.removeAllItems();qty.setText("");} finally {updating=false;}
+            suggestions.display(List.of(),false);quote=null;quoted=List.of();render();
+            ui.error(unavailable);return;
+        }
+        suggestions.catalog(catalog.products());
         var found=suggestions.matches(search.getText());
         updating=true;
         if(edited)qty.setText("");
         products.setModel(new DefaultComboBoxModel<>(found.toArray(Inventory.Product[]::new)));
         products.setSelectedIndex(-1);
-        if(retainedCode!=null)for(var p:found)if(p.barcode().equals(retainedCode)){products.setSelectedItem(p);break;}
+        if(retainedCode!=null)for(var product:catalog.products()){
+            if(product.barcode().equals(retainedCode)){products.getModel().setSelectedItem(product);break;}
+        }
         updating=false;
         suggestions.display(found,edited);recalculate();
+    }
+    private void findCurrent() {
+        String highlighted=suggestions.highlightedBarcode();
+        filterProducts(true,selected()==null?null:selected().barcode());
+        if(products.getItemCount()==0)return;
+        String code=products.getItemAt(0).barcode();
+        for(int i=0;i<products.getItemCount();i++){
+            if(products.getItemAt(i).barcode().equals(highlighted)){code=highlighted;break;}
+        }
+        selectFresh(code);
+    }
+    private void selectFresh(String barcode) {
+        updating=true;qty.setText("");updating=false;
+        filterProducts(false,barcode);
+        if(selected()!=null)qty.requestFocusInWindow();
+    }
+    private String heldText(Inventory.Product p){
+        return catalog.onHold().containsKey(p.barcode()) ? ui.t("  ·  Available ","  ·  可售 ")+catalog.available(p) : "";
     }
     private Inventory.Product selected() { return (Inventory.Product)products.getSelectedItem(); }
     private void recalculate() {
@@ -240,9 +268,9 @@ final class CheckoutPage extends DeskForm {
                 int n=quantity(qty.getText());
                 Sales.Item old=current.get(p.barcode());
                 if(old!=null) n += old.quantity();
-                if(n>p.shelf()) {
-                    String en = p.displayName(false)+" · Only "+p.displayQuantity(Math.toIntExact(p.shelf()),false)+" on shelf, "+n+" requested.";
-                    String zh = p.displayName(true)+" · 在架仅 "+p.shelf()+" "+p.displayUnit(true)+"，需要 "+n+" "+p.displayUnit(true)+"。";
+                if(n>catalog.available(p)) {
+                    String en = p.displayName(false)+" · Only "+p.displayQuantity(Math.toIntExact(catalog.available(p)),false)+" available on shelf, "+n+" requested.";
+                    String zh = p.displayName(true)+" · 在架可售仅 "+catalog.available(p)+" "+p.displayUnit(true)+"，需要 "+n+" "+p.displayUnit(true)+"。";
                     validation.putClientProperty("en",en); validation.putClientProperty("zh",zh);
                     throw new IllegalArgumentException(en+" / "+zh);
                 }
@@ -276,7 +304,8 @@ final class CheckoutPage extends DeskForm {
         if (commit==null) return;
         Inventory.Product p=selected();
         stock.setText(p==null?(products.getItemCount()==0?ui.t("No matching product", "未找到商品"):ui.t("Choose a product", "请选择商品")):ui.t("In warehouse (W)  ","仓库中（W） ")+p.warehouse()+
-                ui.t("      On shelf (S)  ","      货架可售（S） ")+p.shelf()+"      ¥ "+money(p.price())+" / "+p.displayUnit(ui.isChinese()));
+                ui.t("      On shelf (S)  ","      在架（S） ")+p.shelf()+heldText(p)+"      ¥ "+money(p.price())+" / "+p.displayUnit(ui.isChinese()));
+        if(p!=null && products.getItemCount()==0)stock.setText(ui.t("No matches. Selected: ","无匹配结果。已选：")+p.displayName(ui.isChinese())+" · "+stock.getText());
         Object en=validation.getClientProperty("en"), zh=validation.getClientProperty("zh");
         validation.setText(en==null?" ":ui.t(en.toString(),zh.toString()));
         state.setForeground(posted?GREEN:new Color(120,75,9));state.setBackground(posted?new Color(222,244,231):new Color(255,240,205));

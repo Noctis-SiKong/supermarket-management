@@ -29,6 +29,7 @@ public final class Desktop extends JFrame {
     }
     private final Store store;
     private final boolean shopProfile;
+    private final int counterNumber;
     private Store.Session session;
     private Store.Actor actor;
     final Sales sales;
@@ -62,10 +63,18 @@ public final class Desktop extends JFrame {
             System.out.println("Opening database: "+chosen);
             Store store=Store.open(chosen,launch.requestedProfile());
             System.out.println("Store purpose: "+store.purpose());
+            Store second;
+            try {second=launch.twoCounters()?Store.open(chosen,launch.requestedProfile()):null;}
+            catch(RuntimeException error){store.close();throw error;}
             SwingUtilities.invokeLater(() -> {
                 installTheme();
-                Desktop frame = new Desktop(store);
+                Desktop frame=new Desktop(store,second==null?0:1);
                 frame.setVisible(true);
+                if(second!=null){
+                    Desktop peer=new Desktop(second,2);
+                    peer.setLocation(frame.getX()+24,frame.getY()+24);
+                    peer.setVisible(true);
+                }
             });
         } catch (Exception error) {
             recordFailure(chosen,error);
@@ -102,7 +111,9 @@ public final class Desktop extends JFrame {
         return image;
     }
 
-    Desktop(Store store) {
+    Desktop(Store store) { this(store,0); }
+    private Desktop(Store store,int counterNumber) {
+        this.counterNumber=counterNumber;
         this.store = store;
         this.shopProfile = "SHOP".equals(store.purpose());
         this.sales = new Sales(store);
@@ -219,8 +230,9 @@ public final class Desktop extends JFrame {
         noticeBar.add(dismiss, BorderLayout.EAST);
         root.add(noticeBar, BorderLayout.SOUTH);
         language(() -> {
-            setTitle(shopProfile?t("Supermarket · Shop practice","超市货物管理系统 · 门店试用库"):
-                    t("Supermarket · Grading store","超市货物管理系统 · 评分库"));
+            String title=shopProfile?t("Supermarket · Shop practice","超市货物管理系统 · 门店试用库"):
+                    t("Supermarket · Grading store","超市货物管理系统 · 评分库");
+            setTitle(counterNumber==0?title:title+t(" · Counter "," · 柜台 ")+counterNumber);
             status.setText(t(noticeEn, noticeZh));
             status.setToolTipText(status.getText());
         });
