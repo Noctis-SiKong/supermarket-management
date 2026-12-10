@@ -8,6 +8,7 @@ The Windows code freeze is tagged `p2/windows-freeze-20261207` at `a1c3633`. The
 | Trace a requirement from a reviewer's request to the code change and its observed result | [Development decisions, commits and evidence](Delivery.md#development-decisions-and-evidence) |
 | Check the preceding candidate's complete test run, including its two failures | [JUnit cases](evidence/pre-freeze-windows/junit-cases.csv) · [GUI stages](evidence/pre-freeze-windows/gui-stages.csv) · [Business-route ledger extracts](evidence/pre-freeze-windows/route-ledger.txt) |
 | Inspect the freeze candidate's two targeted retests or repeat them on Windows | [Freeze record and commands](Delivery.md) |
+| Review sanitized P2 AI-assisted development, prompt-engineering and audit session logs | [P2 AI session logs](evidence/ai-sessions/README.md) |
 
 ## Changes after the Windows freeze
 
