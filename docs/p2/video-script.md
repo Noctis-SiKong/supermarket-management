@@ -96,6 +96,17 @@ git log -n 3 --oneline
 
 > 概念内容只占 12 秒；之后必须出现真实启动和真实登录。
 
+这一段可直接用：
+
+- 标题卡：`docs/p2/video-assets/title-card.png`
+- GenAI 章节卡：`docs/p2/video-assets/cards/01-genai.png`
+- 工作流图：`docs/p2/video-assets/cards/05-genai-flow.png`
+- A.1/A.2：`docs/p2/report/P25_26368429_26367354_P2_English_draft.pdf` 第 5 页
+- 收银台前后对比：`docs/p2/video-assets/checkout-before-after.png`
+- 角色/会话：`docs/p2/evidence/ai-sessions/README.md`
+
+> 章节卡是 2–3 秒切出，插在 A.1/A.2 之前，不改变旁白轴。
+
 ### 3.2 收银：登录、双语、检索、促销（1:10–3:15，Zhang）
 
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
