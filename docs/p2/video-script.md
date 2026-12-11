@@ -51,6 +51,7 @@ git log -n 3 --oneline
 | `App` | Window Capture：`Supermarket · Shop practice` | 所有真实 UI |
 | `Term` | Window Capture：Windows Terminal / PowerShell | 终端**之后补录**，不在本轮 3.1 录制 |
 | `Docs` | Window Capture：同一个阅读器/浏览器窗口 | Tab 1 = A.1/A.2 PDF；Tab 2 = `ai-sessions/README.md` 的 Markdown 预览 |
+| `Code` | Window Capture：IntelliJ IDEA | 3.4 代码结构；不用 VS Code |
 | `Cards` | OBS Image Source：`01-genai.png` / `05-genai-flow.png` | 章节卡与流程图 |
 | `Compare` | OBS Image Source：`checkout-before-after.png` | 收银台前后对比 |
 
@@ -155,7 +156,18 @@ git log -n 3 --oneline
 
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
 |---|---|---|---|---|
-| 6:00–6:40 | IDE 打开 4 组：`CheckoutPage`；`Sales` + `Store`；`InventoryDao` + `Sql`；`Desktop` | UI → Service → Store → DAO → Derby | Pages keep UI state. Services own business rules. Store owns the transaction and idempotency records. SQL stays in DAO/Sql; pages never open JDBC. | 代码结构 |
+| 6:00–6:40 | IntelliJ IDEA 打开 4 组：`CheckoutPage`；`Sales` + `Store`；`InventoryDao` + `Sql`；`Desktop` | UI → Service → Store → DAO → Derby | Pages keep UI state. Services own business rules. Store owns the transaction and idempotency records. SQL stays in DAO/Sql; pages never open JDBC. | 代码结构 |
+
+**3.4 录制顺序（OBS `Code` 场景）：**
+
+1. 6:00–6:02：`cards/03-code.png`（2 秒）；
+2. 6:02–6:05：`cards/06-write-path.png`（3 秒）；
+3. 6:05–6:15：IntelliJ `CheckoutPage.java` 第 11/282/350 行 + `Desktop.java`；
+4. 6:15–6:26：`Sales.java` 第 91/155 行 + `Store.java` 第 156/159/191 行；
+5. 6:26–6:36：`InventoryDao.java` 第 15 行 + `Sql.java` 第 10 行；
+6. 6:36–6:40：停在项目树/`06-write-path` 图，收尾。
+
+> 使用 IntelliJ IDEA，不用 VS Code；字体 18–20，隐藏 Run/Git/通知，只留 Project 树和编辑器。
 
 > 不要说“所有 SQL 都在 DAO”；`Store`、`Finance` 也有 SQL。准确说法是“页面不碰 JDBC，SQL 收在 DAO/Sql 辅助类，事务在 Store”。
 
