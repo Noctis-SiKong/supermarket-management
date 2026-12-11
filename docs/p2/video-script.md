@@ -77,28 +77,36 @@ git log -n 3 --oneline
 
 > 列说明：**画面**是实际点击/镜头；**屏幕文字**是要打在画面上的小字或标题；**字幕/旁白**是英文口播；**证据**用于报告/答辩对应。
 
-| 时间 | 画面 / 操作 | 屏幕文字（overlay） | 英文字幕 / 旁白 | 证据 |
-|---|---|---|---|---|
-| 0:00–0:10 | 真实程序登录窗口，标题栏可见 | `P2 · Single-Store Supermarket` / `Lu Xinquan · Zhang Jiaming` | We are Lu Xinquan and Zhang Jiaming. This is our P2 supermarket system. | 开场 |
-| 0:10–0:25 | 切到 `run.cmd` 启动窗口 2 秒，再切回登录页 | `JAR SHA-256` / `DB: data/video-run-20261211` | The launcher prints the JAR hash and the isolated database path before the UI opens. | 运行说明 |
-| 0:25–0:50 | 打开 `docs/p2/evidence/ai-sessions/README.md`，滚动三行角色 | `3 roles: Chief Designer / Code Glove / Docs Glove` | We used GenAI in three separated roles: design, implementation, and documentation. | A.1 + ai-sessions |
-| 0:50–1:20 | 打开 `03_checkout_metal_before_en.png`，再切 `04_checkout_flatlaf_modern_en.png` | `Checkout: single column → two columns` | The first checkout was a single-column Metal form. We rebuilt it as a two-column layout with a separate payment panel. | 1.1 / 1.2 |
-| 1:20–1:50 | 打开 `14_receipt_upload_buttons_before.png`，再切 `15_receipt_upload_buttons_after_en.png` | `Receipt actions: regrouped + View original` | The receipt image actions were regrouped, and View original was added so the manager can inspect the exact uploaded sheet. | 1.1 / 1.2 |
-| 1:50–2:05 | 打开报告 Appendix A.1 表 | `Appendix A.1 — GenAI tools` | The tools and models are listed here; the sanitized sessions are in the repository. | Appendix A.1 |
-| 2:05–2:25 | 登录 `clerk.a`；语言 English → 中文 → English；打开 Checkout | `Live language switch` / `clerk.a · Clerk` | This is the real Swing application. The language switch is live and keeps the form state. | 功能 |
-| 2:25–3:00 | 搜索 `pocket tissues` → `纸巾` → `zhijin` → `zj` → `00183001` | `EN / 中文 / pinyin / initials / leading zero` | Search accepts English, Chinese, full pinyin, initials and leading-zero barcodes. | Case A1 |
-| 3:00–3:35 | 加 `00183001`、`00183004`、`00183016`；指向右侧合计 | `HOUSEHOLD90 · HOME only` / `18.60 CNY` | Only HOUSEHOLD90 applies: HOME items are discounted, the DRINKS item is not. The payable is 18.60. | Case A2 |
-| 3:35–3:55 | 确认收款；打开 Check payments | `+18.60 CNY posted` | One payment is posted to clerk.a, and the shelf stock is reduced for the three items. | Case A2 |
-| 3:55–4:20 | 退出，登录 `manager.demo`；Inventory → Goods receipts → `RCV-DAY-6102`；滚动 24 行；打开 3 张原图 | `RCV-DAY-6102 · 24 lines · 3 sheets` | This pending receipt has 24 lines and three delivery sheets; zoom and paging work in the original viewer. | Case B1 |
-| 4:20–4:45 | 登录 `clerk.a`；After-sales → `SL-SHOP-05`；Return 1；上传 `refund-new.png`；预览 | `SL-SHOP-05 · Return 1 · estimate -8.00` | The clerk loads the original voucher, submits a return with a photo, and previews an 8.00 refund. | Case C2 |
-| 4:45–5:10 | 提交；退出，登录 `manager.demo`；Review and counter → Approve | `Approval ≠ money posted` | The manager approves, but approval alone posts no money. | Case C2 |
-| 5:10–5:30 | 退出，登录 `clerk.a`；打开 approved case；Begin handover；确认；打开 Check payments | `Handover posts -8.00 only now` | Only the counter handover posts the refund; it appears as -8.00 in Check payments. | Case C2 |
-| 5:30–5:50 | 打开 `available-zero.png` 或实时 Checkout 搜索 `82000004` | `Shelf 1 · Available 0 · reserved` | One unit is on the shelf, but it is reserved for handover, so checkout cannot sell it. | counter-revision |
-| 5:50–6:05 | 登录 `manager.demo`；History → Product movements；`00183021`；Open source | `50 rows · 00183021 · Open source` | Product movements defaults to the latest 50 rows; the exact barcode traces the opening and the sale. | Case D1 |
-| 6:05–6:55 | `README.md` 目录；`FEATURES.md`；IDE 打开 `Desktop`、`CheckoutPage`、`Sales`、`Store`、`InventoryDao`、`Sql` | `View → Service → Store Facade → DAO → Derby` | Pages only keep UI state; services own the business rules; Store owns the Derby transaction; SQL stays in DAO classes. | 代码结构 |
-| 6:55–8:05 | 终端 `git show cc50394`，高亮 owner check；再跑回归测试 | `Bug: owner check moved before reserve` / `1/1 test passes` | The early AI code checked the draft but not the owner before reserving. Another clerk could reserve somebody else’s draft. The fix checks the owner first; the regression test passes. | commit `cc50394` + test |
-| 8:05–8:25 | 回到真实主界面或 Check payments | `322/322 JUnit` / `18/18 GUI` | The final verification recorded 322 JUnit tests and 18 GUI checks. | final-verify |
-| 8:25–8:45 | 两人画面/声音收尾 | `Thank you` | Lu: The app and evidence are in the repository. Zhang: Thanks for watching. | 收尾 |
+| 时间 | 出镜/旁白 | 画面 / 操作 | 屏幕文字（overlay） | 英文字幕 / 旁白 | 证据 |
+|---|---|---|---|---|---|
+| 0:00–0:10 | Lu | 真实程序登录窗口，标题栏可见 | `P2 · Single-Store Supermarket` / `Lu Xinquan · Zhang Jiaming` | We are Lu Xinquan and Zhang Jiaming. This is our P2 supermarket system. | 开场 |
+| 0:10–0:25 | Lu | 切到 `run.cmd` 启动窗口 2 秒，再切回登录页 | `JAR SHA-256` / `DB: data/video-run-20261211` | The launcher prints the JAR hash and the isolated database path before the UI opens. | 运行说明 |
+| 0:25–0:50 | Lu | 打开 `docs/p2/evidence/ai-sessions/README.md`，滚动三行角色 | `3 roles: Chief Designer / Code Glove / Docs Glove` | We used GenAI in three separated roles: design, implementation, and documentation. | A.1 + ai-sessions |
+| 0:50–1:20 | Lu | 打开 `03_checkout_metal_before_en.png`，再切 `04_checkout_flatlaf_modern_en.png` | `Checkout: single column → two columns` | The first checkout was a single-column Metal form. We rebuilt it as a two-column layout with a separate payment panel. | 1.1 / 1.2 |
+| 1:20–1:50 | Lu | 打开 `14_receipt_upload_buttons_before.png`，再切 `15_receipt_upload_buttons_after_en.png` | `Receipt actions: regrouped + View original` | The receipt image actions were regrouped, and View original was added so the manager can inspect the exact uploaded sheet. | 1.1 / 1.2 |
+| 1:50–2:05 | Lu | 打开报告 Appendix A.1 表 | `Appendix A.1 — GenAI tools` | The tools and models are listed here; the sanitized sessions are in the repository. | Appendix A.1 |
+| 2:05–2:25 | Zhang | 登录 `clerk.a`；语言 English → 中文 → English；打开 Checkout | `Live language switch` / `clerk.a · Clerk` | This is the real Swing application. The language switch is live and keeps the form state. | 功能 |
+| 2:25–3:00 | Zhang | 搜索 `pocket tissues` → `纸巾` → `zhijin` → `zj` → `00183001` | `EN / 中文 / pinyin / initials / leading zero` | Search accepts English, Chinese, full pinyin, initials and leading-zero barcodes. | Case A1 |
+| 3:00–3:35 | Zhang | 加 `00183001`、`00183004`、`00183016`；指向右侧合计 | `HOUSEHOLD90 · HOME only` / `18.60 CNY` | Only HOUSEHOLD90 applies: HOME items are discounted, the DRINKS item is not. The payable is 18.60. | Case A2 |
+| 3:35–3:55 | Zhang | 确认收款；打开 Check payments | `+18.60 CNY posted` | One payment is posted to clerk.a, and the shelf stock is reduced for the three items. | Case A2 |
+| 3:55–4:20 | Zhang | 退出，登录 `manager.demo`；Inventory → Goods receipts → `RCV-DAY-6102`；滚动 24 行；打开 3 张原图 | `RCV-DAY-6102 · 24 lines · 3 sheets` | This pending receipt has 24 lines and three delivery sheets; zoom and paging work in the original viewer. | Case B1 |
+| 4:20–4:45 | Zhang | 登录 `clerk.a`；After-sales → `SL-SHOP-05`；Return 1；上传 `refund-new.png`；预览 | `SL-SHOP-05 · Return 1 · estimate -8.00` | The clerk loads the original voucher, submits a return with a photo, and previews an 8.00 refund. | Case C2 |
+| 4:45–5:10 | Zhang | 提交；退出，登录 `manager.demo`；Review and counter → Approve | `Approval ≠ money posted` | The manager approves, but approval alone posts no money. | Case C2 |
+| 5:10–5:30 | Zhang | 退出，登录 `clerk.a`；打开 approved case；Begin handover；确认；打开 Check payments | `Handover posts -8.00 only now` | Only the counter handover posts the refund; it appears as -8.00 in Check payments. | Case C2 |
+| 5:30–5:50 | Zhang | 打开 `available-zero.png` 或实时 Checkout 搜索 `82000004` | `Shelf 1 · Available 0 · reserved` | One unit is on the shelf, but it is reserved for handover, so checkout cannot sell it. | counter-revision |
+| 5:50–6:05 | Zhang | 登录 `manager.demo`；History → Product movements；`00183021`；Open source | `50 rows · 00183021 · Open source` | Product movements defaults to the latest 50 rows; the exact barcode traces the opening and the sale. | Case D1 |
+| 6:05–6:55 | Zhang | `README.md` 目录；`FEATURES.md`；IDE 打开 `Desktop`、`CheckoutPage`、`Sales`、`Store`、`InventoryDao`、`Sql` | `View → Service → Store Facade → DAO → Derby` | Pages only keep UI state; services own the business rules; Store owns the Derby transaction; SQL stays in DAO classes. | 代码结构 |
+| 6:55–8:05 | Lu | 终端 `git show cc50394`，高亮 owner check；再跑回归测试 | `Bug: owner check moved before reserve` / `1/1 test passes` | The early AI code checked the draft but not the owner before reserving. Another clerk could reserve somebody else’s draft. The fix checks the owner first; the regression test passes. | commit `cc50394` + test |
+| 8:05–8:25 | Both | 回到真实主界面或 Check payments | `322/322 JUnit` / `18/18 GUI` | The final verification recorded 322 JUnit tests and 18 GUI checks. | final-verify |
+| 8:25–8:45 | Both | 两人画面/声音收尾 | `Thank you` | Lu: The app and evidence are in the repository. Zhang: Thanks for watching. | 收尾 |
+
+**人员对应汇总：**
+
+- **Lu Xinquan**：0:00–2:05（开场、AI 使用、设计修正）、6:55–8:05（AI 缺陷与回归测试）
+- **Zhang Jiaming**：2:05–6:55（真实 UI 功能、代码结构）
+- **Both**：8:05–8:45（验证数字与收尾）
+
+> 如果 Lu 不方便录 6:55–8:05，可与 Zhang 交换该段；但两人的总出镜/出声段落必须保留，不能由一人包办。
 
 ## 4. 音画文联动规则
 
