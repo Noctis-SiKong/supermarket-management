@@ -9,7 +9,6 @@
 - `cards/06-write-path.png` — full-screen diagram: UI → Service → Store → DAO → Derby, with op_intent / op_result / request_key.
 - `cards/contact-sheet.png` — quick review sheet for the four section cards.
 - `checkout-before-after.png` — 1920×1080 before/after comparison of the checkout layout, built from the real `03` and `04` screenshots.
-- `ai-sessions.html` — clean browser slide for the three GenAI roles; open it in the same window as the report PDF, in a second tab.
 - `../report/P25_26368429_26367354_P2_English_draft.pdf` — clean 7-page PDF for showing A.1/A.2 without Word's recent-file/path UI.
 
 Sources: real screenshots in `docs/p2/evidence/design-revision/screens/` and `docs/p2/evidence/counter-revision/screens/`. Generated locally with Pillow; no generative image model used.
