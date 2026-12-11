@@ -208,10 +208,10 @@ git log -n 3 --oneline
 | 0:30 | `cards/01-genai.png` | 2s | 进入 GenAI 段 |
 | 0:38 | `cards/05-genai-flow.png` | 3s | Prompt → draft → human review |
 | 3:15 | `cards/02-live.png` | 2s | 进入真实 UI 段 |
-| 6:00 | `cards/03-code.png` | 2s | 进入代码结构 |
-| 6:03 | `cards/06-write-path.png` | 3s | UI → Service → Store → DAO → Derby |
 
 > 参考视频的做法是“章节卡 + 图示 + 真实 UI 交替”。不要每段都加卡，也不要把 UI 操作换成卡；卡只负责换气和定位。
+>
+> 3.4/3.5 的章节卡、写路径图和缺陷页已经烘焙进各自的 MP4，不要再单独插 `03-code` / `06-write-path` / `04-defect`，否则会重复。
 
 ## 5. 必须遵守的 UI/事实
 
