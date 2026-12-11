@@ -95,7 +95,11 @@ git log -n 3 --oneline
 **画面**：
 1. 真实程序登录界面切换 English / 中文（实际 UI，不要概念图）。
 2. 打开 `docs/p2/evidence/ai-sessions/README.md`，滚动展示 GPT/Codex 与 Antigravity 的职责分离和脱敏日志。
-3. 打开 `docs/p2/evidence/counter-revision/screens/` 中真实前后对比图：收银台单栏 → 两栏、入库审核按钮位置。
+3. 打开 `docs/p2/evidence/design-revision/screens/` 中的真实前后对比图：
+   - `03_checkout_metal_before_en.png` → `04_checkout_flatlaf_modern_en.png`（收银台单栏 → 两栏）；
+   - `14_receipt_upload_buttons_before.png` → `15_receipt_upload_buttons_after_en.png`（入库审核图片按钮组，含新增 View original）。
+   
+   `docs/p2/evidence/counter-revision/screens/` 是柜台并发/草稿照片的运行证据，不要当作 UI 设计前后对比图。
 4. 打开报告 Appendix A 的 AI 工具表（真实文档页面）。
 
 **English voiceover**
