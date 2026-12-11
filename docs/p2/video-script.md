@@ -19,7 +19,7 @@
    - 整体代码结构；
    - 一个 AI 辅助引入、人工发现并修复的缺陷（展示 commit 与测试）。
 4. 概念画面只允许出现在 **0:00–0:12 标题卡**；之后全部是真实 UI/真实文件。
-5. 不出现密码、微信、绝对路径、Word 最近文件、test-cases 的密码表。
+5. 不出现密码、微信、私人聊天、Word 最近文件、test-cases 的密码表。项目路径可以保留；`C:\Users\<name>` 和个人目录如介意再遮。
 6. MP4，H.264 + AAC，1920×1080，30 fps；英文旁白 + 英文字幕。
 
 ## 1. 制作方法
@@ -54,7 +54,7 @@ git log -n 3 --oneline
 | `Cards` | OBS Image Source：`01-genai.png` / `05-genai-flow.png` | 章节卡与流程图 |
 | `Compare` | OBS Image Source：`checkout-before-after.png` | 收银台前后对比 |
 
-`Term` 必须裁掉或遮住 `C:\Users\...`、`D:\...\target\...`、`Opening database: ...` 等绝对路径。  
+`Term` 的路径可以保留；如果介意，只遮 `C:\Users\<name>` 和个人目录。`D:\...\supermarket-management` 和 `Opening database: ...video-run-20261211` 反而是项目真实位置与独立库的证据。  
 `run.cmd` 只打印 `[info] Using Java`；`P2 desktop | ... SHA-256`、`Opening database`、`Store purpose` 是 Java 应用打印的，不要归因给 launcher。
 
 ### 1.3 录制策略
@@ -212,7 +212,7 @@ git log -n 3 --oneline
   - `82000004` / `available-zero.png`（GRADING 样例）
   - “Begin handover”（没有这个按钮）
   - “18 GUI checks”（应为 18 GUI assertions）
-- 终端/日志绝对路径必须遮挡；不要悬停数据库标签（tooltip 是绝对路径）。
+- 终端/日志路径可以保留；如介意，只遮 `C:\Users\<name>` 和个人目录；不要悬停数据库标签（tooltip 是绝对路径）。
 - `18.60`、`8.00`、`-8.00`、`322/322`、`18/18` 必须真实上屏后再念。
 
 ## 6. 字幕与音画同步
@@ -236,7 +236,7 @@ git log -n 3 --oneline
 - [ ] 322/18 先切日志再念
 - [ ] 两位成员都出声
 - [ ] 成片 8:15–8:40，≤10 分钟
-- [ ] 无密码、无绝对路径、无微信/通知
+- [ ] 无密码、无微信/通知；项目路径可保留
 
 ## 8. 不要做的事
 
