@@ -156,9 +156,13 @@ git log -n 3 --oneline
 
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
 |---|---|---|---|---|
-| 6:00–6:40 | IntelliJ IDEA 打开 4 组：`CheckoutPage`；`Sales` + `Store`；`InventoryDao` + `Sql`；`Desktop` | UI → Service → Store → DAO → Derby | Pages keep UI state. Services own business rules. Store owns the transaction and idempotency records. SQL stays in DAO/Sql; pages never open JDBC. | 代码结构 |
+| 6:00–6:40 | 直接播放已生成的 `docs/p2/video-assets/3.4-code-structure.mp4`（40 秒，静音）；按下方旁白配音 | — | Pages keep UI state. Services own business rules. Store owns the transaction and idempotency records. SQL stays in DAO/Sql; pages never open JDBC. | 代码结构 |
 
-**3.4 录制顺序（OBS `Code` 场景）：**
+> 3.4 已做成 5 页可视化片段：`3.4-code-structure.mp4`，1920×1080、30 fps、40 秒、无音轨。直接把这条视频放在 6:00–6:40，后期配 Zhang 的旁白即可，不必再翻 IntelliJ。
+>
+> 如果老师要求“真实 IDE 操作”，再用下面的 IntelliJ 备用方案；否则用视频更稳、节奏更好。
+
+**3.4 备用实拍方案（OBS `Code` 场景）：**
 
 1. 6:00–6:02：`cards/03-code.png`（2 秒）；
 2. 6:02–6:05：`cards/06-write-path.png`（3 秒）；
