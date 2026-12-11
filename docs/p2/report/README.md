@@ -1,8 +1,11 @@
 # P2 report working copies
 
-This directory holds the Chinese P2 review draft and writing notes that are not the final English submission.
+This directory holds the Chinese P2 review draft, the English template draft and writing notes. None of these files is the final signed report.
 
-- `P25_26368429_26367354_P2_中文审阅稿_v4.docx` — Chinese review draft received from the handoff package on 2026-12-11. It is a working copy, not the final English report and not evidence that manual acceptance is complete.
-- `../report-2.2-writing-guide.md` — notes for the student-authored 2.2 reflection; it is a guide, not replacement text.
+- `P25_26368429_26367354_P2_中文审阅稿_v4.docx` — Chinese review draft received from the handoff package on 2026-12-11.
+- `P25_26368429_26367354_P2_English_draft.docx` — English draft built from the official `Assignment2_Report_Template_CJLU2026 FINAL.docx`. All non-reflection sections are translated and populated; **sections 1.2 and 2.2 are intentionally blank** for student authorship.
+- `reflection-meaning-units.md` — Chinese meaning units for 1.2/2.2 with blank English fields; the student writes the English, not AI.
+- `../report-2.2-writing-guide.md` — structural notes for 2.2; a guide, not replacement text.
 
-The final English report must be assembled from the official `Assignment2_Report_Template_CJLU2026 FINAL.docx`; sections 1.2 and 2.2 must be written by the students themselves without AI generation, ghostwriting or AI translation.
+The final English report must keep 1.2 and 2.2 in the students' own words without AI generation, ghostwriting or AI translation. The English draft must be completed and proofread by the students before submission.
+
