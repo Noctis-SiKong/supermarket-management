@@ -9,8 +9,8 @@
 - `cards/06-write-path.png` — full-screen diagram: UI → Service → Store → DAO → Derby, with op_intent / op_result / request_key.
 - `cards/contact-sheet.png` — quick review sheet for the four section cards.
 - `checkout-before-after.png` — 1920×1080 before/after comparison of the checkout layout, built from the real `03` and `04` screenshots.
-- `3.4-code-structure-30s.mp4` — shortened 3.4 segment (30 s, silent); supersedes the 40 s version in the final cut.
-- `3.5-defect-and-test-78s.mp4` — shortened 3.5 segment (78 s, silent); supersedes the 95 s version in the final cut.
+- `3.4-code-structure-30s.mp4` — shortened 3.4 segment (30 s) with burned-in subtitles; supersedes the 40 s version in the final cut.
+- `3.5-defect-and-test-78s.mp4` — shortened 3.5 segment (78 s) with burned-in subtitles; supersedes the 95 s version in the final cut.
 - `3.4-code-structure.mp4` / `3.5-defect-and-test.mp4` — original longer versions, kept as source material.
 - `3.4-code-structure.pdf` — rendered 5-page PDF of the same slides.
 - `3.4-code-structure.pptx` — editable source deck.
