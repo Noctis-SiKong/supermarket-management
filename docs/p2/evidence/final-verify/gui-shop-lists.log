@@ -1,0 +1,27 @@
+Stage shop-lists | database D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\shop-copy | JVM 49916
+P2 desktop | D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\supermarket-management-2.0.0-jar-with-dependencies.jar  SHA-256 DB15E09643C702D77F3EE75D2DC5DB1AB1376AF0785D1BB3C73810A6AC180615
+Opening database: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\shop-copy
+Store purpose: SHOP
+Ledger on opening: {LAST_ORDINAL=119, MOVEMENTS=59, PAYMENTS=10, MANAGER_PAYMENTS=1}
+  Signed in as manager.demo
+  Manager personal payment list has 1 posted row, got 1
+  Posted manager sale SALE-20261210-1196 for +3.00
+  Selected manager sale opens its 3.00 collection
+  Derby payment agrees with displayed row: {AMOUNT_SIGNED=3.00, ACTOR_ID=manager.demo, BARCODE=00183021}
+  Sparkling-water shelf balance remains zero
+  Checked visible labels and rendered table/combo values in manager-payments.png
+  Product movements first screen loads exactly 50 rows, got 50
+  Independent SQL returned 50 rows
+  All 50 GUI movement rows match independent SQL order (commit_ordinal DESC, event_key)
+  Checked visible labels and rendered table/combo values in manager-movements.png
+  Filtering 00183021 returns 2 rows, got 2
+  Filtered movements include exact manager sale SALE-20261210-1196
+  Opened source document matches exact receipt SALE-20261210-1196, barcode 00183021 and amount 3.00
+  Unknown barcode returns 0 rows
+  Clearing barcode filter restores 50 rows
+  Signed in as clerk.a
+  Clerk sees only 1 History tab (no Product movements tab), got 1
+  Trial clerk sees 0 rows in personal payments
+  All GUI queries remained read-only: {LAST_ORDINAL=119, MOVEMENTS=59, PAYMENTS=10, MANAGER_PAYMENTS=1}
+GUI assertions passed: 18
+PASS shop-lists

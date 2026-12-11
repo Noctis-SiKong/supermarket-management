@@ -1,5 +1,9 @@
 # Running and verifying P2
 
+## Final 322/322 verification · 2026-12-10
+
+A clean isolated `.\mvnw.cmd clean verify` run at `920b50d`/source-equivalent `06a0871` recorded **322 tests, 0 failures, 0 errors, 0 skipped**. The permanent GUI driver `GuiShopLists` separately passed **18/18 assertions**. Raw logs are archived in [`evidence/final-verify/verify.log`](evidence/final-verify/verify.log) and [`evidence/final-verify/gui-shop-lists.log`](evidence/final-verify/gui-shop-lists.log); these are the measured logs, not a claim that the report/presentation manual acceptance is complete.
+
 The Windows counter revision has a local [verification report and review evidence](evidence/counter-revision/README.md). Its business rules are recorded in the [shop practice and counter handover revision](Shop_Practice_Revision.md).
 
 ## Local Windows shop-lists and payment-lookup candidate · 2026-12-08

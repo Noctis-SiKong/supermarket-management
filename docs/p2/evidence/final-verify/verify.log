@@ -1,0 +1,525 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< nz.ac.aut.pdc:supermarket-management >----------------
+[INFO] Building Supermarket Management P2 2.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ supermarket-management ---
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (require-jdk17) @ supermarket-management ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ supermarket-management ---
+[INFO] Copying 4 resources from src\main\resources to target\classes
+[INFO] Copying 12 resources from test-cases to target\classes\store-examples
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ supermarket-management ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 192 source files with javac [debug release 17] to target\classes
+[INFO] /D:/AUT/PDC/04-课程作业/Project_1/_build/p2-final-verify-20261210-162856/project/src/main/java/nz/ac/aut/pdc/supermarket/i18n/Texts.java: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\src\main\java\nz\ac\aut\pdc\supermarket\i18n\Texts.java使用或覆盖了已过时的 API。
+[INFO] /D:/AUT/PDC/04-课程作业/Project_1/_build/p2-final-verify-20261210-162856/project/src/main/java/nz/ac/aut/pdc/supermarket/i18n/Texts.java: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ supermarket-management ---
+[INFO] skip non existing resourceDirectory D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ supermarket-management ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 130 source files with javac [debug release 17] to target\test-classes
+[INFO] /D:/AUT/PDC/04-课程作业/Project_1/_build/p2-final-verify-20261210-162856/project/src/test/java/nz/ac/aut/pdc/supermarket/app/LanguageRuntimeTest.java: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\src\test\java\nz\ac\aut\pdc\supermarket\app\LanguageRuntimeTest.java使用或覆盖了已过时的 API。
+[INFO] /D:/AUT/PDC/04-课程作业/Project_1/_build/p2-final-verify-20261210-162856/project/src/test/java/nz/ac/aut/pdc/supermarket/app/LanguageRuntimeTest.java: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ supermarket-management ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junit4.JUnit4Provider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running nz.ac.aut.pdc.build.FrameworkSmokeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.222 s -- in nz.ac.aut.pdc.build.FrameworkSmokeTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.AttachmentTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.238 s -- in nz.ac.aut.pdc.infrastructure.AttachmentTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.DraftDeletionTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.431 s -- in nz.ac.aut.pdc.infrastructure.DraftDeletionTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.ReconstructingValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.156 s -- in nz.ac.aut.pdc.infrastructure.ReconstructingValidatorTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.StoreTest
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=2, maximum retry delay nanos=20000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=3, maximum retry delay nanos=40000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=4, maximum retry delay nanos=80000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=5, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=6, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=7, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=8, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=9, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=10, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=11, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=12, maximum retry delay nanos=51072000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+12月 10, 2026 4:29:49 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: RECOVERY atomic move retry window exhausted, attempt=12
+java.nio.file.AccessDeniedException: D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\recovery.next.json -> D:\AI-Antigravity\temp\junit15688292194531338977\junit2349481046639984636\data\snapshot.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:89)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.<init>(JsonStore.java:87)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.<init>(JsonStore.java:57)
+	at nz.ac.aut.pdc.infrastructure.StoreTest$Versions.recover(StoreTest.java:123)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.lambda$exhaustedExplicitRecoveryKeepsCorruptCurrentAndPreviousUntilOperatorRetriesRecovery$15(StoreTest.java:238)
+	at org.junit.Assert.assertThrows(Assert.java:1001)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.exhaustedExplicitRecoveryKeepsCorruptCurrentAndPreviousUntilOperatorRetriesRecovery(StoreTest.java:238)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:299)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:293)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.lang.Thread.run(Thread.java:833)
+
+RECOVERY_HELD opened=false error=RECOVERY_WRITE_BLOCKED: validate snapshot and attachments before recovery cause=java.nio.file.AccessDeniedException refusals=12 elapsedMs=1011 corrupt=a3e5410026a0dd73ea296b6ee61610580cf22937fe1e6e75514da8fcd0dd5607 current=a3e5410026a0dd73ea296b6ee61610580cf22937fe1e6e75514da8fcd0dd5607 previous=344d1aa7a0f015032476bc6e91b3d9720ff01fc3862b4670fee98897458c178b
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=2, maximum retry delay nanos=20000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=3, maximum retry delay nanos=40000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=4, maximum retry delay nanos=80000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=5, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=6, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=7, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=8, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=9, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=10, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=11, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=12, maximum retry delay nanos=60128699 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+12月 10, 2026 4:29:50 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: PREVIOUS atomic move retry window exhausted, attempt=12
+java.nio.file.AccessDeniedException: D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.next.json -> D:\AI-Antigravity\temp\junit8812481813249211187\junit17521043852550129756\data\previous.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:89)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.save(JsonStore.java:212)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.submit(JsonStore.java:194)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.submit(StoreTest.java:134)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.persistentBackupDenialLeavesBothVersionsIntactAndOriginalKeyUsableAfterReopen(StoreTest.java:188)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:299)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:293)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.lang.Thread.run(Thread.java:833)
+
+BACKUP_HELD result=FAILED/PERSISTENCE_FAILED key=88fe5867-2be1-444b-8c44-a116343b099b refusedAttempts=12 elapsedMs=1006 currentMoveHook=0 old=f67998bec36f621a28733dad00b24d1873aa4860be2cde23adf3c97e54e1fe81 current=f67998bec36f621a28733dad00b24d1873aa4860be2cde23adf3c97e54e1fe81 previous=318dad9b9ad9bd39c38ab904c87f61954cb40d485942768525349371d1affce9 D2=2
+BACKUP_REOPEN_RETRY key=88fe5867-2be1-444b-8c44-a116343b099b receipt=CommitReceipt[requestKey=88fe5867-2be1-444b-8c44-a116343b099b, resultIds=[three], commitOrdinal=3, replayed=false] count=3
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit6079191368380328520\junit13038758798840057487\data\snapshot.json
+12月 10, 2026 4:29:50 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: CURRENT atomic move interrupted during retry, attempt=1
+java.io.InterruptedIOException: Snapshot writer interrupted during retry
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:57)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.save(JsonStore.java:215)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.submit(JsonStore.java:194)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.submit(StoreTest.java:134)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.interruptAfterTheWindowsDenialLeavesOldCurrentAndPreservesInterruptStatus(StoreTest.java:262)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:299)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:293)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.lang.Thread.run(Thread.java:833)
+	Suppressed: java.lang.InterruptedException: sleep interrupted
+		at java.base/java.lang.Thread.sleep(Native Method)
+		at java.base/java.lang.Thread.sleep(Thread.java:337)
+		at java.base/java.util.concurrent.TimeUnit.sleep(TimeUnit.java:446)
+		at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:54)
+		... 16 more
+Caused by: java.nio.file.AccessDeniedException: D:\AI-Antigravity\temp\junit6079191368380328520\junit13038758798840057487\data\snapshot.next.json -> D:\AI-Antigravity\temp\junit6079191368380328520\junit13038758798840057487\data\snapshot.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:89)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	... 16 more
+
+CURRENT_INTERRUPTED key=209bb7e6-08cc-4243-af0e-74050106507d result=FAILED/PERSISTENCE_FAILED interrupt=true refusedAttempts=1 D2=2 current=9a7680693e439b7013557e4c91e253506d8980c90c6850ff61902abd19c02a39
+WINDOWS_MOVE_REFUSED RECOVERY | RECOVERY atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit953474718211818363\junit5001585337424963406\data\snapshot.json
+RECOVERY_RELEASE opened=true first=61b5824f-46b9-40af-9bf7-ccb16c6de24d second=4bc261ce-0b6a-4d7d-b3b8-c88abb23f6ae originalBackup=9e38851c6b30a2b6ee4da51a2e01f34264759f71c78ec77dbb4600b2cc27940f retainedBackup=9e38851c6b30a2b6ee4da51a2e01f34264759f71c78ec77dbb4600b2cc27940f installed=9e38851c6b30a2b6ee4da51a2e01f34264759f71c78ec77dbb4600b2cc27940f D2=1
+12月 10, 2026 4:29:50 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: RECOVERY atomic move failed, attempt=1
+java.nio.file.NoSuchFileException: D:\AI-Antigravity\temp\junit14192461991552496277\junit7345849626508100337\data\recovery.next.json -> D:\AI-Antigravity\temp\junit14192461991552496277\junit7345849626508100337\data\snapshot.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:85)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.<init>(JsonStore.java:87)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.<init>(JsonStore.java:57)
+	at nz.ac.aut.pdc.infrastructure.StoreTest$Versions.recover(StoreTest.java:123)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.lambda$missingPreparedFileFailsOnFirstRecoveryMoveAndRetainsUnderlyingException$18(StoreTest.java:281)
+	at org.junit.Assert.assertThrows(Assert.java:1001)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at nz.ac.aut.pdc.infrastructure.StoreTest.missingPreparedFileFailsOnFirstRecoveryMoveAndRetainsUnderlyingException(StoreTest.java:281)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.execute(JUnit4Provider.java:316)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.executeWithRerun(JUnit4Provider.java:240)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.executeTestSet(JUnit4Provider.java:214)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.invoke(JUnit4Provider.java:155)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+MISSING_PREPARED result=RECOVERY_WRITE_BLOCKED: validate snapshot and attachments before recovery diagnostic=RECOVERY atomic move failed, attempt=1 cause=java.nio.file.NoSuchFileException current=c324618cb706832c307cea894326c9d8c56175cf1096ab5fb9b37b1e916ba1b8 previous=ec6dcee43b3eeb99ee80d2938f23792df66e4f63c9661c2263b3e5fdb637b1c3
+WINDOWS_MOVE_REFUSED PREVIOUS | PREVIOUS atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit8984236604811238843\junit7470754815986281564\data\previous.json
+BACKUP_RELEASE result=SUCCESS key=fb6d6543-d121-46fb-8785-57b8d4af7bc0 D2=2->3 accepted=1 validated=1 prepared=1 old=5d1353441a4cfdfcdc5f46b7ca1864c32c2f8c0585815125a5280b91384cfaad backup=5d1353441a4cfdfcdc5f46b7ca1864c32c2f8c0585815125a5280b91384cfaad candidate=aad51fdc609093e33ce725cc03384c9df4b8d5e0477b3f1c03ae9cf1e6f034ec installed=aad51fdc609093e33ce725cc03384c9df4b8d5e0477b3f1c03ae9cf1e6f034ec
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.588 s -- in nz.ac.aut.pdc.infrastructure.StoreTest
+[INFO] Running nz.ac.aut.pdc.infrastructure.SubmissionTimeTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.281 s -- in nz.ac.aut.pdc.infrastructure.SubmissionTimeTest
+[INFO] Running nz.ac.aut.pdc.p2.AfterSaleApplicationTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 27.84 s -- in nz.ac.aut.pdc.p2.AfterSaleApplicationTest
+[INFO] Running nz.ac.aut.pdc.p2.CorrectionAccessTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.358 s -- in nz.ac.aut.pdc.p2.CorrectionAccessTest
+[INFO] Running nz.ac.aut.pdc.p2.DocumentChoiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.828 s -- in nz.ac.aut.pdc.p2.DocumentChoiceTest
+[INFO] Running nz.ac.aut.pdc.p2.DocumentNumberTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.125 s -- in nz.ac.aut.pdc.p2.DocumentNumberTest
+[INFO] Running nz.ac.aut.pdc.p2.DynamicPromotionTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.298 s -- in nz.ac.aut.pdc.p2.DynamicPromotionTest
+[INFO] Running nz.ac.aut.pdc.p2.FinancialRecoveryTest
+Supersession 8ef5d013-92c5-4df5-8cc3-30d665fbf022 -> e6995381-94cc-4e7c-9f68-cfa32c0f6cee paid {"target":"AS-TARGET","amount":2.0,"receiptOrdinal":8,"dispositions":["交回收处登记处理"]}
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.59 s -- in nz.ac.aut.pdc.p2.FinancialRecoveryTest
+[INFO] Running nz.ac.aut.pdc.p2.HistoryMovementsTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.510 s -- in nz.ac.aut.pdc.p2.HistoryMovementsTest
+[INFO] Running nz.ac.aut.pdc.p2.InventoryWorkflowTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 23.90 s -- in nz.ac.aut.pdc.p2.InventoryWorkflowTest
+[INFO] Running nz.ac.aut.pdc.p2.LossCorrectionAuditTest
+Original loss LOSS-AUDIT request d47e8ef9-858e-471f-867f-fff17d37e5a9; disposal bb784116-eec5-434d-bb7c-cf2f81d3e105; reversal REV-AUDIT request 0850f6d6-c61c-4d46-b7f8-0cd5fff96233; refused correction b7eb4447-c01e-4190-8e6a-fe7f6eef93d5. Snapshots [ordinal,corrections,stock rows,W,S]: registered=[4, 0, 7, 8, 5] disposed=[5, 0, 7, 8, 5] reversed=[6, 0, 8, 10, 5] after refusal=[6, 0, 8, 10, 5]
+Loss audit store=D:\AI-Antigravity\temp\junit13592805366720042162\store manager=manager.demo admin=admin.demo loss=LOSS-AUDIT key=349fcc58-7fc7-4f3e-97f5-6243c7e4ad67 correction=CORR-AUDIT key=f973904e-6f98-4eff-9aa4-46e3c22da1dd reversal=REV-AUDIT key=70d53dc5-06a4-4088-900a-cb0f8dfa8c2f staleKey=84e9b71b-b704-435b-b48f-2e080adfae80 noteKey=6f62e3f0-a8d9-4e24-92e8-4e46b89849b9 W=10->8->9->8->8, S=5; old version 2 current 3. Before/after rejected action [6, 1, 9, 8, 5]. Loss changed. Reopen current registration / 报损记录已更新，请重新读取
+Reopened effective loss Facts[loss=LOSS-AUDIT, document=LOSS-AUDIT, barcode=82000001, position=W, quantity=2, reason=Torn packs, disposition=Bin B, state=DISPOSED, version=4]; reversal {"correction":"CORR-AUDIT","reversal":"REV-AUDIT"} by manager.demo
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.908 s -- in nz.ac.aut.pdc.p2.LossCorrectionAuditTest
+[INFO] Running nz.ac.aut.pdc.p2.ReceiptPicturesTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.151 s -- in nz.ac.aut.pdc.p2.ReceiptPicturesTest
+[INFO] Running nz.ac.aut.pdc.p2.SalesDatabaseTest
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-5279342598241173816\store
+Contender outcome 82000601 · Shelf shortage: 1 requested, 0 available for handover / 82000601 在架可交付数量不足，需 1 件，当前可交付 0 件
+JDBC contention quota=false holderRollback=false ordinal=5 -> 6
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-9708464158749591561\store
+Rejected explicit quality pair AS-DUPLICATE key=25b9982f-6c57-4bcc-9ab9-c981f082278d ordinal=8 shelf=2/3
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-8201038109209058124\store
+voucher=3acb8bfd-398f-4841-9bd6-cd79323e0151 draft=AS-SECOND traced scope=SL-BOX-2
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-15296575150843326971\store
+Preexisting redemption AS-PREVIOUS request=889e7f12-02f2-4468-8471-da5eb2d8631a consumed 1 unit / 8.00
+Contender outcome Another counter is handling 1 units of this receipt line. Available: 0 / 原行有 1 件已由其他柜台接办，可办理 0 件／?0.00。请勿交接钱货
+Contenders started at 1 unit / 8.00, winner=AS-L loser=AS-R final=0 / 0.00
+JDBC contention quota=true holderRollback=false ordinal=17 -> 19
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-3163667698805061905\store
+SALE-BOX request=c2128d14-b59d-4567-b8a5-59ed25fc6940 receipt={"ordinal":12,"lines":[{"lineId":"SL-BOX-1","barcode":"82000301","name":"商品 82000301","unit":"件","quantity":1,"price":10.00,"gross":10.00,"discount":3.34,"paid":6.66,"eligible":true},{"lineId":"SL-BOX-2","barcode":"82000302","name":"商品 82000302","unit":"件","quantity":1,"price":10.00,"gross":10.00,"discount":3.33,"paid":6.67,"eligible":true},{"lineId":"SL-BOX-3","barcode":"82000303","name":"商品 82000303","unit":"件","quantity":1,"price":10.00,"gross":10.00,"discount":3.33,"paid":6.67,"eligible":true}],"actor":"clerk.a","promotion":"{\"barcodes\":[\"82000301\",\"82000302\",\"82000303\"],\"endsOn\":\"2099-12-31\",\"id\":\"REDUCE-10\",\"kind\":\"REDUCTION\",\"payPercent\":null,\"priority\":null,\"reduction\":10.00,\"startsOn\":\"2000-01-01\",\"threshold\":30.00}","target":"SALE-BOX","shelf":{"82000301":0,"82000302":0,"82000303":0},"amount":20.00}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-2168096888047656735\store
+Contender outcome Deliberate holder rollback
+JDBC contention quota=false holderRollback=true ordinal=5 -> 6
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-7516679103423300152\store
+fault=AFTER_COMMIT target=AS-RECOVER original=e8419585-1cf9-4f03-a7c3-d4d10d139764 posted=e8419585-1cf9-4f03-a7c3-d4d10d139764 receipt={"actor":"clerk.a","issues":[{"line":{"lineId":"AS-RECOVER-OUT","barcode":"82000004","quantity":1,"qualityLineId":null},"name":"晴湾随行杯","price":10.00,"amount":10.00}],"target":"AS-RECOVER","shelf":{"82000004":2},"amount":2.00,"ordinal":9,"dispositions":[{"remainingAmount":8.00,"quantity":1,"amount":8.00,"disposition":"柜台暂存，待交店长","remaining":1,"line":"AS-RECOVER-IN","loss":"LOSS-7d1fc35f-b6f0-4b80-b1d7-f2d7c5ac4b22","original":"SL-DEMO-01"}]}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-13337887681460236235\store
+mixed refundFirst=false request=89ce1e62-8347-4838-b6e8-3bc7f616da6a receipt={"ordinal":14,"dispositions":[{"original":"SL-MIX","remainingAmount":6.67,"quantity":1,"amount":3.33,"disposition":"柜台暂存，待交店长","remaining":2,"line":"SUR-E","loss":"LOSS-0fc7fb45-1739-47bb-978b-91ad5e4acac5"},{"original":"SL-MIX","remainingAmount":0.00,"quantity":2,"amount":6.67,"disposition":"柜台暂存，待交店长","remaining":0,"line":"SUR-R","loss":"LOSS-e3a0180f-5760-40e5-bd70-55850c2d488b"}],"actor":"clerk.a","issues":[{"line":{"lineId":"OUT-MIX","barcode":"82000402","quantity":1,"qualityLineId":null},"name":"商品 82000402","price":3.33,"amount":3.33}],"target":"AS-MIX","shelf":{"82000402":0},"amount":-6.67}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-16165857345130673264\store
+Rejected explicit quality pair AS-WRONG-SKU key=eb018f5b-eafa-4951-8f54-024fd927f115 ordinal=8 shelf=2/3
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-15920108815452463816\store
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-3696770847395636876\store
+mixed refundFirst=true request=fb44f7a6-01df-4726-b296-69c5a2a8b3c0 receipt={"ordinal":14,"dispositions":[{"original":"SL-MIX","remainingAmount":6.67,"quantity":1,"amount":3.33,"disposition":"柜台暂存，待交店长","remaining":2,"line":"SUR-E","loss":"LOSS-1d74cb67-841a-41d0-a3d6-5a0968c28c0f"},{"original":"SL-MIX","remainingAmount":0.00,"quantity":2,"amount":6.67,"disposition":"柜台暂存，待交店长","remaining":0,"line":"SUR-R","loss":"LOSS-6c93d7cf-35d6-4b83-810f-e1b0e0881270"}],"actor":"clerk.a","issues":[{"line":{"lineId":"OUT-MIX","barcode":"82000402","quantity":1,"qualityLineId":null},"name":"商品 82000402","price":3.33,"amount":3.33}],"target":"AS-MIX","shelf":{"82000402":0},"amount":-6.67}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-9069149155379467181\store
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-113111896315154453\store
+Rejected explicit quality pair AS-WRONG-COUNT key=793bb17c-e413-4adf-bf42-377c5e35a5e4 ordinal=8 shelf=2/3
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-8079720981566923309\store
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-14115631923060876380\store
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-5266223785365516756\store
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-1321089613585490070\store
+fault=PARTIAL target=AS-RECOVER original=a998501b-d3d8-4666-88c4-3a7fdc0738e7 posted=a998501b-d3d8-4666-88c4-3a7fdc0738e7 receipt={"ordinal":9,"dispositions":[{"original":"SL-DEMO-01","remainingAmount":8.00,"quantity":1,"amount":8.00,"disposition":"柜台暂存，待交店长","remaining":1,"line":"AS-RECOVER-IN","loss":"LOSS-f6cccd72-d17e-4c48-846d-0a31d7f63fdd"}],"actor":"clerk.a","issues":[{"line":{"lineId":"AS-RECOVER-OUT","barcode":"82000004","quantity":1,"qualityLineId":null},"name":"晴湾随行杯","price":10.00,"amount":10.00}],"target":"AS-RECOVER","shelf":{"82000004":2},"amount":2.00}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-5962900872586303908\store
+fault=BEFORE_INTENT_COMMIT target=AS-RECOVER original=594725ee-14de-4829-86e2-191daa85b065 posted=1c1fb6e1-3db6-40f3-80da-a63e066900d0 receipt={"ordinal":10,"dispositions":[{"original":"SL-DEMO-01","remainingAmount":8.00,"quantity":1,"amount":8.00,"disposition":"柜台暂存，待交店长","remaining":1,"line":"AS-RECOVER-IN","loss":"LOSS-904bbd47-6f6b-4189-ada9-341b34fedede"}],"actor":"clerk.a","issues":[{"line":{"lineId":"AS-RECOVER-OUT","barcode":"82000004","quantity":1,"qualityLineId":null},"name":"晴湾随行杯","price":10.00,"amount":10.00}],"target":"AS-RECOVER","shelf":{"82000004":2},"amount":2.00}
+Derby file D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-test-databases\sales-7570785878019046365\store
+Preexisting redemption AS-PREVIOUS request=97f26d06-1674-4ad2-a1f1-15730c237738 consumed 1 unit / 8.00
+Contender outcome Deliberate holder rollback
+Contenders started at 1 unit / 8.00, winner=AS-R loser=AS-L final=0 / 0.00
+JDBC contention quota=true holderRollback=true ordinal=17 -> 19
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 52.89 s -- in nz.ac.aut.pdc.p2.SalesDatabaseTest
+[INFO] Running nz.ac.aut.pdc.p2.SalesLanguageTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.283 s -- in nz.ac.aut.pdc.p2.SalesLanguageTest
+[INFO] Running nz.ac.aut.pdc.p2.SchemaUpgradeTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.848 s -- in nz.ac.aut.pdc.p2.SchemaUpgradeTest
+[INFO] Running nz.ac.aut.pdc.p2.SeedSaleFinanceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.497 s -- in nz.ac.aut.pdc.p2.SeedSaleFinanceTest
+[INFO] Running nz.ac.aut.pdc.p2.ShopPracticeTest
+Interrupted private seed preserved at D:\AI-Antigravity\temp\junit13025840179481000776\shop.bootstrap.interrupted-6d24351a-68ee-4225-ae55-363abe389335
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 35.67 s -- in nz.ac.aut.pdc.p2.ShopPracticeTest
+[INFO] Running nz.ac.aut.pdc.p2.StockRegistrationRecoveryTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 26.42 s -- in nz.ac.aut.pdc.p2.StockRegistrationRecoveryTest
+[INFO] Running nz.ac.aut.pdc.p2.StoreJourneyTest
+Preserved damaged Derby copy: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-runs\missing-table-3231337666932190519\store
+Preserved abnormal copy: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-runs\unrecognized-8347200222805780097\store
+db=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-runs\bootstrap-7854419772996292395\store pid=56316 phase=validate
+10.16.1.1 - (1901046) Apache Derby Embedded JDBC Driver 10.16.1.1 - (1901046)
+seed={SINGLETON_ID=1, SCHEMA_VERSION=6, DATASET_VERSION=1, SEED_DATE=2026-12-10, STAGE=READY} originalSaleDate=2026-12-09
+db=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-runs\bootstrap-7854419772996292395\store pid=38476 phase=validate
+10.16.1.1 - (1901046) Apache Derby Embedded JDBC Driver 10.16.1.1 - (1901046)
+seed={SINGLETON_ID=1, SCHEMA_VERSION=6, DATASET_VERSION=1, SEED_DATE=2026-12-10, STAGE=READY} originalSaleDate=2026-12-09
+db=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-runs\independent-11481230462784997145\store pid=55340 phase=workday
+barcode=0912736458 W/S=0/0 movements=0
+barcode=0912736458 W/S=2/0 movements=1
+barcode=0912736458 W/S=2/0 movements=1
+barcode=0912736458 W/S=6/0 movements=2
+barcode=0912736458 W/S=6/0 movements=2
+barcode=0912736458 W/S=3/3 movements=4
+barcode=0912736458 W/S=3/3 movements=4
+saleKey=1227800a-7824-40e1-9440-4ef9a7837b42 receipt={"lines":[{"lineId":"SL-W01","barcode":"0912736458","name":"澄禾棉签盒","unit":"盒","quantity":2,"price":4.00,"gross":8.00,"discount":0.00,"paid":8.00,"eligible":false}],"ordinal":10,"amount":8.00,"shelf":{"0912736458":1},"target":"SALE-W01","promotion":"NONE","actor":"clerk.a"}
+barcode=0912736458 W/S=3/1 movements=5
+db=D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\p2-runs\independent-11481230462784997145\store pid=1536 phase=reopen
+barcode=0912736458 W/S=3/1 movements=5
+history={DOCUMENT_ID=SALE-W01, KIND=SALE, STATUS=CONFIRMED, CREATED_BY=clerk.a, CREATED_AT=2026-12-10 16:34:14.8159224, CONFIRMED_BY=clerk.a, CONFIRMED_AT=2026-12-10 16:34:14.8159224, VERSION=1, REASON=null} money=[{MONEY_ENTRY_ID=M-9f4928cf-67d0-4288-a1db-4372b9677cda, DOCUMENT_ID=SALE-W01, AMOUNT_SIGNED=8.00, REQUEST_KEY=1227800a-7824-40e1-9440-4ef9a7837b42, LEG_KEY=SETTLEMENT, REVERSE_OF_ID=null}]
+stock=[{DOCUMENT_ID=OPEN-W01, LINE_ID=L-e1cdb813-66c1-4034-a59b-4f67080f17a5, BARCODE=0912736458, STOCK_ENTRY_ID=ST-d3900b4f-7feb-41d6-a0bd-8a55c7516fa1, POSITION=W, QUANTITY_DELTA=2, COMMIT_ORDINAL=5, ACTOR_ID=manager.demo, COMPLETED_AT=2026-12-10 16:34:14.4068068, REVERSE_OF_ID=null, NAME=澄禾棉签盒, EN_NAME=null, ZH_NAME=null}, {DOCUMENT_ID=RCV-W01, LINE_ID=RL-W01, BARCODE=0912736458, STOCK_ENTRY_ID=ST-c0c63700-ba04-4ed0-ab07-6c6aa9a63a38, POSITION=W, QUANTITY_DELTA=4, COMMIT_ORDINAL=8, ACTOR_ID=manager.demo, COMPLETED_AT=2026-12-10 16:34:14.6504027, REVERSE_OF_ID=null, NAME=澄禾棉签盒, EN_NAME=null, ZH_NAME=null}, {DOCUMENT_ID=TR-W01, LINE_ID=L-096ea39a-3ab9-430c-ac44-38154277185e, BARCODE=0912736458, STOCK_ENTRY_ID=ST-63ff65d0-4172-450e-b77b-a8e0f900f9df, POSITION=S, QUANTITY_DELTA=3, COMMIT_ORDINAL=9, ACTOR_ID=clerk.a, COMPLETED_AT=2026-12-10 16:34:14.7069024, REVERSE_OF_ID=null, NAME=澄禾棉签盒, EN_NAME=null, ZH_NAME=null}, {DOCUMENT_ID=TR-W01, LINE_ID=L-096ea39a-3ab9-430c-ac44-38154277185e, BARCODE=0912736458, STOCK_ENTRY_ID=ST-46b40d28-d783-4fd7-b302-1fc475669e32, POSITION=W, QUANTITY_DELTA=-3, COMMIT_ORDINAL=9, ACTOR_ID=clerk.a, COMPLETED_AT=2026-12-10 16:34:14.7069024, REVERSE_OF_ID=null, NAME=澄禾棉签盒, EN_NAME=null, ZH_NAME=null}, {DOCUMENT_ID=SALE-W01, LINE_ID=SL-W01, BARCODE=0912736458, STOCK_ENTRY_ID=ST-5c168a0a-327c-43dd-bf98-f18688e78a46, POSITION=S, QUANTITY_DELTA=-2, COMMIT_ORDINAL=10, ACTOR_ID=clerk.a, COMPLETED_AT=2026-12-10 16:34:14.8159224, REVERSE_OF_ID=null, NAME=澄禾棉签盒, EN_NAME=null, ZH_NAME=null}]
+barcode=0912736458 W/S=3/1 movements=5
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 17.86 s -- in nz.ac.aut.pdc.p2.StoreJourneyTest
+[INFO] Running nz.ac.aut.pdc.p2.TransferRollbackEvidenceTest
+v2 -> v3 posted=1fd12b27-32cc-42e6-8e79-05444ec6fbe6 prepared=fd38a13f-098d-4b35-a92c-dbe39225ee85; both inputs, original receipt, W/S=7/8 D2=4 preserved
+BEFORE_INTENT_COMMIT target=TR-INTERRUPTED key=a4cb8432-a1a0-48ed-a0b6-45f1618b6d52 lookup=UNKNOWN before and after reopen; W/S=10/5 D2=3
+AFTER_PREPARE target=TR-INTERRUPTED key=f3f35dcf-fca6-441f-8215-07387359ba8a lookup=UNKNOWN before and after reopen; W/S=10/5 D2=3
+Original 12b33bc0-7704-45a0-814b-be11e0215e9b rollback verified after reopen; interruption before retry dispatched clears permission; W/S=10/5 D2=3
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.988 s -- in nz.ac.aut.pdc.p2.TransferRollbackEvidenceTest
+[INFO] Running nz.ac.aut.pdc.p2.TransferTransactionTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.778 s -- in nz.ac.aut.pdc.p2.TransferTransactionTest
+[INFO] Running nz.ac.aut.pdc.p2.VoucherIsolationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.278 s -- in nz.ac.aut.pdc.p2.VoucherIsolationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleChangeSetAssemblerTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleChangeSetAssemblerTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleCommitValidatorTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.087 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleCommitValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftDeletionValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftDeletionValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.231 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleDraftServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleIntegrityValidatorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleIntegrityValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleServiceTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.063 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.AftersaleSubmissionServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in nz.ac.aut.pdc.supermarket.aftersale.AftersaleSubmissionServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.QualityPairValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.QualityPairValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.QuotaCalculatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.QuotaCalculatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.QuotaViewBuilderTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.QuotaViewBuilderTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.SettlementCalculatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.SettlementCalculatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.aftersale.SharedAftersaleReadTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.aftersale.SharedAftersaleReadTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.AOperationsTest
+first confirmation: operation=SALE held=false request=65bfaf4c-3a07-4154-9d76-2bce14aae785 status=SUCCESS code=null ordinal=4
+sale ledger: document=345c0044-9d2e-3ed6-931f-34b4a2fe31cd line=69b80a7a-a730-36bd-8171-b0bdeaad4737 request=65bfaf4c-3a07-4154-9d76-2bce14aae785 saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=4
+replay: operation=SALE request=65bfaf4c-3a07-4154-9d76-2bce14aae785 status=SUCCESS commitOrdinal=4 persistedOrdinal=5 sameSnapshot=true
+sale ledger: document=345c0044-9d2e-3ed6-931f-34b4a2fe31cd line=69b80a7a-a730-36bd-8171-b0bdeaad4737 request=65bfaf4c-3a07-4154-9d76-2bce14aae785 saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=5
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=2, maximum retry delay nanos=20000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=3, maximum retry delay nanos=40000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=4, maximum retry delay nanos=80000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=5, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=6, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=7, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=8, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=9, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=10, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=11, maximum retry delay nanos=100000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=12, maximum retry delay nanos=58996200 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+12月 10, 2026 4:34:35 下午 nz.ac.aut.pdc.infrastructure.SnapshotReplacement terminal
+警告: CURRENT atomic move retry window exhausted, attempt=12
+java.nio.file.AccessDeniedException: D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.next.json -> D:\AI-Antigravity\temp\junit3785927832152696696\junit1970534727580890911\data\snapshot.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:89)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsFileCopy.move(WindowsFileCopy.java:317)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.move(WindowsFileSystemProvider.java:293)
+	at java.base/java.nio.file.Files.move(Files.java:1432)
+	at nz.ac.aut.pdc.infrastructure.SnapshotReplacement.install(SnapshotReplacement.java:37)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.save(JsonStore.java:215)
+	at nz.ac.aut.pdc.infrastructure.JsonStore.submit(JsonStore.java:194)
+	at nz.ac.aut.pdc.supermarket.app.AOperationsTest.submit(AOperationsTest.java:334)
+	at nz.ac.aut.pdc.supermarket.app.AOperationsTest.windowsPersistentSaleReplacementDenialKeepsOldAccountsUntilAnExplicitSameKeyRetry(AOperationsTest.java:245)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.execute(JUnit4Provider.java:316)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.executeWithRerun(JUnit4Provider.java:240)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.executeTestSet(JUnit4Provider.java:214)
+	at org.apache.maven.surefire.junit4.JUnit4Provider.invoke(JUnit4Provider.java:155)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+held sale: request=a92372ca-e59a-42ce-a437-a2569b457c99 step=CURRENT refusals=12 elapsedMs=1012 status=FAILED code=PERSISTENCE_FAILED beforeSha=e35fd36304e5bd47083eaf8284ca2f47d5537529f24913c2a43fbbe8b62a3c1c currentSha=e35fd36304e5bd47083eaf8284ca2f47d5537529f24913c2a43fbbe8b62a3c1c ordinal=3
+reopened before explicit retry: request=a92372ca-e59a-42ce-a437-a2569b457c99 result=NOT_FOUND ordinal=3 saleDocs=0 moneyRows=0 shelf=5
+first confirmation: operation=SALE held=false request=a92372ca-e59a-42ce-a437-a2569b457c99 status=SUCCESS code=null ordinal=4
+replay: operation=SALE request=a92372ca-e59a-42ce-a437-a2569b457c99 status=SUCCESS commitOrdinal=4 persistedOrdinal=4 sameSnapshot=true
+sale ledger: document=19e8822a-b74c-3956-b00f-0265511698bc line=40798464-003a-318a-b217-276d512976f0 request=a92372ca-e59a-42ce-a437-a2569b457c99 saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=4
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit7552854298978867179\junit10597079502178552120\data\snapshot.json
+replacement: operation=RECEIPT_CREATE request=c1adfbfa-db4b-4a60-8c3b-95f23adc65a5 beforeSha=b1cf91b40b35fd44b3ffe9c9a58f4ac90ef501a46b96af5c86b8b878d2054e7d previousSha=b1cf91b40b35fd44b3ffe9c9a58f4ac90ef501a46b96af5c86b8b878d2054e7d currentSha=6089f6d52a68a5aeffc14aa04314183028789d1fc71dc79213241f3e97638050
+first confirmation: operation=RECEIPT_CREATE held=true request=c1adfbfa-db4b-4a60-8c3b-95f23adc65a5 status=SUCCESS code=null ordinal=2
+one accepted time and one prepared snapshot for RECEIPT_CREATE request=c1adfbfa-db4b-4a60-8c3b-95f23adc65a5 ordinal=2
+replay: operation=RECEIPT_CREATE request=c1adfbfa-db4b-4a60-8c3b-95f23adc65a5 status=SUCCESS commitOrdinal=2 persistedOrdinal=5 sameSnapshot=true
+replay: operation=RECEIPT_REVIEW request=688154ea-4cca-4de4-8ac7-8d6ec6cd92f9 status=SUCCESS commitOrdinal=5 persistedOrdinal=5 sameSnapshot=true
+receipt route: document=a8efe5bd-9d03-364a-8c9c-2eea39fec991 line=cafd3c6a-cc96-3d99-ab7b-983a3b2cc053 createKey=c1adfbfa-db4b-4a60-8c3b-95f23adc65a5 approvalKey=688154ea-4cca-4de4-8ac7-8d6ec6cd92f9 first=SUCCESS approve=SUCCESS code=null W:0/0/0/+3 stockRows=1 moneyRows=0 reopenedOrdinal=5
+WINDOWS_MOVE_REFUSED CURRENT | CURRENT atomic move denied, attempt=1, maximum retry delay nanos=10000000 | java.nio.file.AccessDeniedException | target=D:\AI-Antigravity\temp\junit2717323703192439615\junit18192654004690352855\data\snapshot.json
+replacement: operation=SALE request=7badf1c0-dd98-486d-9531-3c5e8539b08a beforeSha=cb9aae6cc6029b46ceb26fca64caa13506e54e43ebad5b34e814ca6ca4c46d1e previousSha=cb9aae6cc6029b46ceb26fca64caa13506e54e43ebad5b34e814ca6ca4c46d1e currentSha=1c3f312a941932d54c92750e45656abe808003c06f99194aa971a09a1c6150ee
+first confirmation: operation=SALE held=true request=7badf1c0-dd98-486d-9531-3c5e8539b08a status=SUCCESS code=null ordinal=4
+one accepted time and one prepared snapshot for SALE request=7badf1c0-dd98-486d-9531-3c5e8539b08a ordinal=4
+sale ledger: document=f3dd547a-d91d-3721-a3cf-1873c89c96f3 line=607fd441-99c9-3776-97d9-fb6cb9281453 request=7badf1c0-dd98-486d-9531-3c5e8539b08a saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=4
+replay: operation=SALE request=7badf1c0-dd98-486d-9531-3c5e8539b08a status=SUCCESS commitOrdinal=4 persistedOrdinal=5 sameSnapshot=true
+sale ledger: document=f3dd547a-d91d-3721-a3cf-1873c89c96f3 line=607fd441-99c9-3776-97d9-fb6cb9281453 request=7badf1c0-dd98-486d-9531-3c5e8539b08a saleDocs=1 shelfIssue=-3 remaining=2 moneyRows=1 paid=8.99 discount=1.00 ordinal=5
+first confirmation: operation=RECEIPT_CREATE held=false request=18a5b3f6-7702-49a0-ab33-452ee36cbb3d status=SUCCESS code=null ordinal=2
+replay: operation=RECEIPT_CREATE request=18a5b3f6-7702-49a0-ab33-452ee36cbb3d status=SUCCESS commitOrdinal=2 persistedOrdinal=5 sameSnapshot=true
+replay: operation=RECEIPT_REVIEW request=3fb2b0b1-de06-4e1f-8d18-34104b0a9cbb status=SUCCESS commitOrdinal=5 persistedOrdinal=5 sameSnapshot=true
+receipt route: document=3a64dc2f-09b5-36e2-837a-a8a7e1257ce1 line=66c4fb7d-c7c9-3b09-b016-dc600faece93 createKey=18a5b3f6-7702-49a0-ab33-452ee36cbb3d approvalKey=3fb2b0b1-de06-4e1f-8d18-34104b0a9cbb first=SUCCESS approve=SUCCESS code=null W:0/0/0/+3 stockRows=1 moneyRows=0 reopenedOrdinal=5
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.057 s -- in nz.ac.aut.pdc.supermarket.app.AOperationsTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.ApplicationTest
+P1: java -jar <jar> [--lang en|zh] [--project-root <repository>] [--accounts <local-hash-json> | --init-accounts] [--check]
+Real authentication, stock and CUI. No automatic business goods. Language can also be switched with language at login or the main menu.
+STARTUP_BLOCKED: Unknown startup option.
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.068 s -- in nz.ac.aut.pdc.supermarket.app.ApplicationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.FullRuntimeTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.279 s -- in nz.ac.aut.pdc.supermarket.app.FullRuntimeTest
+[INFO] Running nz.ac.aut.pdc.supermarket.app.LanguageRuntimeTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.715 s -- in nz.ac.aut.pdc.supermarket.app.LanguageRuntimeTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.LocalAuthServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in nz.ac.aut.pdc.supermarket.auth.LocalAuthServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.SharedAuthJsonStoreTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in nz.ac.aut.pdc.supermarket.auth.SharedAuthJsonStoreTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.SharedCredentialStoreTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.auth.SharedCredentialStoreTest
+[INFO] Running nz.ac.aut.pdc.supermarket.auth.SharedIdentityResolverTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.auth.SharedIdentityResolverTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.BApplicationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in nz.ac.aut.pdc.supermarket.cui.BApplicationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.CuiAppTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in nz.ac.aut.pdc.supermarket.cui.CuiAppTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.InputValidatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.cui.InputValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.ReversalIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.085 s -- in nz.ac.aut.pdc.supermarket.cui.ReversalIntegrationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.SharedIdGeneratorTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.cui.SharedIdGeneratorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.SharedOperationsIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.088 s -- in nz.ac.aut.pdc.supermarket.cui.SharedOperationsIntegrationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.SharedProductCatalogTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.cui.SharedProductCatalogTest
+[INFO] Running nz.ac.aut.pdc.supermarket.cui.StockOperationsIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.175 s -- in nz.ac.aut.pdc.supermarket.cui.StockOperationsIntegrationTest
+[INFO] Running nz.ac.aut.pdc.supermarket.i18n.TextCoverageTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in nz.ac.aut.pdc.supermarket.i18n.TextCoverageTest
+[INFO] Running nz.ac.aut.pdc.supermarket.i18n.TextsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in nz.ac.aut.pdc.supermarket.i18n.TextsTest
+[INFO] Running nz.ac.aut.pdc.supermarket.query.QueryServiceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in nz.ac.aut.pdc.supermarket.query.QueryServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.DependencyCheckerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.reversal.DependencyCheckerTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.ReversalCommitValidatorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.reversal.ReversalCommitValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.ReversalReceiptDependencyTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.reversal.ReversalReceiptDependencyTest
+[INFO] Running nz.ac.aut.pdc.supermarket.reversal.ReversalServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.082 s -- in nz.ac.aut.pdc.supermarket.reversal.ReversalServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.sales.OriginalSaleAccessTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.460 s -- in nz.ac.aut.pdc.supermarket.sales.OriginalSaleAccessTest
+[INFO] Running nz.ac.aut.pdc.supermarket.sales.PricingTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.sales.PricingTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.LossRecordTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.LossRecordTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.LossServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in nz.ac.aut.pdc.supermarket.stock.LossServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.ReplenishmentServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.ReplenishmentServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.SharedStockAdapterTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.SharedStockAdapterTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.StockOperationValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.StockOperationValidatorTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.StockServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.StockServiceTest
+[INFO] Running nz.ac.aut.pdc.supermarket.stock.StockValidatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in nz.ac.aut.pdc.supermarket.stock.StockValidatorTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 322, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ supermarket-management ---
+[INFO] Building jar: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\supermarket-management-2.0.0.jar
+[INFO] 
+[INFO] --- assembly:3.7.1:single (runnable-package) @ supermarket-management ---
+[INFO] Building jar: D:\AUT\PDC\04-课程作业\Project_1\_build\p2-final-verify-20261210-162856\project\target\supermarket-management-2.0.0-jar-with-dependencies.jar
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  05:34 min
+[INFO] Finished at: 2026-12-10T16:34:47+08:00
+[INFO] ------------------------------------------------------------------------
