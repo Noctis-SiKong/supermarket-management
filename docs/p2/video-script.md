@@ -89,7 +89,7 @@ git log -n 3 --oneline
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
 |---|---|---|---|---|
 | 0:00–0:12 | **概念标题卡**：`docs/p2/video-assets/title-card.png`；深色真实截图背景；不出现可点击 UI | — | We are Lu Xinquan and Zhang Jiaming. This is our P2 single-store supermarket system. | 开场 |
-| 0:12–0:24 | 真实 `run.cmd` 终端：显示命令和 `[info] Using Java`；路径遮挡；然后切 App | — | We start the packaged app against an isolated demo database, so the recording never touches the practice store. | 运行说明 |
+| 0:12–0:24 | 真实 `run.cmd` 终端：显示命令和 `[info] Using Java`；路径遮挡；然后切 App。若录“双击启动”，双击 `run-video.cmd`（等价于 `--demo --db .\data\video-run-20261211`） | — | We start the packaged app against an isolated demo database, so the recording never touches the practice store. | 运行说明 |
 | 0:24–0:30 | App 窗口**刚出现**的登录页，停 3 秒 | — | The application is now at the sign-in screen. | 启动→登录 |
 | 0:30–0:38 | 报告 A.1 工具表（干净阅读视图） | — | We used three tool families: Codex, Antigravity and DeepSeek. | A.1 |
 | 0:38–0:50 | A.2 一条提示词（建议 #3 设计模式或 #4 收银台） | — | Each prompt included scope, constraints and acceptance criteria. AI produced a draft; humans reviewed or rejected it. | A.2 |
