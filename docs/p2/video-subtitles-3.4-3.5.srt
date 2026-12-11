@@ -1,63 +1,63 @@
 45
 00:04:55,000 --> 00:04:58,000
-One write path: UI, service, store, DAO, Derby.
+ZHANG: One write path: UI, service, store, DAO, Derby.
 
 46
 00:04:58,000 --> 00:05:02,000
-Pages keep only UI state.
+ZHANG: Pages keep only UI state.
 
 47
 00:05:02,000 --> 00:05:05,000
-Services own the business rules.
+ZHANG: Services own the business rules.
 
 48
 00:05:05,000 --> 00:05:11,000
-Store owns the transaction and idempotency records.
+ZHANG: Store owns the transaction and idempotency records.
 
 49
 00:05:12,000 --> 00:05:18,000
-SQL stays in DAO/Sql; pages never open JDBC.
+ZHANG: SQL stays in DAO/Sql; pages never open JDBC.
 
 50
 00:05:19,000 --> 00:05:23,000
-Five layers, one rule.
+ZHANG: Five layers, one rule.
 
 51
 00:05:25,000 --> 00:05:32,000
-This defect came from the AI-assisted implementation.
+LU: This defect came from the AI-assisted implementation.
 
 52
 00:05:33,000 --> 00:05:42,000
-The owner check was missing before a financial request was reserved.
+LU: The owner check was missing before a financial request was reserved.
 
 53
 00:05:44,000 --> 00:05:52,000
-The fix checks the draft owner before writing the intent.
+LU: The fix checks the draft owner before writing the intent.
 
 54
 00:05:54,000 --> 00:06:00,000
-The regression test signs in as a second clerk.
+LU: The regression test signs in as a second clerk.
 
 55
 00:06:00,000 --> 00:06:06,000
-It asserts that no intent is created.
+LU: It asserts that no intent is created.
 
 56
 00:06:06,000 --> 00:06:11,000
-One test, zero failures.
+LU: One test, zero failures.
 
 57
 00:06:14,000 --> 00:06:20,000
-The verified source has 322 JUnit tests.
+LU: The verified source has 322 JUnit tests.
 
 58
 00:06:20,000 --> 00:06:25,000
-And 18 GUI assertions.
+LU: And 18 GUI assertions.
 
 59
 00:06:25,000 --> 00:06:33,000
-The owner check moved before the intent.
+LU: The owner check moved before the intent.
 
 60
 00:06:33,000 --> 00:06:43,000
-The app and evidence are in the repository. Thank you for watching.
+BOTH: The app and evidence are in the repository. Thank you for watching.
