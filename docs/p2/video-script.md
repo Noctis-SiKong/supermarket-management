@@ -50,7 +50,7 @@ git log -n 3 --oneline
 |---|---|---|
 | `App` | Window Capture：`Supermarket · Shop practice` | 所有真实 UI |
 | `Term` | Window Capture：Windows Terminal / PowerShell | 终端**之后补录**，不在本轮 3.1 录制 |
-| `Docs` | Window Capture：同一个阅读器/浏览器窗口 | Tab 1 = A.1/A.2 PDF；Tab 2 = `ai-sessions/README.md` |
+| `Docs` | Window Capture：同一个阅读器/浏览器窗口 | Tab 1 = A.1/A.2 PDF；Tab 2 = `ai-sessions/README.md` 的 Markdown 预览 |
 | `Cards` | OBS Image Source：`01-genai.png` / `05-genai-flow.png` | 章节卡与流程图 |
 | `Compare` | OBS Image Source：`checkout-before-after.png` | 收银台前后对比 |
 
@@ -93,7 +93,7 @@ git log -n 3 --oneline
 | 0:24–0:30 | App 窗口**刚出现**的登录页，停 3 秒 | — | The application is now at the sign-in screen. | 启动→登录 |
 | 0:30–0:38 | 报告 A.1 工具表（干净阅读视图） | — | We used three tool families: Codex, Antigravity and DeepSeek. | A.1 |
 | 0:38–0:50 | A.2 一条提示词（建议 #3 设计模式或 #4 收银台） | — | Each prompt included scope, constraints and acceptance criteria. AI produced a draft; humans reviewed or rejected it. | A.2 |
-| 0:50–1:00 | `docs/p2/evidence/ai-sessions/README.md` 角色/会话清单 | — | The sessions are archived in the repository. DeepSeek was used for local checks and has no complete standalone session log. | ai-sessions |
+| 0:50–1:00 | 同一个窗口切到 Tab 2：`docs/p2/evidence/ai-sessions/README.md` 的 Markdown 预览，展示角色/会话清单 | — | The sessions are archived in the repository. DeepSeek was used for local checks and has no complete standalone session log. | ai-sessions |
 | 1:00–1:10 | 收银台 `03`→`04` 前后对比，标注 sample store | — | The first checkout was a single-column Metal form. We rebuilt it with a separate payment panel. | 1.1 |
 
 > 概念内容只占 12 秒；之后必须出现真实启动和真实登录。
@@ -108,7 +108,7 @@ git log -n 3 --oneline
 4. `PDF`：A.1 工具表 6 秒；
 5. `CardFlow`：3 秒；
 6. `PDF`：A.2 一条 prompt 9 秒；
-7. `Docs`：同一个窗口，Tab 1 的 A.2 9 秒；Tab 2 的 `ai-sessions/README.md` 10 秒；
+7. `Docs`：同一个窗口，Tab 1 的 A.2 9 秒；Tab 2 的 `ai-sessions/README.md` Markdown 预览 10 秒；
 8. `Compare`：收银台前后对比 10 秒。
 
 剪辑顺序仍是：标题 → **终端补录 12 秒** → 登录页 → 章节卡/报告页。终端补录用 Window Capture 单独拍，不需要显示器采集。
@@ -120,9 +120,9 @@ git log -n 3 --oneline
 - 工作流图：`docs/p2/video-assets/cards/05-genai-flow.png`
 - A.1/A.2：`docs/p2/report/P25_26368429_26367354_P2_English_draft.pdf` 第 5 页
 - 收银台前后对比：`docs/p2/video-assets/checkout-before-after.png`
-- 角色/会话：`docs/p2/evidence/ai-sessions/README.md`（与 PDF 放在同一个窗口的两个 Tab）
+- 角色/会话：`docs/p2/evidence/ai-sessions/README.md` 的 Markdown 预览（与 PDF 放在同一个窗口的两个 Tab）
 
-> 同一个窗口：Tab 1 放 A.1/A.2 PDF，Tab 2 放 `ai-sessions/README.md`；F11 全屏，录制时 `Ctrl+Tab` 切换。不要另开 VS Code 或第二个阅读器。
+> 同一个窗口：Tab 1 放 A.1/A.2 PDF，Tab 2 放 `ai-sessions/README.md` 的 Markdown 预览；F11 全屏，录制时 `Ctrl+Tab` 切换。不要另开 VS Code 或第二个阅读器。
 
 > 章节卡是 2–3 秒切出，插在 A.1/A.2 之前，不改变旁白轴。
 
