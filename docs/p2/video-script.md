@@ -86,13 +86,13 @@ git log -n 3 --oneline
 
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
 |---|---|---|---|---|
-| 0:00–0:12 | **概念标题卡**：深色底 + 真实 App 截图 20% 透明；不出现可点击 UI | `P2 · Single-Store Supermarket` / `Lu Xinquan · Zhang Jiaming` / `Java Swing · Derby Embedded` / `GenAI-assisted, human-reviewed` | We are Lu Xinquan and Zhang Jiaming. This is our P2 single-store supermarket system. | 开场 |
-| 0:12–0:24 | 真实 `run.cmd` 终端：显示命令和 `[info] Using Java`；路径遮挡；然后切 App | `Launch: run.cmd --demo --db .\data\video-run-20261211` / `isolated demo DB` / `recording <short HEAD>` | We start the packaged app against an isolated demo database, so the recording never touches the practice store. | 运行说明 |
-| 0:24–0:30 | App 窗口**刚出现**的登录页，停 3 秒 | `first launch · sign-in` | The application is now at the sign-in screen. | 启动→登录 |
-| 0:30–0:38 | 报告 A.1 工具表（干净阅读视图） | `3 tools · Codex / Antigravity / DeepSeek` / `A.1 GenAI tools used` | We used three tool families: Codex, Antigravity and DeepSeek. | A.1 |
-| 0:38–0:50 | A.2 一条提示词（建议 #3 设计模式或 #4 收银台） | `prompt = scope + constraints + acceptance criteria` | Each prompt included scope, constraints and acceptance criteria. AI produced a draft; humans reviewed or rejected it. | A.2 |
-| 0:50–1:00 | `docs/p2/evidence/ai-sessions/README.md` 角色/会话清单 | `3 roles: Chief Designer / Code Glove / Docs Glove` / `Codex + Antigravity sessions archived` | The sessions are archived in the repository. DeepSeek was used for local checks and has no complete standalone session log. | ai-sessions |
-| 1:00–1:10 | 收银台 `03`→`04` 前后对比，标注 sample store | `single column → two columns` / `layout comparison · sample store` | The first checkout was a single-column Metal form. We rebuilt it with a separate payment panel. | 1.1 |
+| 0:00–0:12 | **概念标题卡**：`docs/p2/video-assets/title-card.png`；深色真实截图背景；不出现可点击 UI | — | We are Lu Xinquan and Zhang Jiaming. This is our P2 single-store supermarket system. | 开场 |
+| 0:12–0:24 | 真实 `run.cmd` 终端：显示命令和 `[info] Using Java`；路径遮挡；然后切 App | — | We start the packaged app against an isolated demo database, so the recording never touches the practice store. | 运行说明 |
+| 0:24–0:30 | App 窗口**刚出现**的登录页，停 3 秒 | — | The application is now at the sign-in screen. | 启动→登录 |
+| 0:30–0:38 | 报告 A.1 工具表（干净阅读视图） | — | We used three tool families: Codex, Antigravity and DeepSeek. | A.1 |
+| 0:38–0:50 | A.2 一条提示词（建议 #3 设计模式或 #4 收银台） | — | Each prompt included scope, constraints and acceptance criteria. AI produced a draft; humans reviewed or rejected it. | A.2 |
+| 0:50–1:00 | `docs/p2/evidence/ai-sessions/README.md` 角色/会话清单 | — | The sessions are archived in the repository. DeepSeek was used for local checks and has no complete standalone session log. | ai-sessions |
+| 1:00–1:10 | 收银台 `03`→`04` 前后对比，标注 sample store | — | The first checkout was a single-column Metal form. We rebuilt it with a separate payment panel. | 1.1 |
 
 > 概念内容只占 12 秒；之后必须出现真实启动和真实登录。
 
@@ -100,31 +100,31 @@ git log -n 3 --oneline
 
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
 |---|---|---|---|---|
-| 1:10–1:20 | 登录 `clerk.a`（密码点状）→ Sign in | `clerk.a · Clerk` | This is the real Swing application. We sign in as a clerk. | 登录 |
-| 1:20–1:30 | 打开 Checkout；顶栏 English→中文→English | `live language switch` | The language switch is live; it does not restart the app. | 双语 |
-| 1:30–1:40 | 在搜索框输入 `00183001`，切中文，输入仍在；清空 | `language switch keeps form state` | Switching language keeps the current input. | 双语 |
-| 1:40–2:10 | 依次搜 `pocket tissues` → `纸巾` → `zhijin` → `zj` → `00183001` | `EN / 中文 / pinyin / initials / leading-zero` | Search accepts English, Chinese, full pinyin, initials and leading-zero barcodes. | Case A1 |
-| 2:10–2:20 | 加入 `00183001`；再搜 `00183002`，篮子行仍在 | `basket line stays` | A new search does not clear the existing basket line. | Case A1 |
-| 2:20–2:55 | 加 `00183004`、`00183016`；指右侧小计/优惠/合计 | `HOUSEHOLD90 · HOME only` / `14.00 × 90% = 12.60` / `+6.00` / `18.60 CNY` | Only HOUSEHOLD90 applies: HOME items are discounted, DRINKS is not. The payable is 18.60. | Case A2 |
-| 2:55–3:15 | 确认收款；Check payments 显示 `+18.60`；重搜 `00183001` 指 S 5→4 | `SALE-<date>-... +18.60` / `S 5 → 4` | One payment is posted, and shelf stock drops by one. | Case A2 |
+| 1:10–1:20 | 登录 `clerk.a`（密码点状）→ Sign in | — | This is the real Swing application. We sign in as a clerk. | 登录 |
+| 1:20–1:30 | 打开 Checkout；顶栏 English→中文→English | — | The language switch is live; it does not restart the app. | 双语 |
+| 1:30–1:40 | 在搜索框输入 `00183001`，切中文，输入仍在；清空 | — | Switching language keeps the current input. | 双语 |
+| 1:40–2:10 | 依次搜 `pocket tissues` → `纸巾` → `zhijin` → `zj` → `00183001` | — | Search accepts English, Chinese, full pinyin, initials and leading-zero barcodes. | Case A1 |
+| 2:10–2:20 | 加入 `00183001`；再搜 `00183002`，篮子行仍在 | — | A new search does not clear the existing basket line. | Case A1 |
+| 2:20–2:55 | 加 `00183004`、`00183016`；指右侧小计/优惠/合计 | 18.60 CNY | Only HOUSEHOLD90 applies: HOME items are discounted, DRINKS is not. The payable is 18.60. | Case A2 |
+| 2:55–3:15 | 确认收款；Check payments 显示 `+18.60`；重搜 `00183001` 指 S 5→4 | — | One payment is posted, and shelf stock drops by one. | Case A2 |
 
 ### 3.3 售后：提交 → 审核 → 接办（3:15–6:00，Zhang）
 
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
 |---|---|---|---|---|
-| 3:15–4:05 | After-sales → Process with voucher → `SL-SHOP-05` → 加载原单 → Return 1 → 原因/去向 → Add photo → Preview `Expected refund ¥8.00` → `Submit for manager review`；记 `AS-<date>-63xx` | `SL-SHOP-05 · Return 1` / `Expected refund ¥8.00` / `submitted · no money moved` | The clerk submits a return with a photo. This step creates an application; it moves no money. | Case C2 |
-| 4:05–4:15 | Sign out → 登录 `manager.demo` | `manager.demo · Store manager` | We switch to the store manager. | 登录 |
-| 4:15–4:50 | Inventory → Goods receipts → Pending review → `RCV-<date>-6102`；指 `Lines … of 24`；按 End；打开第 1 张图，翻到第 2 张 | `RCV-<date>-6102 · 24 lines · 3 sheets` | This receipt has 24 lines and three delivery sheets. The viewer supports paging. | Case B1 |
-| 4:50–5:10 | History → Product movements（latest 50）→ `00183021` → `Trace movements` → 2 行 → `-1` → `Open source` → `3.00` | `latest 50 (verified by GuiShopLists)` / `00183021 · 2 rows` / `Open source · 3.00` | Product movements defaults to the latest 50. The exact barcode traces the opening and the sale; Open source opens the original. | Case D1 |
-| 5:10–5:25 | After-sales → Review and counter → Awaiting review → 打开 AS；看照片；`Expected refund ¥8.00`；`Approve this version` | `Approved · awaiting counter` / `approval posts no money` | The manager approves the application. Approval alone posts no money. | Case C2 |
-| 5:25–5:35 | Sign out → 登录 `clerk.a` | `clerk.a · original clerk` | Only the original clerk can continue the counter handover. | 登录 |
-| 5:35–6:00 | 打开 AS → `Check amounts and take this case` → `Ready for physical handover` → `Confirm refund paid`；重开 AS：`Actually refunded ¥8.00` / `Remaining 1 / ¥8.00`；Check payments `-8.00`，指同一 AS 号 | `Expected → Actual` / `-8.00 posted` / `Remaining 1 / ¥8.00` | Only the counter confirmation posts the refund. This is why approval and handover are separate. | Case C2 |
+| 3:15–4:05 | After-sales → Process with voucher → `SL-SHOP-05` → 加载原单 → Return 1 → 原因/去向 → Add photo → Preview `Expected refund ¥8.00` → `Submit for manager review`；记 `AS-<date>-63xx` | Expected refund ¥8.00 | The clerk submits a return with a photo. This step creates an application; it moves no money. | Case C2 |
+| 4:05–4:15 | Sign out → 登录 `manager.demo` | — | We switch to the store manager. | 登录 |
+| 4:15–4:50 | Inventory → Goods receipts → Pending review → `RCV-<date>-6102`；指 `Lines … of 24`；按 End；打开第 1 张图，翻到第 2 张 | — | This receipt has 24 lines and three delivery sheets. The viewer supports paging. | Case B1 |
+| 4:50–5:10 | History → Product movements（latest 50）→ `00183021` → `Trace movements` → 2 行 → `-1` → `Open source` → `3.00` | — | Product movements defaults to the latest 50. The exact barcode traces the opening and the sale; Open source opens the original. | Case D1 |
+| 5:10–5:25 | After-sales → Review and counter → Awaiting review → 打开 AS；看照片；`Expected refund ¥8.00`；`Approve this version` | — | The manager approves the application. Approval alone posts no money. | Case C2 |
+| 5:25–5:35 | Sign out → 登录 `clerk.a` | — | Only the original clerk can continue the counter handover. | 登录 |
+| 5:35–6:00 | 打开 AS → `Check amounts and take this case` → `Ready for physical handover` → `Confirm refund paid`；重开 AS：`Actually refunded ¥8.00` / `Remaining 1 / ¥8.00`；Check payments `-8.00`，指同一 AS 号 | Expected → Actual · ¥8.00 | Only the counter confirmation posts the refund. This is why approval and handover are separate. | Case C2 |
 
 ### 3.4 代码结构（6:00–6:40，Zhang）
 
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
 |---|---|---|---|---|
-| 6:00–6:40 | IDE 打开 4 组：`CheckoutPage`；`Sales` + `Store`；`InventoryDao` + `Sql`；`Desktop` | `UI → Service → Store (transaction) → DAO/SQL → Derby` / `pages never open JDBC` | Pages keep UI state. Services own business rules. Store owns the transaction and idempotency records. SQL stays in DAO/Sql; pages never open JDBC. | 代码结构 |
+| 6:00–6:40 | IDE 打开 4 组：`CheckoutPage`；`Sales` + `Store`；`InventoryDao` + `Sql`；`Desktop` | UI → Service → Store → DAO → Derby | Pages keep UI state. Services own business rules. Store owns the transaction and idempotency records. SQL stays in DAO/Sql; pages never open JDBC. | 代码结构 |
 
 > 不要说“所有 SQL 都在 DAO”；`Store`、`Finance` 也有 SQL。准确说法是“页面不碰 JDBC，SQL 收在 DAO/Sql 辅助类，事务在 Store”。
 
@@ -132,13 +132,27 @@ git log -n 3 --oneline
 
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
 |---|---|---|---|---|
-| 6:40–7:00 | 终端 `git log -1 094f37e` + `git show --stat cc50394`；说明 AI-assisted 引入、人工发现 | `introduced in 094f37e (AI-assisted)` / `fixed in cc50394` | This defect came from the AI-assisted implementation. The owner check was missing before a financial request was reserved. | 094f37e / cc50394 |
+| 6:40–7:00 | 终端 `git log -1 094f37e` + `git show --stat cc50394`；说明 AI-assisted 引入、人工发现 | 094f37e → cc50394 | This defect came from the AI-assisted implementation. The owner check was missing before a financial request was reserved. | 094f37e / cc50394 |
 | 7:00–7:25 | `git show cc50394` 高亮 diff：先校验 draft owner，再写 op_intent | `owner check before op_intent` | The fix checks the draft owner before writing the intent. Another clerk can no longer reserve somebody else's draft. | cc50394 |
 | 7:25–7:50 | 运行测试；显示 `Tests run: 1, Failures: 0, Errors: 0` | `1/1 passes` | The regression test signs in as a second clerk and asserts no intent is created. It passes. | FinancialRecoveryTest |
-| 7:50–8:05 | 切 `verify.log` 的 `Tests run: 322` 行；切 `gui-shop-lists.log` 的 `GUI assertions passed: 18` 行 | `322/322 JUnit` / `18/18 GUI assertions` / `verified 920b50d · recording <short HEAD>` | The verified source has 322 JUnit tests and 18 GUI assertions. | final-verify |
-| 8:05–8:15 | 两人画面/声音收尾；App 背景 | `Thank you` / repo | Lu: The app and evidence are in the repository. Zhang: Thanks for watching. | 收尾 |
+| 7:50–8:05 | 切 `verify.log` 的 `Tests run: 322` 行；切 `gui-shop-lists.log` 的 `GUI assertions passed: 18` 行 | 322/322 JUnit · 18/18 GUI assertions | The verified source has 322 JUnit tests and 18 GUI assertions. | final-verify |
+| 8:05–8:15 | 两人画面/声音收尾；App 背景 | — | Lu: The app and evidence are in the repository. Zhang: Thanks for watching. | 收尾 |
 
-## 4. 必须遵守的 UI/事实
+## 4. 屏幕文字：只保留 6 个
+
+不要在每一行都加标签。全片只保留：
+
+1. `18.60 CNY`
+2. `Expected refund ¥8.00`
+3. `Expected → Actual · ¥8.00`
+4. `UI → Service → Store → DAO → Derby`
+5. `094f37e → cc50394`
+6. `322/322 JUnit · 18/18 GUI assertions`
+
+标题卡上的文字已经烘焙进 `title-card.png`，不算 overlay。  
+其他信息交给旁白和字幕；不要加“live language switch”“basket line stays”这类说明性标签。
+
+## 5. 必须遵守的 UI/事实
 
 - 真实按钮：
   - `Submit for manager review`
@@ -156,7 +170,7 @@ git log -n 3 --oneline
 - 终端/日志绝对路径必须遮挡；不要悬停数据库标签（tooltip 是绝对路径）。
 - `18.60`、`8.00`、`-8.00`、`322/322`、`18/18` 必须真实上屏后再念。
 
-## 5. 字幕与音画同步
+## 6. 字幕与音画同步
 
 - SRT 见 [video-subtitles.srt](video-subtitles.srt)。
 - 每个镜头先出画面证据，再出对应旁白；不要提前说。
@@ -164,7 +178,7 @@ git log -n 3 --oneline
 - 报告页停留 ≤8 秒；日志页 5–8 秒；代码文件 8–10 秒。
 - 说话人必须与 `出镜/旁白` 列一致；两人都必须有真实出声段落。
 
-## 6. 录制检查表
+## 7. 录制检查表
 
 - [ ] 开头是标题卡 → `run.cmd` → 登录页，不是登录→启动
 - [ ] 登录只出现 3 次：clerk.a → manager.demo → clerk.a
@@ -179,7 +193,7 @@ git log -n 3 --oneline
 - [ ] 成片 8:15–8:40，≤10 分钟
 - [ ] 无密码、无绝对路径、无微信/通知
 
-## 7. 不要做的事
+## 8. 不要做的事
 
 - 不要先给结果再补过程。
 - 不要用 GRADING 截图冒充 SHOP 场景。
