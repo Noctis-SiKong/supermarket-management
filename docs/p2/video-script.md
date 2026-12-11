@@ -179,11 +179,11 @@ git log -n 3 --oneline
 
 | 时间 | 画面/操作 | 屏幕文字（overlay） | 英文字幕/旁白 | 证据 |
 |---|---|---|---|---|
-| 6:40–7:00 | 终端 `git log -1 094f37e` + `git show --stat cc50394`；说明 AI-assisted 引入、人工发现 | 094f37e → cc50394 | This defect came from the AI-assisted implementation. The owner check was missing before a financial request was reserved. | 094f37e / cc50394 |
-| 7:00–7:25 | `git show cc50394` 高亮 diff：先校验 draft owner，再写 op_intent | `owner check before op_intent` | The fix checks the draft owner before writing the intent. Another clerk can no longer reserve somebody else's draft. | cc50394 |
-| 7:25–7:50 | 运行测试；显示 `Tests run: 1, Failures: 0, Errors: 0` | `1/1 passes` | The regression test signs in as a second clerk and asserts no intent is created. It passes. | FinancialRecoveryTest |
-| 7:50–8:05 | 切 `verify.log` 的 `Tests run: 322` 行；切 `gui-shop-lists.log` 的 `GUI assertions passed: 18` 行 | 322/322 JUnit · 18/18 GUI assertions | The verified source has 322 JUnit tests and 18 GUI assertions. | final-verify |
-| 8:05–8:15 | 两人画面/声音收尾；App 背景 | — | Lu: The app and evidence are in the repository. Zhang: Thanks for watching. | 收尾 |
+| 6:40–8:15 | 直接播放已生成的 `docs/p2/video-assets/3.5-defect-and-test.mp4`（95 秒，静音）；按下方旁白配音 | — | This defect came from the AI-assisted implementation. The owner check was missing before a financial request was reserved. The fix checks the owner first; the regression test passes. | 094f37e / cc50394 / final-verify |
+
+> 3.5 已做成 7 页可视化片段：`3.5-defect-and-test.mp4`，1920×1080、30 fps、95 秒、无音轨。覆盖 Before / After、回归测试、实际测试输出、322/322 JUnit 与 18/18 GUI assertions。
+>
+> 若老师要求“真实终端操作”，再补录终端；否则直接用这条视频，节奏更稳。
 
 ## 4. 屏幕文字：只保留 6 个
 
@@ -210,7 +210,6 @@ git log -n 3 --oneline
 | 3:15 | `cards/02-live.png` | 2s | 进入真实 UI 段 |
 | 6:00 | `cards/03-code.png` | 2s | 进入代码结构 |
 | 6:03 | `cards/06-write-path.png` | 3s | UI → Service → Store → DAO → Derby |
-| 6:40 | `cards/04-defect.png` | 2s | 进入缺陷与测试 |
 
 > 参考视频的做法是“章节卡 + 图示 + 真实 UI 交替”。不要每段都加卡，也不要把 UI 操作换成卡；卡只负责换气和定位。
 

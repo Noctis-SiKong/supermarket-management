@@ -12,6 +12,9 @@
 - `3.4-code-structure.mp4` — 40-second silent visual track for 3.4 (1920×1080, 30 fps, H.264). Add Zhang's voiceover in the editor.
 - `3.4-code-structure.pdf` — rendered 5-page PDF of the same slides.
 - `3.4-code-structure.pptx` — editable source deck.
+- `3.5-defect-and-test.mp4` — 95-second silent visual track for 3.5 (1920×1080, 30 fps, H.264). Covers the before/after diff, regression test and final 322/18 verification.
+- `3.5-defect-and-test.pdf` — rendered 7-page PDF of the same slides.
+- `3.5-defect-and-test.pptx` — editable source deck.
 - `../report/P25_26368429_26367354_P2_English_draft.pdf` — clean 7-page PDF for showing A.1/A.2 without Word's recent-file/path UI.
 
 Sources: real screenshots in `docs/p2/evidence/design-revision/screens/` and `docs/p2/evidence/counter-revision/screens/`. Generated locally with Pillow; no generative image model used.
