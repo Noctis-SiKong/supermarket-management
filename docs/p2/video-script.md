@@ -48,9 +48,12 @@ git log -n 3 --oneline
 
 | Scene | 采集对象 | 用途 |
 |---|---|---|
-| `App` | `Supermarket · Shop practice` 窗口 | 所有真实 UI |
-| `Term` | Windows Terminal / PowerShell | 启动、git show、测试日志 |
-| `Docs` | PDF 阅读器或浏览器（报告页） | A.1/A.2、验证日志 |
+| `App` | Window Capture：`Supermarket · Shop practice` | 所有真实 UI |
+| `Term` | Window Capture：Windows Terminal / PowerShell | 终端**之后补录**，不在本轮 3.1 录制 |
+| `Docs` | Window Capture：PDF 阅读器 | A.1/A.2、验证日志 |
+| `Code` | Window Capture：VS Code Markdown 预览 | ai-sessions README |
+| `Cards` | OBS Image Source：`01-genai.png` / `05-genai-flow.png` | 章节卡与流程图 |
+| `Compare` | OBS Image Source：`checkout-before-after.png` | 收银台前后对比 |
 
 `Term` 必须裁掉或遮住 `C:\Users\...`、`D:\...\target\...`、`Opening database: ...` 等绝对路径。  
 `run.cmd` 只打印 `[info] Using Java`；`P2 desktop | ... SHA-256`、`Opening database`、`Store purpose` 是 Java 应用打印的，不要归因给 launcher。
@@ -95,6 +98,21 @@ git log -n 3 --oneline
 | 1:00–1:10 | 收银台 `03`→`04` 前后对比，标注 sample store | — | The first checkout was a single-column Metal form. We rebuilt it with a separate payment panel. | 1.1 |
 
 > 概念内容只占 12 秒；之后必须出现真实启动和真实登录。
+
+**3.1 分段录制方式（不用全屏采集）：**
+
+终端片段之后补录，不参与本轮窗口录制。实际录制顺序：
+
+1. `Title`：标题卡 12 秒；
+2. `App`：应用先启动到登录页，录 6 秒；
+3. `Card01`：2 秒；
+4. `PDF`：A.1 工具表 6 秒；
+5. `CardFlow`：3 秒；
+6. `PDF`：A.2 一条 prompt 9 秒；
+7. `Code`：ai-sessions README 10 秒；
+8. `Compare`：收银台前后对比 10 秒。
+
+剪辑顺序仍是：标题 → **终端补录 12 秒** → 登录页 → 章节卡/报告页。终端补录用 Window Capture 单独拍，不需要显示器采集。
 
 这一段可直接用：
 
@@ -165,7 +183,7 @@ git log -n 3 --oneline
 
 ### 4.1 视觉插入（参考视频的节奏）
 
-这些是**全屏切出**，不是 overlay；每个 2–4 秒，插在章节边界，不改变旁白时间轴。
+这些是**画面铺满成片的切出**，不是“显示器全屏采集”；每个 2–4 秒，插在章节边界，不改变旁白时间轴。
 
 | 插入点 | 素材 | 时长 | 用途 |
 |---|---|---|---|
