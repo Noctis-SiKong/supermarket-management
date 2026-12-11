@@ -1,249 +1,249 @@
 1
-00:00:00,000 --> 00:00:06,000
+00:00:00,000 --> 00:00:06,200
 LU: We are Lu Xinquan and Zhang Jiaming.
 
 2
-00:00:06,000 --> 00:00:12,000
+00:00:06,200 --> 00:00:12,300
 LU: This is our P2 single-store supermarket system.
 
 3
-00:00:12,000 --> 00:00:20,000
+00:00:12,300 --> 00:00:20,600
 LU: We start the packaged app
 against an isolated demo database,
 
 4
-00:00:20,000 --> 00:00:24,000
+00:00:20,600 --> 00:00:24,700
 LU: so the recording never touches the practice store.
 
 5
-00:00:24,000 --> 00:00:30,000
+00:00:24,700 --> 00:00:30,900
 LU: The application is now at the sign-in screen.
 
 6
-00:00:30,000 --> 00:00:38,000
+00:00:30,900 --> 00:00:39,100
 LU: We used three tool families:
 Codex, Antigravity and DeepSeek.
 
 7
-00:00:38,000 --> 00:00:44,000
+00:00:39,100 --> 00:00:45,300
 LU: Each prompt included scope, constraints
 and acceptance criteria.
 
 8
-00:00:44,000 --> 00:00:50,000
+00:00:45,300 --> 00:00:51,400
 LU: AI produced a draft; humans reviewed or rejected it.
 
 9
-00:00:50,000 --> 00:00:56,000
+00:00:51,400 --> 00:00:57,600
 LU: The sessions are archived in the repository.
 
 10
-00:00:56,000 --> 00:01:00,000
+00:00:57,600 --> 00:01:01,700
 LU: DeepSeek was used for local checks,
 with no complete standalone session log.
 
 11
-00:01:00,000 --> 00:01:06,000
+00:01:01,700 --> 00:01:07,900
 LU: The first checkout was a single-column Metal form.
 
 12
-00:01:06,000 --> 00:01:10,000
+00:01:07,900 --> 00:01:12,000
 LU: We rebuilt it with a separate payment panel.
 
 13
-00:01:10,000 --> 00:01:20,000
+00:01:12,000 --> 00:01:21,800
 ZHANG: This is the real Swing application.
 We sign in as a clerk.
 
 14
-00:01:20,000 --> 00:01:30,000
+00:01:21,800 --> 00:01:31,700
 ZHANG: The language switch is live;
 it does not restart the app.
 
 15
-00:01:30,000 --> 00:01:38,000
+00:01:31,700 --> 00:01:39,600
 ZHANG: Switching language keeps the current input.
 
 16
-00:01:38,000 --> 00:01:46,000
+00:01:39,600 --> 00:01:47,400
 ZHANG: Search accepts English, Chinese,
 full pinyin and initials,
 
 17
-00:01:46,000 --> 00:01:54,000
+00:01:47,400 --> 00:01:55,300
 ZHANG: and leading-zero barcodes.
 
 18
-00:01:54,000 --> 00:02:00,000
+00:01:55,300 --> 00:02:01,200
 ZHANG: A new search does not clear
 the existing basket line.
 
 19
-00:02:00,000 --> 00:02:10,000
+00:02:01,200 --> 00:02:11,000
 ZHANG: We add 00183001,
 then search 00183002.
 
 20
-00:02:10,000 --> 00:02:20,000
+00:02:11,000 --> 00:02:20,900
 ZHANG: The first basket line stays.
 
 21
-00:02:20,000 --> 00:02:30,000
+00:02:20,900 --> 00:02:30,700
 ZHANG: We add 00183004 and 00183016.
 
 22
-00:02:30,000 --> 00:02:40,000
+00:02:30,700 --> 00:02:40,600
 ZHANG: Only HOUSEHOLD90 applies:
 HOME items are discounted,
 
 23
-00:02:40,000 --> 00:02:48,000
+00:02:40,600 --> 00:02:48,400
 ZHANG: the DRINKS item is not.
 
 24
-00:02:48,000 --> 00:02:55,000
+00:02:48,400 --> 00:02:55,300
 ZHANG: The payable is 18.60.
 
 25
-00:02:55,000 --> 00:03:05,000
+00:02:55,300 --> 00:03:05,200
 ZHANG: One payment is posted,
 and shelf stock drops by one.
 
 26
-00:03:05,000 --> 00:03:15,000
+00:03:05,200 --> 00:03:15,000
 ZHANG: It appears in Check payments as +18.60.
 
 27
-00:03:15,000 --> 00:03:25,000
+00:03:15,000 --> 00:03:21,100
 ZHANG: The clerk submits a return with a photo.
 
 28
-00:03:25,000 --> 00:03:35,000
+00:03:21,100 --> 00:03:27,100
 ZHANG: This step creates an application;
 it moves no money.
 
 29
-00:03:35,000 --> 00:03:45,000
+00:03:27,100 --> 00:03:33,200
 ZHANG: The voucher is SL-SHOP-05.
 
 30
-00:03:45,000 --> 00:03:55,000
+00:03:33,200 --> 00:03:39,200
 ZHANG: The expected refund is 8.00.
 
 31
-00:03:55,000 --> 00:04:05,000
+00:03:39,200 --> 00:03:45,300
 ZHANG: The application is submitted for review.
 
 32
-00:04:05,000 --> 00:04:15,000
+00:03:45,300 --> 00:03:51,400
 ZHANG: We switch to the store manager.
 
 33
-00:04:15,000 --> 00:04:25,000
+00:03:51,400 --> 00:03:57,400
 ZHANG: This receipt has 24 lines
 and three delivery sheets.
 
 34
-00:04:25,000 --> 00:04:35,000
+00:03:57,400 --> 00:04:03,500
 ZHANG: The line navigator shows Lines … of 24.
 
 35
-00:04:35,000 --> 00:04:45,000
+00:04:03,500 --> 00:04:09,500
 ZHANG: The original viewer supports paging.
 
 36
-00:04:45,000 --> 00:04:50,000
+00:04:09,500 --> 00:04:12,600
 ZHANG: Product movements defaults to the latest 50.
 
 37
-00:04:50,000 --> 00:05:00,000
+00:04:12,600 --> 00:04:18,600
 ZHANG: The exact barcode traces the opening and the sale.
 
 38
-00:05:00,000 --> 00:05:10,000
+00:04:18,600 --> 00:04:24,700
 ZHANG: Open source opens the original receipt.
 
 39
-00:05:10,000 --> 00:05:20,000
+00:04:24,700 --> 00:04:30,800
 ZHANG: The manager approves the application.
 
 40
-00:05:20,000 --> 00:05:25,000
+00:04:30,800 --> 00:04:33,800
 ZHANG: Approval alone posts no money.
 
 41
-00:05:25,000 --> 00:05:35,000
+00:04:33,800 --> 00:04:39,800
 ZHANG: Only the original clerk can continue the handover.
 
 42
-00:05:35,000 --> 00:05:45,000
+00:04:39,800 --> 00:04:45,900
 ZHANG: The clerk checks the amount and takes the case.
 
 43
-00:05:45,000 --> 00:05:55,000
+00:04:45,900 --> 00:04:52,000
 ZHANG: Only Confirm refund paid posts the refund.
 
 44
-00:05:55,000 --> 00:06:00,000
+00:04:52,000 --> 00:04:55,000
 ZHANG: The record now shows Remaining 1 / 8.00.
 
 45
-00:06:00,000 --> 00:06:10,000
+00:04:55,000 --> 00:05:05,000
 ZHANG: Pages keep only UI state.
 
 46
-00:06:10,000 --> 00:06:20,000
+00:05:05,000 --> 00:05:15,000
 ZHANG: Services own the business rules.
 
 47
-00:06:20,000 --> 00:06:30,000
+00:05:15,000 --> 00:05:25,000
 ZHANG: Store owns the transaction
 and idempotency records.
 
 48
-00:06:30,000 --> 00:06:40,000
+00:05:25,000 --> 00:05:35,000
 ZHANG: SQL stays in DAO/Sql; pages never open JDBC.
 
 49
-00:06:40,000 --> 00:06:50,000
+00:05:35,000 --> 00:05:44,900
 LU: This defect came from the AI-assisted implementation.
 
 50
-00:06:50,000 --> 00:07:00,000
+00:05:44,900 --> 00:05:54,900
 LU: The owner check was missing
 before a financial request was reserved.
 
 51
-00:07:00,000 --> 00:07:10,000
+00:05:54,900 --> 00:06:04,800
 LU: The fix checks the draft owner
 before writing the intent.
 
 52
-00:07:10,000 --> 00:07:20,000
+00:06:04,800 --> 00:06:14,700
 LU: Another clerk can no longer reserve
 somebody else's draft.
 
 53
-00:07:20,000 --> 00:07:30,000
+00:06:14,700 --> 00:06:24,700
 LU: The regression test signs in as a second clerk.
 
 54
-00:07:30,000 --> 00:07:40,000
+00:06:24,700 --> 00:06:34,600
 LU: It asserts that no intent is created.
 
 55
-00:07:40,000 --> 00:07:50,000
+00:06:34,600 --> 00:06:44,600
 LU: The test passes: one test, zero failures.
 
 56
-00:07:50,000 --> 00:08:00,000
+00:06:44,600 --> 00:06:54,500
 LU: The verified source has 322 JUnit tests.
 
 57
-00:08:00,000 --> 00:08:05,000
+00:06:54,500 --> 00:06:59,500
 ZHANG: And 18 GUI assertions.
 
 58
-00:08:05,000 --> 00:08:15,000
+00:06:59,500 --> 00:07:09,400
 BOTH: The app and evidence are in the repository.
 Thank you for watching.
