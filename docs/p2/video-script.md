@@ -80,7 +80,7 @@ git log -n 3 --oneline
 | 时间 | 出镜/旁白 | 画面 / 操作 | 屏幕文字（overlay） | 英文字幕 / 旁白 | 证据 |
 |---|---|---|---|---|---|
 | 0:00–0:10 | Lu | 真实程序登录窗口，标题栏可见 | `P2 · Single-Store Supermarket` / `Lu Xinquan · Zhang Jiaming` | We are Lu Xinquan and Zhang Jiaming. This is our P2 supermarket system. | 开场 |
-| 0:10–0:25 | Lu | 切到 `run.cmd` 启动窗口 2 秒，再切回登录页 | `JAR SHA-256` / `DB: data/video-run-20261211` | The launcher prints the JAR hash and the isolated database path before the UI opens. | 运行说明 |
+| 0:10–0:25 | Lu | 切到 `run.cmd` 启动窗口 2 秒：显示命令和 `[info] Using Java`，然后切回已打开的 GUI | `Isolated DB: data/video-run-20261211` / `Commit: <short HEAD>` | We start the packaged app against an isolated demo database, so the recording never touches the practice store. | 运行说明 |
 | 0:25–0:50 | Lu | 打开 `docs/p2/evidence/ai-sessions/README.md`，滚动三行角色 | `3 roles: Chief Designer / Code Glove / Docs Glove` | We used GenAI in three separated roles: design, implementation, and documentation. | A.1 + ai-sessions |
 | 0:50–1:20 | Lu | 打开 `03_checkout_metal_before_en.png`，再切 `04_checkout_flatlaf_modern_en.png` | `Checkout: single column → two columns` | The first checkout was a single-column Metal form. We rebuilt it as a two-column layout with a separate payment panel. | 1.1 / 1.2 |
 | 1:20–1:50 | Lu | 打开 `14_receipt_upload_buttons_before.png`，再切 `15_receipt_upload_buttons_after_en.png` | `Receipt actions: regrouped + View original` | The receipt image actions were regrouped, and View original was added so the manager can inspect the exact uploaded sheet. | 1.1 / 1.2 |

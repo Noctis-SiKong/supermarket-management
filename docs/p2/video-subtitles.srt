@@ -8,12 +8,12 @@ LU: This is our P2 single-store supermarket system.
 
 3
 00:00:12,000 --> 00:00:20,000
-LU: The launcher prints the JAR hash
-and the isolated database path.
+LU: We start the packaged app
+against an isolated demo database,
 
 4
 00:00:20,000 --> 00:00:25,000
-LU: before the UI opens.
+LU: so the recording never touches the practice store.
 
 5
 00:00:25,000 --> 00:00:33,000
