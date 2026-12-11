@@ -75,6 +75,7 @@ git log -n 3 --oneline
 关键事实：
 
 - 促销 `HOUSEHOLD90`：`4.00 + 10.00 = 14.00 × 90% = 12.60`，加 DRINKS `6.00`，应付 **18.60 CNY**。
+- `00183001` 的干净 SHOP 初始库存是 **W15 / S8**（catalog 的 W12/S8，加上种子收货 RCV 的 3 件 W）。卖出一件后是 **W15 / S7**；如果打开就是 15/7，说明这个库已经有一次销售，不是干净库。
 - 收货单：`RCV-<date>-6102`（24 行、3 张图）；`<date>` 是录制当天 8 位日期，不是 `DAY`。
 - 售后凭证：`SL-SHOP-05`；提交后生成 `AS-<date>-63xx`。
 - 审核只记录，**不入账**；柜台接办后确认才入账。
@@ -136,7 +137,7 @@ git log -n 3 --oneline
 | 1:40–2:10 | 依次搜 `pocket tissues` → `纸巾` → `zhijin` → `zj` → `00183001` | — | Search accepts English, Chinese, full pinyin, initials and leading-zero barcodes. | Case A1 |
 | 2:10–2:20 | 加入 `00183001`；再搜 `00183002`，篮子行仍在 | — | A new search does not clear the existing basket line. | Case A1 |
 | 2:20–2:55 | 加 `00183004`、`00183016`；指右侧小计/优惠/合计 | 18.60 CNY | Only HOUSEHOLD90 applies: HOME items are discounted, DRINKS is not. The payable is 18.60. | Case A2 |
-| 2:55–3:15 | 确认收款；Check payments 显示 `+18.60`；重搜 `00183001` 指 S 5→4 | — | One payment is posted, and shelf stock drops by one. | Case A2 |
+| 2:55–3:15 | 确认收款；Check payments 显示 `+18.60`；重搜 `00183001` 指 S 8→7（干净 SHOP 初始为 W15/S8） | — | One payment is posted, and shelf stock drops by one. | Case A2 |
 
 ### 3.3 售后：提交 → 审核 → 接办（3:15–6:00，Zhang）
 
@@ -227,7 +228,7 @@ git log -n 3 --oneline
 
 - [ ] 开头是标题卡 → `run.cmd` → 登录页，不是登录→启动
 - [ ] 登录只出现 3 次：clerk.a → manager.demo → clerk.a
-- [ ] 收银 `18.60`、S 5→4 真实上屏
+- [ ] 收银 `18.60`、S 8→7 真实上屏（干净 SHOP 初始 W15/S8）
 - [ ] 收货用 `Lines … of 24` 导航，只开 1 张图 + 页码
 - [ ] 售后使用 Expected/Actual + Remaining，未用 available-zero
 - [ ] History 用 latest 50 overlay + 日志，不强行数 50 行
