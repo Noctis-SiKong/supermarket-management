@@ -1,0 +1,245 @@
+1
+00:00:00,000 --> 00:00:06,000
+LU: We are Lu Xinquan and Zhang Jiaming.
+
+2
+00:00:06,000 --> 00:00:12,000
+This is our P2 single-store supermarket system.
+
+3
+00:00:12,000 --> 00:00:20,000
+ZHANG: The launcher prints the JAR hash
+and the isolated database path.
+
+4
+00:00:20,000 --> 00:00:25,000
+before the UI opens.
+
+5
+00:00:25,000 --> 00:00:33,000
+LU: We used GenAI in three separated roles:
+
+6
+00:00:33,000 --> 00:00:42,000
+design, implementation, and documentation.
+
+7
+00:00:42,000 --> 00:00:50,000
+The sanitized sessions are archived in the repository.
+
+8
+00:00:50,000 --> 00:00:58,000
+The first checkout was a single-column Metal form.
+
+9
+00:00:58,000 --> 00:01:08,000
+We rebuilt it as a two-column layout
+
+10
+00:01:08,000 --> 00:01:20,000
+with a separate payment panel.
+
+11
+00:01:20,000 --> 00:01:28,000
+The receipt image actions were regrouped,
+
+12
+00:01:28,000 --> 00:01:38,000
+and View original was added
+
+13
+00:01:38,000 --> 00:01:50,000
+so the manager can inspect the exact uploaded sheet.
+
+14
+00:01:50,000 --> 00:01:57,000
+The tools and models are listed in Appendix A.
+
+15
+00:01:57,000 --> 00:02:05,000
+Their sanitized sessions are in the repository.
+
+16
+00:02:05,000 --> 00:02:12,000
+ZHANG: This is the real Swing application.
+
+17
+00:02:12,000 --> 00:02:20,000
+The language switch is live and keeps the form state.
+
+18
+00:02:20,000 --> 00:02:25,000
+We sign in as a clerk and open checkout.
+
+19
+00:02:25,000 --> 00:02:33,000
+Search accepts English, Chinese,
+
+20
+00:02:33,000 --> 00:02:40,000
+full pinyin, initials,
+
+21
+00:02:40,000 --> 00:02:47,000
+and leading-zero barcodes.
+
+22
+00:02:47,000 --> 00:02:55,000
+The basket keeps stable lines while the search changes.
+
+23
+00:02:55,000 --> 00:03:00,000
+We add the three demo products.
+
+24
+00:03:00,000 --> 00:03:10,000
+Only HOUSEHOLD90 applies:
+
+25
+00:03:10,000 --> 00:03:20,000
+HOME items are discounted,
+
+26
+00:03:20,000 --> 00:03:28,000
+the DRINKS item is not.
+
+27
+00:03:28,000 --> 00:03:35,000
+The payable is 18.60.
+
+28
+00:03:35,000 --> 00:03:42,000
+One payment is posted to clerk.a,
+
+29
+00:03:42,000 --> 00:03:50,000
+and shelf stock is reduced.
+
+30
+00:03:50,000 --> 00:03:55,000
+It appears in Check payments.
+
+31
+00:03:55,000 --> 00:04:03,000
+This pending receipt has 24 lines
+
+32
+00:04:03,000 --> 00:04:12,000
+and three delivery sheets.
+
+33
+00:04:12,000 --> 00:04:20,000
+Zoom and paging work in the original viewer.
+
+34
+00:04:20,000 --> 00:04:28,000
+The clerk loads the original voucher,
+
+35
+00:04:28,000 --> 00:04:36,000
+submits a return with a photo,
+
+36
+00:04:36,000 --> 00:04:45,000
+and previews an 8.00 refund.
+
+37
+00:04:45,000 --> 00:04:52,000
+The manager approves,
+
+38
+00:04:52,000 --> 00:05:00,000
+but approval alone posts no money.
+
+39
+00:05:00,000 --> 00:05:10,000
+Only the counter handover posts the refund.
+
+40
+00:05:10,000 --> 00:05:18,000
+It appears as -8.00 in Check payments.
+
+41
+00:05:18,000 --> 00:05:25,000
+One unit is on the shelf,
+
+42
+00:05:25,000 --> 00:05:32,000
+but it is reserved for handover,
+
+43
+00:05:32,000 --> 00:05:40,000
+so checkout cannot sell it.
+
+44
+00:05:40,000 --> 00:05:48,000
+Product movements defaults to the latest 50 rows.
+
+45
+00:05:48,000 --> 00:05:55,000
+The exact barcode traces the opening and the sale.
+
+46
+00:05:55,000 --> 00:06:05,000
+Open source opens the original receipt.
+
+47
+00:06:05,000 --> 00:06:15,000
+Pages only keep UI state.
+
+48
+00:06:15,000 --> 00:06:25,000
+Services own the business rules.
+
+49
+00:06:25,000 --> 00:06:35,000
+Store owns the Derby transaction.
+
+50
+00:06:35,000 --> 00:06:45,000
+SQL stays in DAO classes.
+
+51
+00:06:45,000 --> 00:06:55,000
+This is the MVC + Facade + DAO structure.
+
+52
+00:06:55,000 --> 00:07:05,000
+The early AI code checked the draft,
+
+53
+00:07:05,000 --> 00:07:15,000
+but not the owner before reserving.
+
+54
+00:07:15,000 --> 00:07:25,000
+Another clerk could reserve somebody else's draft.
+
+55
+00:07:25,000 --> 00:07:35,000
+The fix checks the owner first.
+
+56
+00:07:35,000 --> 00:07:45,000
+The regression test passes:
+one test, zero failures.
+
+57
+00:07:45,000 --> 00:08:05,000
+This is a defect a happy-path click will not reveal.
+
+58
+00:08:05,000 --> 00:08:15,000
+The final verification recorded 322 JUnit tests
+
+59
+00:08:15,000 --> 00:08:22,000
+and 18 GUI checks.
+
+60
+00:08:22,000 --> 00:08:35,000
+The app and evidence are in the repository.
+
+61
+00:08:35,000 --> 00:08:45,000
+Thank you for watching.
