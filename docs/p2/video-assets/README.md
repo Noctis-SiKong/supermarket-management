@@ -1,7 +1,14 @@
 # P2 video assets
 
 - `title-card.png` — 1920×1080 opening card. Background is the real `04_checkout_flatlaf_modern_en.png` screenshot, blurred and darkened; text is limited to course, project name, both names and stack. No clickable-looking UI.
-- Source screenshot: `docs/p2/evidence/design-revision/screens/04_checkout_flatlaf_modern_en.png`.
-- Generated locally with Pillow; no generative image model used.
+- `cards/01-genai.png` — section card: GenAI workflow.
+- `cards/02-live.png` — section card: live system.
+- `cards/03-code.png` — section card: code structure.
+- `cards/04-defect.png` — section card: defect and test.
+- `cards/05-genai-flow.png` — full-screen diagram: Prompt → AI draft → human review → accept/reject.
+- `cards/06-write-path.png` — full-screen diagram: UI → Service → Store → DAO → Derby, with op_intent / op_result / request_key.
+- `cards/contact-sheet.png` — quick review sheet for the four section cards.
 
-Use this as the only conceptual shot. Hold for about 12 seconds, then cut to the real `run.cmd` terminal and the real application window.
+Sources: real screenshots in `docs/p2/evidence/design-revision/screens/` and `docs/p2/evidence/counter-revision/screens/`. Generated locally with Pillow; no generative image model used.
+
+Use the section cards as 2–3 second cutaways at chapter boundaries. Keep the real UI as the main body; do not replace a click with a card.
