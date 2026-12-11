@@ -19,6 +19,7 @@
 /tmp/
 /backups/
 /.local/
+/.idea/
 /.codex/
 /.env
 /.env.*
