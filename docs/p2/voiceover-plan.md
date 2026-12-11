@@ -30,9 +30,9 @@
 | A | 0:00–1:12 | Lu | 3.1 标题、启动、登录、GenAI 证据、收银台对比 |
 | B | 1:12–3:15 | Zhang | 3.2 登录、双语、检索、18.60、Check payments |
 | C | 3:15–4:55 | Zhang | 3.3 售后提交、审核、接办、-8.00 |
-| D | 4:55–5:35 | Zhang | 3.4 代码结构视频旁白 |
-| E | 5:35–7:00 | Lu | 3.5 缺陷与验证视频旁白 |
-| F | 7:00–7:09 | Both | 322/18 与收尾 |
+| D | 4:55–5:25 | Zhang | 3.4 代码结构视频旁白（30 秒） |
+| E | 5:25–6:33 | Lu | 3.5 缺陷与验证视频旁白（78 秒） |
+| F | 6:33–6:43 | Both | 322/18 与收尾 |
 
 每个 Block 录 2–3 条，选最自然的一条；不要在同一条里反复重来。
 
@@ -62,15 +62,15 @@
 
 ## 5. 3.4 / 3.5 的特殊对齐
 
-### 3.4（40 秒，5 页）
+### 3.4（30 秒，5 页）
 
 | 画面 | 旁白 |
 |---|---|
 | 0:00 One write path | “One write path: UI, service, store, DAO, Derby.” |
-| 0:04 Pages keep UI state | “Pages keep UI state only…” |
-| 0:13 Store owns the transaction | “Store owns the transaction…” |
-| 0:22 SQL stays in DAO / Sql | “SQL stays in DAO/Sql…” |
-| 0:31 Five layers, one rule | “Pages never open JDBC.” |
+| 0:03 Pages keep UI state | “Pages keep UI state only…” |
+| 0:10 Store owns the transaction | “Store owns the transaction…” |
+| 0:17 SQL stays in DAO / Sql | “SQL stays in DAO/Sql…” |
+| 0:24 Five layers, one rule | “Five layers, one rule. Pages never open JDBC.” |
 
 每一页只配 1–2 句，页面切换时声音不要提前跨页。
 
@@ -79,12 +79,12 @@
 | 画面 | 旁白 |
 |---|---|
 | 0:00 One defect, one fix | “This defect came from the AI-assisted implementation.” |
-| 0:10 Before | “The owner check was missing before the request was reserved.” |
-| 0:25 After | “The fix checks the owner before writing the intent.” |
-| 0:40 The regression test | “The test signs in as a second clerk…” |
-| 0:55 Actual run | “One test, zero failures.” |
-| 1:10 Final verification | “322 JUnit tests and 18 GUI assertions.” |
-| 1:25 What changed | “The owner check moved before the intent.” |
+| 0:08 Before | “The owner check was missing before the request was reserved.” |
+| 0:19 After | “The fix checks the owner before writing the intent.” |
+| 0:29 The regression test | “The test signs in as a second clerk…” |
+| 0:41 Actual run | “One test, zero failures.” |
+| 0:53 Final verification | “322 JUnit tests and 18 GUI assertions.” |
+| 1:05 What changed | “The owner check moved before the intent.” |
 
 ## 6. 混音
 

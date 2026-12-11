@@ -188,62 +188,65 @@ ZHANG: Only Confirm refund paid posts the refund.
 ZHANG: The record now shows Remaining 1 / 8.00.
 
 45
-00:04:55,000 --> 00:05:05,000
-ZHANG: Pages keep only UI state.
+00:04:55,000 --> 00:04:58,000
+One write path: UI, service, store, DAO, Derby.
 
 46
-00:05:05,000 --> 00:05:15,000
-ZHANG: Services own the business rules.
+00:04:58,000 --> 00:05:02,000
+Pages keep only UI state.
 
 47
-00:05:15,000 --> 00:05:25,000
-ZHANG: Store owns the transaction
-and idempotency records.
+00:05:02,000 --> 00:05:05,000
+Services own the business rules.
 
 48
-00:05:25,000 --> 00:05:35,000
-ZHANG: SQL stays in DAO/Sql; pages never open JDBC.
+00:05:05,000 --> 00:05:11,000
+Store owns the transaction and idempotency records.
 
 49
-00:05:35,000 --> 00:05:44,900
-LU: This defect came from the AI-assisted implementation.
+00:05:12,000 --> 00:05:18,000
+SQL stays in DAO/Sql; pages never open JDBC.
 
 50
-00:05:44,900 --> 00:05:54,900
-LU: The owner check was missing
-before a financial request was reserved.
+00:05:19,000 --> 00:05:23,000
+Five layers, one rule.
 
 51
-00:05:54,900 --> 00:06:04,800
-LU: The fix checks the draft owner
-before writing the intent.
+00:05:25,000 --> 00:05:32,000
+This defect came from the AI-assisted implementation.
 
 52
-00:06:04,800 --> 00:06:14,700
-LU: Another clerk can no longer reserve
-somebody else's draft.
+00:05:33,000 --> 00:05:42,000
+The owner check was missing before a financial request was reserved.
 
 53
-00:06:14,700 --> 00:06:24,700
-LU: The regression test signs in as a second clerk.
+00:05:44,000 --> 00:05:52,000
+The fix checks the draft owner before writing the intent.
 
 54
-00:06:24,700 --> 00:06:34,600
-LU: It asserts that no intent is created.
+00:05:54,000 --> 00:06:00,000
+The regression test signs in as a second clerk.
 
 55
-00:06:34,600 --> 00:06:44,600
-LU: The test passes: one test, zero failures.
+00:06:00,000 --> 00:06:06,000
+It asserts that no intent is created.
 
 56
-00:06:44,600 --> 00:06:54,500
-LU: The verified source has 322 JUnit tests.
+00:06:06,000 --> 00:06:11,000
+One test, zero failures.
 
 57
-00:06:54,500 --> 00:06:59,500
-ZHANG: And 18 GUI assertions.
+00:06:14,000 --> 00:06:20,000
+The verified source has 322 JUnit tests.
 
 58
-00:06:59,500 --> 00:07:09,400
-BOTH: The app and evidence are in the repository.
-Thank you for watching.
+00:06:20,000 --> 00:06:25,000
+And 18 GUI assertions.
+
+59
+00:06:25,000 --> 00:06:33,000
+The owner check moved before the intent.
+
+60
+00:06:33,000 --> 00:06:43,000
+The app and evidence are in the repository. Thank you for watching.
