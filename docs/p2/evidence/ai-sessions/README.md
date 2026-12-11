@@ -7,8 +7,8 @@ This directory archives sanitized, human-readable Markdown transcripts of the AI
 - **Shared workstation & subscriptions (GPT/Codex and Antigravity):** Because the team shared a single GPT/Codex subscription **and** a single Antigravity account on one primary workstation while collaborating face-to-face in the same dorm, **both** `codex-gpt/` and `antigravity/` transcripts reflect joint design discussions, reviews, and decisions made together under those shared accounts rather than single-author work.
 - **Role-separated workflow:** Both GPT/Codex and Antigravity sessions followed a three-role separation—**Chief Designer** (requirements, architecture, task dispatch, independent verification), **Code Glove** (implementation and tests), and **Docs Glove** (specifications, manuals, and delivery records)—plus a dedicated **Prompt Engineering** session for designing reusable prompts.
 - **Member division of labor:** Because single-account logs cannot distinguish who typed each turn, formal contribution tracking is recorded in the course report's Working Log:
-  - **Member A:** `<Name / Student ID — fill in during report drafting>`
-  - **Member B:** `<Name / Student ID — fill in during report drafting>`
+  - **Member A:** Lu Xinquan / 26368429 (GitHub `Noctis-SiKong`)
+  - **Member B:** Zhang Jiaming / 26367354 (GitHub `CGwal`)
 
 ## Evidence Scope
 
