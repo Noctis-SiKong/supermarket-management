@@ -185,7 +185,7 @@ ZHANG: Only Confirm refund paid posts the refund.
 
 44
 00:04:52,000 --> 00:04:55,000
-ZHANG: The record now shows Remaining 1 / 8.00.
+ZHANG: The remaining entitlement is 1 unit / ¥8.00.
 
 45
 00:04:55,000 --> 00:04:58,000
